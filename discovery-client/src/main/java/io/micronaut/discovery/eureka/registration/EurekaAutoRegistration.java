@@ -32,6 +32,7 @@ import io.micronaut.http.client.exceptions.HttpClientResponseException;
 import io.micronaut.runtime.ApplicationConfiguration;
 import io.micronaut.runtime.server.EmbeddedServer;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
@@ -109,7 +110,7 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
                         if (LOG.isWarnEnabled()) {
                             LOG.warn("Eureka did not acknowledge the heartbeat of instance [{}]. Attempting re-registration.", instance.getId());
                         }
-                        reRegister(instance);
+                        reRegister(instance, InstanceInfo.Status.UP);
                     }
                 }, throwable -> {
                     if (throwable instanceof HttpClientResponseException hcre) {
@@ -118,7 +119,7 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
                             if (LOG.isWarnEnabled()) {
                                 LOG.warn("Instance [{}] no longer registered with Eureka. Attempting re-registration.", instance.getId());
                             }
-                            reRegister(instance);
+                            reRegister(instance, InstanceInfo.Status.UP);
                             return;
                         }
                     }
@@ -165,9 +166,10 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
     }
 
     private void reRegisterForStatus(ServiceInstance instance, HealthStatus status) {
-        // the status was not recorded, so report it again with the next heartbeat
+        // register with the status being reported so an unhealthy instance is not advertised as UP,
+        // and report the status again with the next heartbeat in case the registration lost it
         this.lastStatus.compareAndSet(status, null);
-        reRegister(instance);
+        reRegister(instance, translateState(status));
     }
 
     /**
@@ -233,9 +235,22 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
 
     @Override
     protected void register(ServiceInstance instance) {
+        register(instance, null);
+    }
+
+    /**
+     * Registers the instance, with the given status when it is re-registered after Eureka lost it.
+     *
+     * @param instance The instance
+     * @param status   The status to register the instance with, or {@code null} to keep the configured one
+     */
+    private void register(ServiceInstance instance, InstanceInfo.@Nullable Status status) {
         EurekaConfiguration.EurekaRegistrationConfiguration registration = eurekaConfiguration.getRegistration();
         if (registration != null) {
             InstanceInfo instanceInfo = registration.getInstanceInfo();
+            if (status != null) {
+                instanceInfo.setStatus(status);
+            }
 
             if (!registration.isExplicitInstanceId()) {
                 instanceInfo.setInstanceId(idGenerator.generateId(environment, instance));
@@ -262,12 +277,12 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
     }
 
     /**
-     * Registers the instance again after Eureka lost it, unless it is being de-registered. The registration dispatches
-     * through {@link #register(ServiceInstance)}, so overrides of it also apply.
+     * Registers the instance again after Eureka lost it, unless it is being de-registered.
      *
      * @param instance The instance
+     * @param status   The status to register the instance with
      */
-    private void reRegister(ServiceInstance instance) {
+    private void reRegister(ServiceInstance instance, InstanceInfo.Status status) {
         synchronized (recoveryLock) {
             if (deregistered || !registered.get()) {
                 if (LOG.isDebugEnabled()) {
@@ -275,7 +290,7 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
                 }
                 return;
             }
-            register(instance);
+            register(instance, status);
         }
     }
 
