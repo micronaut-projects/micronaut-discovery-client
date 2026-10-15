@@ -136,7 +136,7 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
                 InstanceInfo.Status s = translateState(status);
                 Mono<HttpStatus> statusPublisher = Mono.from(eurekaClient.updateStatus(instanceInfo.getApp(), instanceInfo.getId(), s));
                 statusPublisher.hasElement().subscribe(reported -> {
-                    if (reported) {
+                    if (Boolean.TRUE.equals(reported)) {
                         if (LOG.isDebugEnabled()) {
                             LOG.debug("Successfully reported status {} to Eureka", s);
                         }
