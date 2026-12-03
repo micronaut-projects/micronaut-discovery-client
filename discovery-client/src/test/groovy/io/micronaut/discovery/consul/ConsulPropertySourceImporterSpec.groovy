@@ -216,7 +216,7 @@ class ConsulPropertySourceImporterSpec extends Specification {
 
     void 'consul importer with secure true connects using TLS'() {
         given:
-        writeValue('/config/application/message', 'hello')
+        writeValue('config/application/message', 'hello')
 
         when: 'importing from a plain HTTP Consul agent with secure=true'
         ApplicationContext.run([
@@ -230,7 +230,7 @@ class ConsulPropertySourceImporterSpec extends Specification {
 
     void 'consul importer propagates secure to the watch client properties'() {
         given:
-        writeValue('/config/application/message', 'hello')
+        writeValue('config/application/message', 'hello')
 
         when:
         ApplicationContext context = ApplicationContext.run([
