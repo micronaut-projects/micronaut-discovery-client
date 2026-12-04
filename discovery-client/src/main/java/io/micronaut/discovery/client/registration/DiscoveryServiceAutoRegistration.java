@@ -25,6 +25,7 @@ import org.reactivestreams.Publisher;
 import org.reactivestreams.Subscriber;
 import org.reactivestreams.Subscription;
 import reactor.core.publisher.Flux;
+import reactor.core.scheduler.Schedulers;
 
 import java.time.Duration;
 
@@ -114,7 +115,9 @@ public abstract class DiscoveryServiceAutoRegistration extends AutoRegistration 
     }
 
     /**
-     * De-register a service from the discovery client.
+     * De-register a service from the discovery client. With fail-fast registration, waits for the de-registration to
+     * complete, unless called on a non-blocking thread: a failed fail-fast registration stops the server on the event
+     * loop, which must not block, so the de-registration is then sent without waiting for it.
      *
      * @param discoveryService    The discovery service
      * @param registration        The registration configuration
@@ -122,7 +125,8 @@ public abstract class DiscoveryServiceAutoRegistration extends AutoRegistration 
      * @param applicationName     The application name to de-register
      */
     protected void performDeregistration(String discoveryService, RegistrationConfiguration registration, Publisher<HttpStatus> deregisterPublisher, String applicationName) {
-        performDeregistration(discoveryService, registration, deregisterPublisher, applicationName, registration.isFailFast());
+        boolean block = registration.isFailFast() && !Schedulers.isInNonBlockingThread();
+        performDeregistration(discoveryService, registration, deregisterPublisher, applicationName, block);
     }
 
     /**
