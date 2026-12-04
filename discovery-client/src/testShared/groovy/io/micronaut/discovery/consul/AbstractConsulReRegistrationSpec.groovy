@@ -170,7 +170,7 @@ abstract class AbstractConsulReRegistrationSpec extends Specification {
         !events.any { it.formattedMessage.contains('blocking') }
 
         cleanup:
-        logger.detachAppender(appender)
+        logger?.detachAppender(appender)
         server?.close()
         consul?.stop()
     }
