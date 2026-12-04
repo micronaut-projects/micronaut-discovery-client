@@ -26,6 +26,7 @@ import io.micronaut.health.HealthStatus
 import io.micronaut.http.HttpStatus
 import org.slf4j.LoggerFactory
 import reactor.core.publisher.Mono
+import reactor.core.scheduler.Schedulers
 import spock.lang.Specification
 import spock.lang.Unroll
 
@@ -102,6 +103,21 @@ class DiscoveryServiceDeregistrationSpec extends Specification {
 
         where:
         failFast << [true, false]
+    }
+
+    void 'a fail-fast de-registration on a non-blocking thread does not block by default'() {
+        given:
+        registrationConfiguration.failFast = true
+
+        when: 'it is de-registered on a parallel scheduler thread, where blocking is not allowed'
+        Mono.fromRunnable {
+            autoRegistration.performDeregistration('Test', registrationConfiguration, Mono.just(HttpStatus.OK), 'test-app')
+        }.subscribeOn(Schedulers.parallel()).block()
+
+        then:
+        !autoRegistration.@registered.get()
+        events.any { it.formattedMessage == 'De-registered service [test-app] with Test' }
+        !events.any { it.level == Level.ERROR }
     }
 
     static class TestAutoRegistration extends DiscoveryServiceAutoRegistration {

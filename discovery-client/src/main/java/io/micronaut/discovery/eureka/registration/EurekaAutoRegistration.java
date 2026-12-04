@@ -36,7 +36,6 @@ import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
-import reactor.core.scheduler.Schedulers;
 
 import java.util.ArrayList;
 import java.util.Map;
@@ -200,10 +199,7 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
             // a registration still in flight would recreate the instance once it is de-registered, so it is awaited first
             Publisher<HttpStatus> deregisterPublisher = pendingRegistration.then(Mono.defer(() ->
                 Mono.from(eurekaClient.deregister(instanceInfo.getApp(), instanceInfo.getId()))));
-            // a failed fail-fast registration stops the server on the event loop, which must not block,
-            // so the de-registration is then sent without waiting for it
-            boolean block = registration.isFailFast() && !Schedulers.isInNonBlockingThread();
-            performDeregistration(EUREKA_SERVICE_NAME, registration, deregisterPublisher, instanceInfo.getApp(), block);
+            performDeregistration(EUREKA_SERVICE_NAME, registration, deregisterPublisher, instanceInfo.getApp());
         }
     }
 
