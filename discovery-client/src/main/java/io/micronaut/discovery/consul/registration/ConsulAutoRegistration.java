@@ -46,7 +46,6 @@ import org.reactivestreams.Publisher;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
-import reactor.core.scheduler.Schedulers;
 
 import java.net.InetAddress;
 import java.net.MalformedURLException;
@@ -263,10 +262,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
             // recreate the service once it is de-registered, so it is awaited first
             Publisher<HttpStatus> deregisterPublisher = pendingRegistration.then(Mono.defer(() -> Mono.from(consulClient.deregister(serviceId))));
             final String discoveryService = "Consul";
-            // a failed fail-fast registration stops the server on the event loop, which must not block,
-            // so the de-registration is then sent without waiting for it
-            boolean block = registration.isFailFast() && !Schedulers.isInNonBlockingThread();
-            performDeregistration(discoveryService, registration, deregisterPublisher, applicationName, block);
+            performDeregistration(discoveryService, registration, deregisterPublisher, applicationName);
         }
     }
 
