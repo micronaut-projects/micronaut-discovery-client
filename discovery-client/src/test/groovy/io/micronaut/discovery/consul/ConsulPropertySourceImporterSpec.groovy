@@ -51,7 +51,7 @@ class ConsulPropertySourceImporterSpec extends Specification {
 
     void 'consul importer resolves explicit native namespace without legacy config client enablement'() {
         given:
-        writeValue('/config/application/message', 'hello')
+        writeValue('config/application/message', 'hello')
 
         when:
         ApplicationContext context = ApplicationContext.run([
@@ -68,7 +68,7 @@ class ConsulPropertySourceImporterSpec extends Specification {
 
     void 'consul importer resolves explicit json namespace'() {
         given:
-        writeValue('/config/application', '{"datasource":{"url":"jdbc:mysql://localhost"}}')
+        writeValue('config/application', '{"datasource":{"url":"jdbc:mysql://localhost"}}')
 
         when:
         ApplicationContext context = ApplicationContext.run([
@@ -84,7 +84,7 @@ class ConsulPropertySourceImporterSpec extends Specification {
 
     void 'consul importer supports watch true refresh for explicit path'() {
         given:
-        writeValue('/config/application/message', 'hello')
+        writeValue('config/application/message', 'hello')
 
         when:
         ApplicationContext context = ApplicationContext.run([
@@ -103,7 +103,7 @@ class ConsulPropertySourceImporterSpec extends Specification {
         context.getBean(Watcher).isWatching()
 
         when:
-        writeValue('/config/application/message', 'goodbye')
+        writeValue('config/application/message', 'goodbye')
         long timeout = System.currentTimeMillis() + 5000
         while (context.getProperty('message', String).orElse('') != 'goodbye' && System.currentTimeMillis() < timeout) {
             Thread.sleep(100)
@@ -118,7 +118,7 @@ class ConsulPropertySourceImporterSpec extends Specification {
 
     void 'consul importer emits derived watch metadata for native single key import'() {
         given:
-        writeValue('/config/application/message', 'hello')
+        writeValue('config/application/message', 'hello')
 
         when:
         ApplicationContext context = ApplicationContext.run([
@@ -171,7 +171,7 @@ class ConsulPropertySourceImporterSpec extends Specification {
             'consul.client.port': authenticatedConsulServer.port,
             'consul.client.acl-token': 'secret'
         ])
-        Flux.from(authenticatedWriterContext.getBean(ConsulClient).putValue('/config/application/message', 'hello')).blockFirst()
+        Flux.from(authenticatedWriterContext.getBean(ConsulClient).putValue('config/application/message', 'hello')).blockFirst()
 
         when:
         ApplicationContext context = ApplicationContext.run([
