@@ -89,7 +89,7 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
             if (status.equals(HealthStatus.UP)) {
                 Mono<HttpStatus> heartbeatPublisher = Mono.from(eurekaClient.heartbeat(instanceInfo.getApp(), instanceInfo.getId()));
                 heartbeatPublisher.hasElement().subscribe(reported -> {
-                    if (reported) {
+                    if (Boolean.TRUE.equals(reported)) {
                         if (LOG.isDebugEnabled()) {
                             LOG.debug("Successfully reported passing state to Eureka");
                         }
