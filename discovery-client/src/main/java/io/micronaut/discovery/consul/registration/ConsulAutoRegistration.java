@@ -550,7 +550,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
         return serverUrl(instance, registration, address).map(serverURL -> {
             try {
                 return new URL(serverURL, registration.getHealthPath().orElse("/health"));
-            } catch (MalformedURLException e) {
+            } catch (MalformedURLException _) {
                 throw new DiscoveryException("Invalid health path configured: " + registration.getHealthPath());
             }
         });
