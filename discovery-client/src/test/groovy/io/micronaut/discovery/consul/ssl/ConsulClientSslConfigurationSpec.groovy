@@ -17,6 +17,7 @@ package io.micronaut.discovery.consul.ssl
 
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.env.Environment
+import io.micronaut.context.env.MapPropertySource
 import io.micronaut.context.env.PropertySource
 import io.micronaut.context.env.PropertySourceImporter
 import io.micronaut.core.util.ConnectionString
@@ -35,7 +36,9 @@ import spock.lang.AutoCleanup
 import spock.lang.Shared
 import spock.lang.Specification
 
+import javax.net.ssl.SSLHandshakeException
 import java.nio.file.Files
+import java.security.cert.CertPathBuilderException
 import java.nio.file.Path
 
 /**
@@ -221,7 +224,13 @@ class ConsulClientSslConfigurationSpec extends Specification {
         Flux.from(context.getBean(ConsulClient).putValue('config/application/untrusted', 'nope')).blockFirst()
 
         then:
-        thrown(Exception)
+        def e = thrown(Exception)
+        def causes = []
+        for (Throwable t = e; t != null && !causes.contains(t); t = t.cause) {
+            causes << t
+        }
+        // the certificate of the agent is rejected, rather than the connection failing for another reason
+        causes.any { it instanceof SSLHandshakeException || it instanceof CertPathBuilderException || it.message?.contains('PKIX path building failed') }
 
         cleanup:
         context.close()
@@ -255,6 +264,78 @@ class ConsulClientSslConfigurationSpec extends Specification {
         ssl.protocol.get() == 'TLSv1.3'
         ssl.trustStore.path.get() == "file:${trustStore}".toString()
         ssl.trustStore.password.get() == PASSWORD
+
+        cleanup:
+        importer.close()
+        importing.close()
+        plainConsul.close()
+    }
+
+    void 'a micronaut.config.import reads Consul over HTTPS at startup with the trust store of the declaring configuration'() {
+        given: 'a value written through a client that trusts the agent'
+        ApplicationContext writer = ApplicationContext.run([
+            'consul.client.host'                    : 'localhost',
+            'consul.client.port'                    : consulServer.port,
+            'consul.client.secure'                  : true,
+            'consul.client.ssl.trust-store.path'    : "file:${trustStore}".toString(),
+            'consul.client.ssl.trust-store.password': PASSWORD,
+            'consul.client.ssl.trust-store.type'    : 'PKCS12'
+        ])
+        Flux.from(writer.getBean(ConsulClient).putValue('config/https-import/import.message', 'over-https')).blockFirst()
+
+        when: 'the application imports the value at startup, its own configuration declaring the trust store'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import'               : "consul://localhost:${consulServer.port}/config/https-import?secure=true".toString(),
+            'consul.client.ssl.trust-store.path'    : "file:${trustStore}".toString(),
+            'consul.client.ssl.trust-store.password': PASSWORD,
+            'consul.client.ssl.trust-store.type'    : 'PKCS12'
+        ], Environment.TEST)
+
+        then:
+        context.getRequiredProperty('import.message', String) == 'over-https'
+
+        cleanup:
+        context?.close()
+        writer.close()
+    }
+
+    void 'the consul:// import binds consul.client.ssl settings set as environment variables and keeps the precedence of the sources'() {
+        given:
+        EmbeddedServer plainConsul = ApplicationContext.run(EmbeddedServer, [(MockConsulServer.ENABLED): true])
+        ApplicationContext importing = ApplicationContext.builder()
+            .propertySources(
+                PropertySource.of('defaults', [
+                    'consul.client.ssl.protocol'            : 'TLSv1.2',
+                    'consul.client.ssl.trust-store.password': 'from-defaults'
+                ], 100),
+                PropertySource.of('overrides', [
+                    'consul.client.ssl.trust-store.password': 'from-overrides'
+                ], 200),
+                new MapPropertySource('variables', ['CONSUL_CLIENT_SSL_KEY_STORE_PASSWORD': 'from-variable']) {
+                    @Override
+                    PropertySource.PropertyConvention getConvention() {
+                        PropertySource.PropertyConvention.ENVIRONMENT_VARIABLE
+                    }
+
+                })
+            .start()
+        ConsulPropertySourceImporter importer = new ConsulPropertySourceImporter()
+        ConnectionString connectionString = ConnectionString.parse("consul://localhost:${plainConsul.port}/config/application")
+        def declaration = importer.newImportDeclaration(connectionString)
+        PropertySourceImporter.ImportContext importContext = Stub() {
+            environment() >> importing.environment
+            connectionString() >> connectionString
+            importDeclaration() >> declaration
+        }
+
+        when:
+        importer.importPropertySource(importContext)
+        SslConfiguration ssl = ((ApplicationContext) importer.@applicationContext).getBean(ConsulConfiguration).sslConfiguration
+
+        then: 'the environment variable is bound and the sources keep their precedence'
+        ssl.keyStore.password.get() == 'from-variable'
+        ssl.trustStore.password.get() == 'from-overrides'
+        ssl.protocol.get() == 'TLSv1.2'
 
         cleanup:
         importer.close()
