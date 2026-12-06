@@ -217,6 +217,34 @@ public class InstanceInfo implements ConfigurableInstanceInfo {
         this.instanceId = instanceId;
     }
 
+    /**
+     * Creates a copy of an {@link InstanceInfo}, with its own metadata.
+     *
+     * @param instanceInfo The instance info to copy
+     * @since 5.3.0
+     */
+    public InstanceInfo(InstanceInfo instanceInfo) {
+        this.asgName = instanceInfo.asgName;
+        this.hostName = instanceInfo.hostName;
+        this.app = instanceInfo.app;
+        this.instanceId = instanceInfo.instanceId;
+        this.ipAddr = instanceInfo.ipAddr;
+        this.appGroupName = instanceInfo.appGroupName;
+        this.vipAddress = instanceInfo.vipAddress;
+        this.secureVipAddress = instanceInfo.secureVipAddress;
+        this.status = instanceInfo.status;
+        this.port = instanceInfo.port;
+        this.securePort = instanceInfo.securePort;
+        this.countryId = instanceInfo.countryId;
+        this.homePageUrl = instanceInfo.homePageUrl;
+        this.statusPageUrl = instanceInfo.statusPageUrl;
+        this.healthCheckUrl = instanceInfo.healthCheckUrl;
+        this.secureHealthCheckUrl = instanceInfo.secureHealthCheckUrl;
+        this.dataCenterInfo = instanceInfo.dataCenterInfo;
+        this.leaseInfo = instanceInfo.leaseInfo;
+        this.metadata = new ConcurrentHashMap<>(instanceInfo.metadata);
+    }
+
     @Override
     public String toString() {
         return getId();

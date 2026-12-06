@@ -26,11 +26,18 @@ import io.micronaut.health.HealthStatus
 import io.micronaut.http.HttpStatus
 import org.slf4j.LoggerFactory
 import reactor.core.publisher.Mono
+import reactor.core.publisher.Sinks
 import reactor.core.scheduler.Schedulers
 import spock.lang.Specification
 import spock.lang.Unroll
 
+import java.time.Duration
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /**
  * Verifies the blocking and the non-blocking de-registration of {@link DiscoveryServiceAutoRegistration}.
@@ -52,6 +59,8 @@ class DiscoveryServiceDeregistrationSpec extends Specification {
 
     Logger logger = (Logger) LoggerFactory.getLogger(AutoRegistration)
 
+    ExecutorService executor = Executors.newSingleThreadExecutor()
+
     void setup() {
         appender.start()
         logger.addAppender(appender)
@@ -60,6 +69,7 @@ class DiscoveryServiceDeregistrationSpec extends Specification {
 
     void cleanup() {
         logger.detachAppender(appender)
+        executor.shutdownNow()
     }
 
     @Unroll
@@ -90,12 +100,24 @@ class DiscoveryServiceDeregistrationSpec extends Specification {
         block << [true, false]
     }
 
-    void 'the de-registration blocks according to the fail-fast setting by default'() {
+    @Unroll
+    void 'the de-registration waits for completion according to the fail-fast setting by default (fail-fast: #failFast)'() {
         given:
         registrationConfiguration.failFast = failFast
+        Sinks.One<HttpStatus> deregistration = Sinks.one()
 
-        when:
-        autoRegistration.performDeregistration('Test', registrationConfiguration, Mono.just(HttpStatus.OK), 'test-app')
+        when: 'it is de-registered on a thread that may block'
+        CompletableFuture<Void> call = CompletableFuture.runAsync({
+            autoRegistration.performDeregistration('Test', registrationConfiguration, deregistration.asMono(), 'test-app')
+        }, executor)
+
+        then: 'only a fail-fast de-registration waits for the discovery service'
+        returnsBeforeCompletion(call) == !failFast
+        autoRegistration.@registered.get()
+
+        when: 'the discovery service answers'
+        deregistration.tryEmitValue(HttpStatus.OK)
+        call.get(5, TimeUnit.SECONDS)
 
         then:
         !autoRegistration.@registered.get()
@@ -105,19 +127,36 @@ class DiscoveryServiceDeregistrationSpec extends Specification {
         failFast << [true, false]
     }
 
-    void 'a fail-fast de-registration on a non-blocking thread does not block by default'() {
+    void 'a fail-fast de-registration on a non-blocking thread does not wait for completion by default'() {
         given:
         registrationConfiguration.failFast = true
+        Sinks.One<HttpStatus> deregistration = Sinks.one()
 
         when: 'it is de-registered on a parallel scheduler thread, where blocking is not allowed'
         Mono.fromRunnable {
-            autoRegistration.performDeregistration('Test', registrationConfiguration, Mono.just(HttpStatus.OK), 'test-app')
-        }.subscribeOn(Schedulers.parallel()).block()
+            autoRegistration.performDeregistration('Test', registrationConfiguration, deregistration.asMono(), 'test-app')
+        }.subscribeOn(Schedulers.parallel()).block(Duration.ofSeconds(5))
+
+        then: 'the call returned before the discovery service answered'
+        autoRegistration.@registered.get()
+        !events.any { it.level == Level.ERROR }
+
+        when: 'the discovery service answers'
+        deregistration.tryEmitValue(HttpStatus.OK)
 
         then:
         !autoRegistration.@registered.get()
         events.any { it.formattedMessage == 'De-registered service [test-app] with Test' }
         !events.any { it.level == Level.ERROR }
+    }
+
+    private static boolean returnsBeforeCompletion(CompletableFuture<?> call) {
+        try {
+            call.get(500, TimeUnit.MILLISECONDS)
+            return true
+        } catch (TimeoutException ignored) {
+            return false
+        }
     }
 
     static class TestAutoRegistration extends DiscoveryServiceAutoRegistration {

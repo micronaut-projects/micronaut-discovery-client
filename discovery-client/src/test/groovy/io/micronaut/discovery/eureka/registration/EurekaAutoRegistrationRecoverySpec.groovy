@@ -36,6 +36,7 @@ import io.micronaut.runtime.ApplicationConfiguration
 import io.micronaut.runtime.server.EmbeddedServer
 import org.slf4j.LoggerFactory
 import reactor.core.publisher.Mono
+import reactor.core.publisher.Sinks
 import spock.lang.Specification
 
 import java.util.concurrent.CopyOnWriteArrayList
@@ -110,6 +111,7 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
         1 * eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.UP) >> Mono.just(HttpStatus.OK)
         events.any { it.level == Level.WARN && it.formattedMessage.contains('did not acknowledge the heartbeat') }
         autoRegistration.@registered.get()
+        registrationConfiguration.instanceInfo.status == InstanceInfo.Status.STARTING
     }
 
     void 'a status update Eureka does not acknowledge re-registers the instance with the reported status'() {
@@ -146,5 +148,98 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
         1 * eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.UP) >> Mono.just(HttpStatus.OK)
         0 * eurekaClient.register(*_)
         events.any { it.level == Level.ERROR && it.formattedMessage.startsWith('Error reporting passing state to Eureka: ') }
+    }
+
+    void 'a re-registration does not change the configured status'() {
+        given:
+        registrationConfiguration.instanceInfo.status = InstanceInfo.Status.STARTING
+
+        when: 'Eureka lost the instance while it reported DOWN'
+        autoRegistration.pulsate(instance, HealthStatus.DOWN)
+
+        then:
+        1 * eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.DOWN) >> Mono.empty()
+        1 * eurekaClient.register('test-app', { InstanceInfo info -> info.status == InstanceInfo.Status.DOWN }) >> Mono.just(HttpStatus.NO_CONTENT)
+        registrationConfiguration.instanceInfo.status == InstanceInfo.Status.STARTING
+
+        when: 'the instance is registered again, as on startup'
+        autoRegistration.register(instance)
+
+        then: 'it is registered with the configured status'
+        1 * eurekaClient.register('test-app', { InstanceInfo info -> info.status == InstanceInfo.Status.STARTING }) >> Mono.just(HttpStatus.NO_CONTENT)
+    }
+
+    void 'a heartbeat and a status update of the same report re-register only once'() {
+        when:
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+
+        then:
+        1 * eurekaClient.heartbeat('test-app', 'test-instance') >> Mono.empty()
+        1 * eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.UP) >> Mono.empty()
+        1 * eurekaClient.register('test-app', _) >> Mono.just(HttpStatus.NO_CONTENT)
+    }
+
+    void 'a late status update superseded by a newer status does not re-register the instance'() {
+        given:
+        Sinks.One<HttpStatus> downReport = Sinks.one()
+        eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.DOWN) >> downReport.asMono()
+        eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.UP) >> Mono.just(HttpStatus.OK)
+        eurekaClient.heartbeat('test-app', 'test-instance') >> Mono.just(HttpStatus.OK)
+
+        when: 'DOWN is reported, then UP before Eureka answers the DOWN report'
+        autoRegistration.pulsate(instance, HealthStatus.DOWN)
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+
+        and: 'Eureka answers the DOWN report with a 404'
+        downReport.tryEmitError(new HttpClientResponseException('Not Found', HttpResponse.notFound()))
+
+        then: 'the instance is not registered with the stale DOWN status'
+        0 * eurekaClient.register(*_)
+        autoRegistration.@lastStatus.get() == HealthStatus.UP
+    }
+
+    void 'a late heartbeat superseded by a DOWN report does not re-register the instance as UP'() {
+        given:
+        Sinks.One<HttpStatus> heartbeat = Sinks.one()
+        eurekaClient.heartbeat('test-app', 'test-instance') >> heartbeat.asMono()
+        eurekaClient.updateStatus(*_) >> Mono.just(HttpStatus.OK)
+
+        when: 'UP is reported, then DOWN before Eureka answers the heartbeat'
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+        autoRegistration.pulsate(instance, HealthStatus.DOWN)
+
+        and: 'Eureka does not acknowledge the heartbeat'
+        heartbeat.tryEmitEmpty()
+
+        then: 'the instance is not registered as UP'
+        0 * eurekaClient.register(*_)
+        autoRegistration.@lastStatus.get() == HealthStatus.DOWN
+    }
+
+    void 'a re-registration runs an overridden register method'() {
+        given:
+        List<ServiceInstance> registrations = []
+        EurekaAutoRegistration overriding = new EurekaAutoRegistration(
+                Stub(Environment),
+                eurekaClient,
+                new EurekaConfiguration(new EurekaConfiguration.EurekaConnectionPoolConfiguration(), new ApplicationConfiguration(), registrationConfiguration),
+                new HeartbeatConfiguration(),
+                Stub(ServiceInstanceIdGenerator)
+        ) {
+            @Override
+            protected void register(ServiceInstance serviceInstance) {
+                registrations << serviceInstance
+                super.register(serviceInstance)
+            }
+        }
+        overriding.@registered.set(true)
+
+        when:
+        overriding.pulsate(instance, HealthStatus.DOWN)
+
+        then:
+        1 * eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.DOWN) >> Mono.empty()
+        1 * eurekaClient.register('test-app', { InstanceInfo info -> info.status == InstanceInfo.Status.DOWN }) >> Mono.just(HttpStatus.NO_CONTENT)
+        registrations == [instance]
     }
 }
