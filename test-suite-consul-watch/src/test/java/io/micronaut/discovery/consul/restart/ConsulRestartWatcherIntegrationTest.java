@@ -111,7 +111,8 @@ class ConsulRestartWatcherIntegrationTest implements TestPropertyProvider {
         // Consul is unavailable for longer than the 4.7.x default of 3 retries
         LOG.info("Stopping Consul");
         consul.getDockerClient().stopContainerCmd(consul.getContainerId()).exec();
-        Thread.sleep(Duration.ofSeconds(4));
+        // keep Consul down while the watcher retries
+        Awaitility.await().pollDelay(Duration.ofSeconds(4)).atMost(Duration.ofSeconds(5)).until(() -> true);
 
         LOG.info("Restarting Consul");
         consul.getDockerClient().startContainerCmd(consul.getContainerId()).exec();
