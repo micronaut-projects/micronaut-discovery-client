@@ -28,7 +28,7 @@ final class EurekaPayloads {
           "instanceId": "module1:8080",
           "hostName": "module1-001",
           "app": "MODULE1",
-          "ipAddr": "172.20.0.5",
+          "ipAddr": "192.0.2.5",
           "status": "UP",
           "overriddenStatus": "UNKNOWN",
           "port": {"$": 8080, "@enabled": "true"},
