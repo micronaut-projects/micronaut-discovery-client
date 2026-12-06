@@ -16,10 +16,12 @@
 package io.micronaut.discovery.consul.imports;
 
 import io.micronaut.context.env.PropertySource;
+import io.micronaut.context.env.PropertySourcePropertyResolver;
 import io.micronaut.context.exceptions.ConfigurationException;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.convert.value.ConvertibleValues;
 import io.micronaut.core.naming.conventions.StringConvention;
+import io.micronaut.core.order.OrderUtil;
 import io.micronaut.core.util.ConnectionString;
 import io.micronaut.discovery.consul.ConsulConfiguration;
 import io.micronaut.discovery.imports.RemoteConfigImporterContextFactory;
@@ -29,7 +31,9 @@ import io.micronaut.discovery.config.RetryablePropertySourceImporter;
 import io.micronaut.discovery.consul.watch.WatchConfiguration;
 import io.micronaut.retry.RetryPolicy;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 
 import io.micronaut.context.ApplicationContext;
@@ -185,7 +189,7 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
      * importing configuration for the Consul HTTP client.
      */
     private static Map<String, Object> withClientSsl(Map<String, Object> properties, Environment environment) {
-        Map<String, Object> ssl = environment.getProperties(CONSUL_SSL, StringConvention.RAW);
+        Map<String, Object> ssl = resolveClientSsl(environment);
         if (ssl.isEmpty()) {
             return properties;
         }
@@ -197,6 +201,27 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         });
         merged.putAll(properties);
         return merged;
+    }
+
+    /**
+     * Imports are resolved before the environment indexes its property sources, so the settings cannot be read from
+     * the environment itself: resolve them from its registered property sources, in their order of precedence and
+     * with their conventions, so environment variables bind as well.
+     */
+    private static Map<String, Object> resolveClientSsl(Environment environment) {
+        List<PropertySource> sources = new ArrayList<>(environment.getPropertySources());
+        OrderUtil.sortOrdered(sources);
+        PropertySourcePropertyResolver resolver = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader());
+        try {
+            sources.forEach(resolver::addPropertySource);
+            return resolver.getProperties(CONSUL_SSL, StringConvention.HYPHENATED);
+        } finally {
+            try {
+                resolver.close();
+            } catch (Exception e) {
+                throw new ConfigurationException("Error resolving the [" + CONSUL_SSL + "] settings for the Consul config import: " + e.getMessage(), e);
+            }
+        }
     }
 
     private ApplicationContext getOrCreateContext(Map<String, Object> properties) {
