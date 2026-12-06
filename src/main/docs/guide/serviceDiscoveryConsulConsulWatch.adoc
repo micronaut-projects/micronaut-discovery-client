@@ -58,11 +58,11 @@ The following `consul.client.watch` properties control the watcher:
 
 |`retry-delay-ms`
 |`500`
-|The base delay in milliseconds before retrying a failed watch. The delay doubles with each consecutive failure, is capped at `max-retry-delay` and has a random jitter of up to 25% applied.
+|The base delay in milliseconds before retrying a failed watch. The delay doubles with each consecutive failure, is capped at `max-retry-delay` and has a random jitter of up to 25% applied, without exceeding `max-retry-delay`. Must be positive.
 
 |`max-retry-delay`
 |`30s`
-|The maximum delay between two retries of a failed watch. It is also the interval at which a missing KV path is checked again.
+|The maximum delay between two retries of a failed watch. It is also the interval at which a missing KV path is checked again. Must be positive.
 
 |`kv-not-found-log-level`
 |`INFO`
@@ -71,7 +71,9 @@ The following `consul.client.watch` properties control the watcher:
 
 == Failure Handling
 
-If a watch request fails, for example because the Consul agent is restarted or temporarily unreachable, the watcher logs a warning and retries the watch of that KV path using exponential backoff, starting from `retry-delay-ms` and capped at `max-retry-delay`. By default the watcher retries indefinitely, so it resumes watching once Consul is available again; the first query after a failure does not block, so changes made while Consul was unavailable are detected and a `RefreshEvent` is published. To give up after a number of attempts, as Micronaut Discovery Client 4.7.x did by default, set `max-retry-attempts` to a positive value: once the retries are exhausted, an error is logged and the watch of that KV path is stopped until the application restarts.
+If a watch request fails, for example because the Consul agent is restarted or temporarily unreachable, the watcher logs a warning and retries the watch of that KV path using exponential backoff, starting from `retry-delay-ms` and capped at `max-retry-delay`. By default the watcher retries indefinitely, so it resumes watching once Consul is available again; the first query after a failure does not block, so changes made while Consul was unavailable are detected and a `RefreshEvent` is published. This also applies when Consul is unavailable before the first successful watch: the first value read is compared with the configuration loaded at startup. To give up after a number of attempts, as Micronaut Discovery Client 4.7.x did by default, set `max-retry-attempts` to a positive value: once the retries are exhausted, an error is logged and the watch of that KV path is stopped until the application restarts.
+
+If a configuration read from Consul cannot be parsed, for example because of malformed YAML, an error is logged and the last valid configuration is kept until the KV is corrected.
 
 Read timeouts of a blocking query are expected and the query is simply re-executed after the `delay-duration`; they do not count as failures.
 

@@ -36,6 +36,7 @@ import io.micronaut.context.env.Environment;
 import io.micronaut.context.env.PropertySource;
 import io.micronaut.context.event.ApplicationEventPublisher;
 import io.micronaut.core.annotation.Internal;
+import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.util.CollectionUtils;
 import io.micronaut.discovery.consul.client.v1.ConsulClient;
 import io.micronaut.runtime.context.scope.refresh.RefreshEvent;
@@ -116,6 +117,25 @@ public class PropertiesChangeHandler {
         } catch (final Exception e) {
             LOG.error("Unable to apply configuration changes", e);
         }
+    }
+
+    /**
+     * Returns the values of the PropertySource loaded for the given KV path.
+     *
+     * @param kvPath KV path corresponding to the PropertySource
+     * @return The values of the PropertySource, or {@code null} if no PropertySource has been loaded for this path
+     */
+    @Nullable
+    Map<String, Object> loadedValues(final String kvPath) {
+        final var propertySourceName = toPropertySourceName(kvPath);
+        for (final var propertySource : environment.getPropertySources()) {
+            if (propertySource.getName().equals(propertySourceName)) {
+                final var values = new LinkedHashMap<String, Object>();
+                propertySource.forEach(key -> values.put(key, propertySource.get(key)));
+                return values;
+            }
+        }
+        return null;
     }
 
     private void updatePropertySources(final String kvPath, final Map<String, Object> newValues) {

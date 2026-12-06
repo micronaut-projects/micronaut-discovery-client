@@ -47,4 +47,30 @@ class WatchConfigurationBindingSpec extends Specification {
         cleanup:
         context.close()
     }
+
+    void "test that the retry delay #property must be positive"() {
+        when:
+        ApplicationContext.run(
+                'micronaut.application.name': 'watch-binding',
+                'consul.client.host': 'localhost',
+                'consul.client.port': SocketUtils.findAvailableTcpPort(),
+                'consul.client.watch.enabled': true,
+                ("consul.client.watch.$property".toString()): value
+        ).withCloseable { it.getBean(WatchConfiguration) }
+
+        then:
+        def e = thrown(Exception)
+        def messages = []
+        for (Throwable t = e; t != null; t = t.cause) {
+            messages << t.message
+        }
+        messages.any { it?.contains("[consul.client.watch.$property] must be a positive") }
+
+        where:
+        property          | value
+        'retry-delay-ms'  | -1
+        'retry-delay-ms'  | 0
+        'max-retry-delay' | '0s'
+        'max-retry-delay' | '-1s'
+    }
 }

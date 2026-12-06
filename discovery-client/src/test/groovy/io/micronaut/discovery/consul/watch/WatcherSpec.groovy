@@ -192,7 +192,7 @@ class WatcherSpec extends Specification {
         value.isEmpty()
     }
 
-    void "test that global error are logged"() {
+    void "test that configuration read errors are logged and the watch continues"() {
         given:
         def conditions = new PollingConditions(timeout: 5)
         listAppender = new ListAppender<ILoggingEvent>()
@@ -206,6 +206,8 @@ class WatcherSpec extends Specification {
         def newKeyValue = new KeyValue(1, "path/to/global_error", "incorrect data")
         1 * consulClient.watchValues("path/to/global_error", false, null) >> Mono.just(List.of(keyValue)) // init
         1 * consulClient.watchValues("path/to/global_error", false, 0) >> Mono.just(List.of(newKeyValue)) // change
+        // the watch continues, blocking on the index of the value that could not be read
+        _ * consulClient.watchValues("path/to/global_error", false, 1) >> Mono.never()
 
         blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
         watchConfiguration.getMaxRetryAttempts() >> 0
@@ -217,7 +219,7 @@ class WatcherSpec extends Specification {
         conditions.eventually {
             assert listAppender.list.size() == 1
             def loggingEvent = listAppender.list.get(0)
-            assert loggingEvent.getFormattedMessage() == "Max retry attempts 0 reached, stopping watching path=path/to/global_error"
+            assert loggingEvent.getFormattedMessage() == "Unable to read the configuration of kvPath=path/to/global_error, waiting for its next change: Illegal base64 character 20"
             with((ThrowableProxy) loggingEvent.getThrowableProxy()) {
                 def throwable = it.getThrowable()
                 assert throwable instanceof IllegalArgumentException
@@ -644,5 +646,152 @@ class WatcherSpec extends Specification {
         then:
         conditions.await(5)
         watcher.isWatching()
+    }
+
+    void "test that a missing exact key is polled although Consul returns keys sharing its prefix"() {
+        given:
+        def conditions = new AsyncConditions()
+
+        watcher = new ConfigurationsWatcher(List.of("config/application"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+
+        def sibling = new KeyValue(1000, "config/application,prod", base64Encoder.encodeToString("foo.bar: prod".getBytes()))
+        def keyValue = new KeyValue(1234, "config/application", base64Encoder.encodeToString("foo.bar: value".getBytes()))
+        def newKeyValue = new KeyValue(4567, "config/application", base64Encoder.encodeToString("foo.bar: value_2".getBytes()))
+
+        // Consul treats the key query as a prefix query, so only the sibling is returned until the key is created
+        3 * consulClient.watchValues("config/application", false, null) >>> [
+                Mono.just(List.of(sibling)),
+                Mono.just(List.of(sibling)),
+                Mono.just(List.of(sibling, keyValue))
+        ]
+        1 * consulClient.watchValues("config/application", false, 1234) >> Mono.just(List.of(sibling, newKeyValue))
+        _ * consulClient.watchValues("config/application", false, 4567) >> Mono.never()
+
+        blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
+        watchConfiguration.getMaxRetryDelay() >> Duration.ofMillis(20)
+        watchConfiguration.getKvNotFoundLogLevel() >> org.slf4j.event.Level.INFO
+
+        1 * propertiesChangeHandler.handleChanges(
+                "config/application",
+                { Map<String, Object> previous -> conditions.evaluate { assert previous == ["foo.bar": "value"] } },
+                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } })
+
+        when:
+        watcher.start()
+
+        then:
+        conditions.await(5)
+        watcher.isWatching()
+    }
+
+    void "test that a malformed configuration keeps the last valid one until it is corrected"() {
+        given:
+        def conditions = new AsyncConditions()
+
+        watcher = new ConfigurationsWatcher(List.of("path/to/malformed"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+
+        def valid = new KeyValue(1, "path/to/malformed", base64Encoder.encodeToString("foo.bar: value".getBytes()))
+        def malformed = new KeyValue(2, "path/to/malformed", base64Encoder.encodeToString("foo.bar: [value".getBytes()))
+        def corrected = new KeyValue(3, "path/to/malformed", base64Encoder.encodeToString("foo.bar: value_2".getBytes()))
+
+        1 * consulClient.watchValues("path/to/malformed", false, null) >> Mono.just(List.of(valid))
+        1 * consulClient.watchValues("path/to/malformed", false, 1) >> Mono.just(List.of(malformed))
+        // the next query blocks on the index of the malformed value rather than looping on it
+        2 * consulClient.watchValues("path/to/malformed", false, 2) >>> [
+                Mono.just(List.of(malformed)), // blocking query timed out without change
+                Mono.just(List.of(corrected))
+        ]
+        _ * consulClient.watchValues("path/to/malformed", false, 3) >> Mono.never()
+
+        blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
+
+        // the changes are computed from the last valid configuration
+        1 * propertiesChangeHandler.handleChanges(
+                "path/to/malformed",
+                { Map<String, Object> previous -> conditions.evaluate { assert previous == ["foo.bar": "value"] } },
+                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } })
+
+        when:
+        watcher.start()
+
+        then:
+        conditions.await(5)
+    }
+
+    void "test that the first value read after an outage is reconciled with the configuration loaded at startup"() {
+        given:
+        def conditions = new AsyncConditions()
+
+        watcher = new ConfigurationsWatcher(List.of("path/to/early_outage"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+
+        def exception = new RuntimeException("Connection refused")
+        def keyValue = new KeyValue(12, "path/to/early_outage", base64Encoder.encodeToString("foo.bar: value_2".getBytes()))
+
+        // Consul goes down before the first successful watch, the bootstrap loaded foo.bar=value
+        3 * consulClient.watchValues("path/to/early_outage", false, null) >>> [
+                Mono.error(exception),
+                Mono.error(exception),
+                Mono.just(List.of(keyValue))
+        ]
+        _ * consulClient.watchValues("path/to/early_outage", false, 12) >> Mono.never()
+
+        blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
+        watchConfiguration.getMaxRetryAttempts() >> WatchConfiguration.DEFAULT_MAX_RETRIES
+        watchConfiguration.getRetryDelayMs() >> 5
+        watchConfiguration.getMaxRetryDelay() >> Duration.ofMillis(20)
+
+        1 * propertiesChangeHandler.loadedValues("path/to/early_outage") >> ["foo.bar": "value"]
+        1 * propertiesChangeHandler.handleChanges(
+                "path/to/early_outage",
+                { Map<String, Object> previous -> conditions.evaluate { assert previous == ["foo.bar": "value"] } },
+                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } })
+
+        when:
+        watcher.start()
+
+        then:
+        conditions.await(5)
+    }
+
+    void "test that a pending retry is cancelled when the watcher is stopped"() {
+        given:
+        def polling = new PollingConditions(timeout: 5)
+        watcher = new ConfigurationsWatcher(List.of("path/to/stopped"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+
+        blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
+        watchConfiguration.getMaxRetryAttempts() >> WatchConfiguration.DEFAULT_MAX_RETRIES
+        watchConfiguration.getRetryDelayMs() >> 300
+        watchConfiguration.getMaxRetryDelay() >> Duration.ofMillis(300)
+        def calls = new java.util.concurrent.atomic.AtomicInteger()
+        consulClient.watchValues("path/to/stopped", false, null) >> {
+            calls.incrementAndGet()
+            Mono.error(new RuntimeException("Connection refused"))
+        }
+
+        when:
+        watcher.start()
+        polling.eventually { assert calls.get() >= 1 }
+        watcher.stop()
+        watcher = null
+        def callsWhenStopped = calls.get()
+        Thread.sleep(600)
+
+        then: "the retry scheduled before stopping is not executed"
+        calls.get() == callsWhenStopped
+        0 * propertiesChangeHandler._
+    }
+
+    void "test that the jittered retry delay does not exceed the maximum delay"() {
+        given:
+        watcher = new ConfigurationsWatcher(List.of("path/to/jitter"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+        watchConfiguration.getRetryDelayMs() >> 500
+        watchConfiguration.getMaxRetryDelay() >> Duration.ofSeconds(30)
+
+        when:
+        def delays = (1..200).collect { watcher.calculateRetryDelay(20L) as Duration }
+
+        then: "the backoff has reached the cap, the jitter only lowers the delay"
+        delays.every { it <= Duration.ofSeconds(30) && it >= Duration.ofMillis(22_500) }
+        delays.any { it < Duration.ofSeconds(30) }
     }
 }

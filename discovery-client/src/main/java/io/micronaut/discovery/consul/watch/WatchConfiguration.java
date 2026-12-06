@@ -18,6 +18,7 @@ package io.micronaut.discovery.consul.watch;
 import org.slf4j.event.Level;
 
 import io.micronaut.context.annotation.ConfigurationProperties;
+import io.micronaut.context.exceptions.ConfigurationException;
 import io.micronaut.core.annotation.NonNull;
 import io.micronaut.core.util.Toggleable;
 import io.micronaut.discovery.consul.ConsulConfiguration;
@@ -184,12 +185,16 @@ public class WatchConfiguration implements Toggleable {
     /**
      * Sets the base delay in milliseconds before retrying a failed watch. The delay grows exponentially with each
      * consecutive failure ({@code retryDelayMs * 2^(attempt - 1)}), is capped at {@link #getMaxRetryDelay()} and
-     * has a random jitter of up to 25% applied. Defaults to {@code 500}.
+     * has a random jitter of up to 25% applied, without exceeding the maximum delay. Must be positive. Defaults to
+     * {@code 500}.
      *
      * @param retryDelayMs The base retry delay in milliseconds
      * @since 5.3.0
      */
     public void setRetryDelayMs(@NonNull final Integer retryDelayMs) {
+        if (retryDelayMs == null || retryDelayMs <= 0) {
+            throw new ConfigurationException("The property [" + PREFIX + ".retry-delay-ms] must be a positive number of milliseconds, but was: " + retryDelayMs);
+        }
         this.retryDelayMs = retryDelayMs;
     }
 
@@ -204,12 +209,15 @@ public class WatchConfiguration implements Toggleable {
     /**
      * Sets the maximum delay between two retries of a failed watch. The exponential backoff computed from
      * {@link #getRetryDelayMs()} is capped at this value. It is also the interval at which a KV path that does
-     * not exist in Consul is polled until it is created. Defaults to 30 seconds.
+     * not exist in Consul is polled until it is created. Must be positive. Defaults to 30 seconds.
      *
      * @param maxRetryDelay The maximum retry delay
      * @since 5.3.0
      */
     public void setMaxRetryDelay(@NonNull final Duration maxRetryDelay) {
+        if (maxRetryDelay == null || maxRetryDelay.isNegative() || maxRetryDelay.isZero()) {
+            throw new ConfigurationException("The property [" + PREFIX + ".max-retry-delay] must be a positive duration, but was: " + maxRetryDelay);
+        }
         this.maxRetryDelay = maxRetryDelay;
     }
 

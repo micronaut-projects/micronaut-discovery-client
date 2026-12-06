@@ -69,7 +69,10 @@ final class ConfigurationsWatcher extends AbstractWatcher<KeyValue> {
         return consulClient.watchValues(kvPath, false, modifiedIndex)
             .flatMapMany(Flux::fromIterable)
             .filter(kv -> kvPath.equals(kv.getKey()))
-            .singleOrEmpty();
+            .singleOrEmpty()
+            // the key query is a prefix query, so Consul answers with the keys sharing the prefix, e.g.
+            // config/application,prod, when the exact key does not exist
+            .switchIfEmpty(Mono.error(() -> new KvNotFoundException(kvPath)));
     }
 
     @Override
