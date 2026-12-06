@@ -30,6 +30,9 @@ import spock.lang.AutoCleanup
 import spock.lang.Shared
 import spock.lang.Specification
 
+import java.nio.file.Files
+import java.nio.file.Path
+
 class ConsulPropertySourceImporterSpec extends Specification {
 
     @AutoCleanup
@@ -184,7 +187,7 @@ class ConsulPropertySourceImporterSpec extends Specification {
         then:
         declaration.properties()['consul.client.host'] == 'localhost'
         declaration.properties()['consul.client.port'] == 8501
-        declaration.properties()['consul.client.secure'] == 'true'
+        declaration.properties()['consul.client.secure'] == true
         declaration.properties()['consul.client.config.format'] == 'yaml'
         declaration.watchEnabled()
         declaration.path() == 'config/micronaut/application'
@@ -226,6 +229,73 @@ class ConsulPropertySourceImporterSpec extends Specification {
         then: 'the client attempts a TLS handshake against the plain HTTP listener'
         Throwable e = thrown()
         causes(e).any { it instanceof javax.net.ssl.SSLException || it.class.simpleName == 'NotSslRecordException' }
+    }
+
+    void 'consul importer rejects a malformed secure value #value in the #form form before connecting'() {
+        given: 'a port nothing listens on, so a connection attempt would fail differently'
+        int port = io.micronaut.core.io.socket.SocketUtils.findAvailableTcpPort()
+        Object declaration = form == 'uri'
+            ? "consul://localhost:${port}/config/application?secure=${value}".toString()
+            : [provider: 'consul', host: 'localhost', port: port, path: 'config/application', secure: value]
+
+        when:
+        ApplicationContext.run(['micronaut.config.import': form == 'uri' ? declaration : [declaration]])
+
+        then:
+        Throwable e = thrown()
+        causes(e).any { it.message?.contains("option ['secure'] must be true or false, but was: ${value}") }
+        !causes(e).any { it instanceof java.net.ConnectException || it.class.simpleName.contains('Connect') }
+
+        where:
+        form  | value
+        'uri' | 'ture'
+        'uri' | 'yes'
+        'map' | 'ture'
+        'map' | '1'
+    }
+
+    void 'consul importer with secure true loads a value at startup from a TLS Consul agent with a trusted certificate'() {
+        given: 'a Consul agent served over TLS with a test certificate that the JVM trusts'
+        Path certDir = Files.createTempDirectory('consul-import-tls')
+        Path keyStore = certDir.resolve('consul-server.p12')
+        Path trustStore = certDir.resolve('consul-trust.p12')
+        Path cert = certDir.resolve('consul.crt')
+        keytool('-genkeypair', '-alias', 'consul', '-keyalg', 'RSA', '-keysize', '2048', '-validity', '2',
+            '-dname', 'CN=localhost', '-ext', 'SAN=dns:localhost,ip:127.0.0.1',
+            '-keystore', keyStore.toString(), '-storetype', 'PKCS12', '-storepass', 'changeit', '-keypass', 'changeit')
+        keytool('-exportcert', '-alias', 'consul', '-keystore', keyStore.toString(), '-storetype', 'PKCS12',
+            '-storepass', 'changeit', '-file', cert.toString())
+        keytool('-importcert', '-noprompt', '-alias', 'consul', '-file', cert.toString(),
+            '-keystore', trustStore.toString(), '-storetype', 'PKCS12', '-storepass', 'changeit')
+        EmbeddedServer tlsConsul = ApplicationContext.run(EmbeddedServer, [
+            (MockConsulServer.ENABLED)               : true,
+            'micronaut.server.ssl.enabled'           : true,
+            'micronaut.server.ssl.port'              : -1,
+            'micronaut.server.ssl.key-store.path'    : "file:${keyStore}".toString(),
+            'micronaut.server.ssl.key-store.password': 'changeit',
+            'micronaut.server.ssl.key-store.type'    : 'PKCS12',
+            'micronaut.server.ssl.key.password'      : 'changeit'
+        ])
+        Flux.from(tlsConsul.applicationContext.getBean(MockConsulServer).putValue('config/tls-import/message', 'over-tls')).blockFirst()
+        Map<String, String> previous = ['javax.net.ssl.trustStore', 'javax.net.ssl.trustStorePassword', 'javax.net.ssl.trustStoreType']
+            .collectEntries { [(it): System.getProperty(it)] }
+        System.setProperty('javax.net.ssl.trustStore', trustStore.toString())
+        System.setProperty('javax.net.ssl.trustStorePassword', 'changeit')
+        System.setProperty('javax.net.ssl.trustStoreType', 'PKCS12')
+
+        when:
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': "consul://localhost:${tlsConsul.port}/config/tls-import?secure=true".toString()
+        ], Environment.TEST)
+
+        then:
+        context.getRequiredProperty('message', String) == 'over-tls'
+
+        cleanup:
+        previous.each { key, value -> value == null ? System.clearProperty(key) : System.setProperty(key, value) }
+        context?.close()
+        tlsConsul?.close()
+        certDir?.toFile()?.deleteDir()
     }
 
     void 'consul importer propagates secure to the watch client properties'() {
@@ -282,6 +352,15 @@ class ConsulPropertySourceImporterSpec extends Specification {
         context?.close()
         authenticatedWriterContext.close()
         authenticatedConsulServer.close()
+    }
+
+    private static void keytool(String... args) {
+        String keytool = Path.of(System.getProperty('java.home'), 'bin', 'keytool').toString()
+        Process process = new ProcessBuilder([keytool, *args]).redirectErrorStream(true).start()
+        String output = process.inputStream.text
+        if (process.waitFor() != 0) {
+            throw new IllegalStateException("keytool ${args.toList()} failed: ${output}")
+        }
     }
 
     private static List<Throwable> causes(Throwable throwable) {
