@@ -106,6 +106,7 @@ public class VaultConfigurationClient implements ConfigurationClient {
      * @deprecated Use {@link #VaultConfigurationClient(VaultConfigHttpClient, VaultClientConfiguration, ApplicationConfiguration, ExecutorService, VaultTokenSupplier)}
      */
     @Deprecated(since = "5.3.0", forRemoval = true)
+    @SuppressWarnings("java:S1133") // kept for binary compatibility until the next major version
     public VaultConfigurationClient(VaultConfigHttpClient<?> configHttpClient,
                                     VaultClientConfiguration vaultClientConfiguration,
                                     ApplicationConfiguration applicationConfiguration,
