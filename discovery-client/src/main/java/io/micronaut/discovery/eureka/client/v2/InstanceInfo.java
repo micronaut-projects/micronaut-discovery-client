@@ -65,8 +65,8 @@ public class InstanceInfo implements ConfigurableInstanceInfo {
     public static final int DEFAULT_COUNTRY_ID = 1;
 
     private String asgName;
-    private String hostName;
-    private String app;
+    private final String hostName;
+    private final String app;
     private String instanceId;
     private String ipAddr;
     private String appGroupName;
