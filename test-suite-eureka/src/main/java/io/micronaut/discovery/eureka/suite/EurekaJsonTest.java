@@ -27,9 +27,11 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.json.JSONException;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 
+import java.io.IOException;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -61,14 +63,14 @@ class EurekaJsonTest {
     }
 
     @Test
-    void readInstance() throws Exception {
+    void readInstance() throws IOException {
         InstanceInfo instance = jsonMapper.readValue(EurekaPayloads.INSTANCE, InstanceInfo.class);
 
         assertInstance(instance);
     }
 
     @Test
-    void readAmazonInstance() throws Exception {
+    void readAmazonInstance() throws IOException {
         InstanceInfo instance = jsonMapper.readValue(EurekaPayloads.AMAZON_INSTANCE, InstanceInfo.class);
 
         AmazonInfo amazonInfo = assertInstanceOf(AmazonInfo.class, instance.getDataCenterInfo());
@@ -80,7 +82,7 @@ class EurekaJsonTest {
     }
 
     @Test
-    void readApplication() throws Exception {
+    void readApplication() throws IOException {
         ApplicationInfo application = jsonMapper.readValue(EurekaPayloads.APPLICATION, ApplicationInfo.class);
 
         assertEquals("MODULE1", application.getName());
@@ -89,7 +91,7 @@ class EurekaJsonTest {
     }
 
     @Test
-    void readApplicationWithSingleInstance() throws Exception {
+    void readApplicationWithSingleInstance() throws IOException {
         ApplicationInfo application = jsonMapper.readValue(EurekaPayloads.APPLICATION_SINGLE_INSTANCE, ApplicationInfo.class);
 
         assertEquals("MODULE1", application.getName());
@@ -98,7 +100,7 @@ class EurekaJsonTest {
     }
 
     @Test
-    void writeInstance() throws Exception {
+    void writeInstance() throws IOException, JSONException {
         InstanceInfo instance = new InstanceInfo("localhost", 8080, "127.0.0.1", "test-app", "localhost:test-app:8080");
         instance.setMetadata(Map.of("zone", "z1"));
         instance.setLeaseInfo(LeaseInfo.Builder.newBuilder().setRenewalIntervalInSecs(10).setDurationInSecs(20).build());
@@ -139,7 +141,7 @@ class EurekaJsonTest {
     }
 
     @Test
-    void writeAmazonInstance() throws Exception {
+    void writeAmazonInstance() throws IOException, JSONException {
         InstanceInfo instance = new InstanceInfo("localhost", 8080, "127.0.0.1", "test-app", "localhost:test-app:8080");
         instance.setDataCenterInfo(AmazonInfo.Builder.newBuilder()
             .addMetadata(AmazonInfo.MetaDataKey.instanceId, "i-0123456789")
@@ -159,7 +161,7 @@ class EurekaJsonTest {
     }
 
     @Test
-    void roundTripInstance() throws Exception {
+    void roundTripInstance() throws IOException {
         InstanceInfo instance = jsonMapper.readValue(EurekaPayloads.INSTANCE, InstanceInfo.class);
 
         InstanceInfo copy = jsonMapper.readValue(jsonMapper.writeValueAsString(instance), InstanceInfo.class);
@@ -172,7 +174,7 @@ class EurekaJsonTest {
         assertEquals("module1:8080", instance.getId());
         assertEquals("module1-001", instance.getHostName());
         assertEquals("MODULE1", instance.getApp());
-        assertEquals("172.20.0.5", instance.getIpAddr());
+        assertEquals("192.0.2.5", instance.getIpAddr());
         assertEquals(InstanceInfo.Status.UP, instance.getStatus());
         assertEquals(8080, instance.getPort());
         assertEquals(8443, instance.getSecurePort());

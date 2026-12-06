@@ -26,6 +26,7 @@ import io.micronaut.json.tree.JsonNode;
 import io.micronaut.runtime.server.EmbeddedServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.json.JSONException;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 import reactor.core.publisher.Mono;
@@ -52,7 +53,7 @@ class EurekaRegistrationTest {
     private static final String APP_ID = "eureka-suite-app";
 
     @Test
-    void registerAndDiscover() throws Exception {
+    void registerAndDiscover() throws JSONException {
         try (EmbeddedServer eurekaServer = ApplicationContext.run(EmbeddedServer.class, Map.of(EurekaStubServer.ENABLED, true))) {
             EurekaStubServer stub = eurekaServer.getApplicationContext().getBean(EurekaStubServer.class);
             EmbeddedServer application = ApplicationContext.run(EmbeddedServer.class, Map.of(
@@ -130,7 +131,7 @@ class EurekaRegistrationTest {
     }
 
     @Test
-    void registerExplicitly() throws Exception {
+    void registerExplicitly() {
         try (EmbeddedServer eurekaServer = ApplicationContext.run(EmbeddedServer.class, Map.of(EurekaStubServer.ENABLED, true));
              ApplicationContext context = ApplicationContext.run(Map.of(
                  "eureka.client.host", eurekaServer.getHost(),
