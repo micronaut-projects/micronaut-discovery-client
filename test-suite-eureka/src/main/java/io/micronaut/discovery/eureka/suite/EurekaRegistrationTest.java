@@ -161,7 +161,7 @@ class EurekaRegistrationTest {
     }
 
     @Test
-    void registerZoneInMetadata() throws Exception {
+    void registerZoneInMetadata() throws JSONException {
         try (EmbeddedServer eurekaServer = ApplicationContext.run(EmbeddedServer.class, Map.of(EurekaStubServer.ENABLED, true))) {
             EurekaStubServer stub = eurekaServer.getApplicationContext().getBean(EurekaStubServer.class);
             try (EmbeddedServer application = ApplicationContext.run(EmbeddedServer.class, Map.of(
