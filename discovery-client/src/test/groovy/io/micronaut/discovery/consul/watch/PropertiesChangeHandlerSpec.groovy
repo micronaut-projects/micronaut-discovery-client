@@ -140,4 +140,58 @@ class PropertiesChangeHandlerSpec extends Specification {
         })
     }
 
+    void "test that a value changed during an outage of a watched import is applied through the importer refresh"() {
+        given: "the property source of a watched import is named after its declaration"
+        watchConfiguration.getImportedPaths() >> Optional.of(List.of('config/application'))
+        Runnable refresh = null
+
+        when: "the first value read after the outage is reconciled"
+        def loaded = propertiesChangeHandler.reconcile('config/application', [message: 'changed during the outage'])
+
+        then: "the import is read again and the differences are published"
+        loaded
+        1 * blockingExecutor.execute(_ as Runnable) >> { arguments -> refresh = arguments[0] }
+        0 * environment.addPropertySource(_)
+
+        when:
+        refresh.run()
+
+        then:
+        1 * environment.refreshAndDiff() >> [message: 'loaded at startup']
+        1 * eventPublisher.publishEvent({ (it as RefreshEvent).source == [message: 'loaded at startup'] })
+    }
+
+    void "test that a value changed during an outage is applied to the property source loaded at startup"() {
+        given:
+        watchConfiguration.getImportedPaths() >> Optional.empty()
+        def capturedProperties = new ArrayList<PropertySource>()
+        environment.getPropertySources() >> [PropertySource.of("consul-application", [message: 'loaded at startup'], 66)]
+
+        when:
+        def loaded = propertiesChangeHandler.reconcile('config/application', [message: 'changed during the outage'])
+
+        then:
+        loaded
+        1 * environment.addPropertySource(_ as PropertySource) >> { arguments ->
+            capturedProperties.add(arguments[0])
+            return environment
+        }
+        capturedProperties[0].name == 'consul-application'
+        capturedProperties[0].get('message') == 'changed during the outage'
+        1 * eventPublisher.publishEvent({ (it as RefreshEvent).source == [message: 'loaded at startup'] })
+    }
+
+    void "test that nothing is reconciled when no configuration was loaded at startup"() {
+        given:
+        watchConfiguration.getImportedPaths() >> Optional.empty()
+        environment.getPropertySources() >> [PropertySource.of("consul-other", [message: 'other'], 66)]
+
+        when:
+        def loaded = propertiesChangeHandler.reconcile('config/application', [message: 'created later'])
+
+        then:
+        !loaded
+        0 * eventPublisher._
+        0 * environment.addPropertySource(_)
+    }
 }

@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -62,7 +63,8 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
     private final Set<String> reconcilePaths = ConcurrentHashMap.newKeySet();
 
     private final Map<String, V> lastReadValues = new ConcurrentHashMap<>();
-    private final Object lifecycleLock = new Object();
+    // callbacks hold the read lock while they process a value, so stopping waits for them and none publishes after
+    private final ReentrantReadWriteLock lifecycleLock = new ReentrantReadWriteLock();
 
     private final Base64.Decoder base64Decoder = Base64.getDecoder();
     private volatile boolean started = false;
@@ -82,11 +84,14 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
 
     @Override
     public void start() {
-        synchronized (lifecycleLock) {
+        lifecycleLock.writeLock().lock();
+        try {
             if (started) {
                 throw new IllegalStateException("Watcher is already started");
             }
             started = true;
+        } finally {
+            lifecycleLock.writeLock().unlock();
         }
 
         try {
@@ -106,37 +111,52 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
 
     @Override
     public void stop() {
-        // holding the lock while disposing the listeners guarantees that a concurrent retry or poll either
-        // registered its subscription before, so it is disposed here, or sees that the watcher is stopped
-        synchronized (lifecycleLock) {
-            if (!started) {
-                LOG.warn("You tried to stop an unstarted Watcher");
-                return;
-            }
-            started = false;
-            isInit = false;
-
-            LOG.debug("Stopping KVs watchers");
-            listeners.forEach((key, value) -> {
-                try {
-                    LOG.debug("Stopping watch for kvPath={}", key);
-                    value.dispose();
-                } catch (final Exception e) {
-                    LOG.error("Error stopping configurations watcher for kvPath={}", key, e);
-                }
-            });
-            listeners.clear();
-            retryCounts.clear();
-            missingPaths.clear();
-            resetIndexPaths.clear();
-            reconcilePaths.clear();
-            lastReadValues.clear();
-            kvHolder.clear();
+        if (lifecycleLock.getReadHoldCount() > 0) {
+            // stopped while processing a value, e.g. by a listener of the published RefreshEvent: waiting for the
+            // callbacks to finish would wait for this one
+            stopWatching();
+            return;
+        }
+        // the write lock waits for the callbacks processing a value, and a callback that comes after sees that the
+        // watcher is stopped, so nothing is published or scheduled once stopped
+        lifecycleLock.writeLock().lock();
+        try {
+            stopWatching();
+        } finally {
+            lifecycleLock.writeLock().unlock();
         }
     }
 
+    private void stopWatching() {
+        if (!started) {
+            LOG.warn("You tried to stop an unstarted Watcher");
+            return;
+        }
+        started = false;
+        isInit = false;
+
+        LOG.debug("Stopping KVs watchers");
+        listeners.forEach((key, value) -> {
+            try {
+                LOG.debug("Stopping watch for kvPath={}", key);
+                value.dispose();
+            } catch (final Exception e) {
+                LOG.error("Error stopping configurations watcher for kvPath={}", key, e);
+            }
+        });
+        listeners.clear();
+        retryCounts.clear();
+        missingPaths.clear();
+        resetIndexPaths.clear();
+        reconcilePaths.clear();
+        lastReadValues.clear();
+        kvHolder.clear();
+    }
+
     private void watchKvPath(final String kvPath, final Mono<Long> delayed) {
-        synchronized (lifecycleLock) {
+        // a subscription is registered either before stopping, which disposes it, or not at all
+        lifecycleLock.readLock().lock();
+        try {
             if (!started) {
                 LOG.debug("Watcher is stopped, not watching kvPath={}", kvPath);
                 return;
@@ -153,6 +173,8 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
                 .subscribe(next -> onNext(kvPath, next), throwable -> onError(kvPath, throwable));
 
             listeners.put(kvPath, disposable);
+        } finally {
+            lifecycleLock.readLock().unlock();
         }
     }
 
@@ -174,9 +196,17 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
     }
 
     private void onNext(final String kvPath, final V next) {
-        if (!started) {
-            return;
+        lifecycleLock.readLock().lock();
+        try {
+            if (started) {
+                processNext(kvPath, next);
+            }
+        } finally {
+            lifecycleLock.readLock().unlock();
         }
+    }
+
+    private void processNext(final String kvPath, final V next) {
         // reset retry on success
         final var retries = retryCounts.put(kvPath, 0L);
         if (retries != null && retries > 0) {
@@ -210,9 +240,17 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
     protected abstract Map<String, Object> readValue(V keyValue);
 
     private void onError(final String kvPath, final Throwable throwable) {
-        if (!started) {
-            return;
+        lifecycleLock.readLock().lock();
+        try {
+            if (started) {
+                processError(kvPath, throwable);
+            }
+        } finally {
+            lifecycleLock.readLock().unlock();
         }
+    }
+
+    private void processError(final String kvPath, final Throwable throwable) {
         if (!kvHolder.containsKey(kvPath)) {
             // nothing has been read since the bootstrap, so the first value read must be reconciled with it
             reconcilePaths.add(kvPath);
@@ -291,33 +329,31 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
         return Duration.ofMillis(Math.clamp(cappedDelay + jitter, 0L, maxDelayMs));
     }
 
-    private void handleInit(final String kvPath, final V next, final boolean recovered) {
+    private void handleInit(final String kvPath, final V next, final boolean reconcile) {
         LOG.debug("Init watcher for kvPath={}", kvPath);
-        if (!recovered) {
-            // the first read follows the bootstrap, which loaded the same value
-            kvHolder.put(kvPath, next);
-            return;
-        }
-        // the first successful read follows an outage or a missing path, so the value may have changed since the
-        // bootstrap: reconcile it with what has been loaded
-        final var loadedValue = propertiesChangeHandler.loadedValues(kvPath);
-        if (loadedValue == null) {
-            // no PropertySource was loaded for this path at startup, so there is nothing to refresh
-            LOG.info("KV path {} is available, its configuration is loaded when the application restarts", kvPath);
-            kvHolder.put(kvPath, next);
-            reconcilePaths.remove(kvPath);
-            return;
-        }
         final Map<String, Object> nextValue;
         try {
             nextValue = readValue(next);
         } catch (final RuntimeException e) {
-            LOG.error("Unable to read the configuration of kvPath={}, waiting for its next change: {}", kvPath, e.getMessage(), e);
+            logReadFailure(kvPath, e);
+            // the configuration loaded at startup is kept: reconcile with it once the value is corrected
+            reconcilePaths.add(kvPath);
             return;
         }
-        propertiesChangeHandler.handleChanges(kvPath, loadedValue, nextValue);
+        // after an outage, a missing path or a value that could not be read, the value may have changed since the
+        // bootstrap: reconcile it with what has been loaded
+        if (reconcile && !propertiesChangeHandler.reconcile(kvPath, nextValue)) {
+            // no PropertySource was loaded for this path at startup, so there is nothing to refresh
+            LOG.info("KV path {} is available, its configuration is loaded when the application restarts", kvPath);
+        }
         kvHolder.put(kvPath, next);
         reconcilePaths.remove(kvPath);
+    }
+
+    private static void logReadFailure(final String kvPath, final RuntimeException e) {
+        // neither the message nor the stack trace is logged, as a parser error may quote the configuration, which can
+        // hold secrets
+        LOG.error("Unable to read the configuration of kvPath={} ({}), waiting for its next change", kvPath, e.getClass().getName());
     }
 
     private void handleNoChange(final String kvPath) {
@@ -333,7 +369,7 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
             nextValue = readValue(next);
         } catch (final RuntimeException e) {
             // keep the last applied value, so the changes are computed from it once the configuration is corrected
-            LOG.error("Unable to read the configuration of kvPath={}, waiting for its next change: {}", kvPath, e.getMessage(), e);
+            logReadFailure(kvPath, e);
             return;
         }
 

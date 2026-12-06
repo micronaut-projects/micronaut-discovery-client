@@ -103,8 +103,7 @@ public class PropertiesChangeHandler {
                 LOG.debug("No properties differences found for update of kvPath={}", kvPath);
             } else {
                 updatePropertySources(kvPath, next);
-                List<String> importedPaths = watchConfiguration.getImportedPaths().orElse(List.of());
-                if (importedPaths.stream().anyMatch(s -> s.equals(kvPath))) {
+                if (isImportedPath(kvPath)) {
                     executorService.execute(() -> {
                         Map<String, Object> diff = environment.refreshAndDiff();
                         publishDifferences(diff);
@@ -120,13 +119,39 @@ public class PropertiesChangeHandler {
     }
 
     /**
-     * Returns the values of the PropertySource loaded for the given KV path.
+     * Reconciles the first value read for a KV path after an outage, or once the path exists, with the configuration
+     * loaded at startup, which may be stale.
      *
      * @param kvPath KV path corresponding to the PropertySource
-     * @return The values of the PropertySource, or {@code null} if no PropertySource has been loaded for this path
+     * @param next   Values read for the KV path
+     * @return {@code true} if a configuration had been loaded for the KV path, {@code false} otherwise
      */
-    @Nullable
-    Map<String, Object> loadedValues(final String kvPath) {
+    boolean reconcile(final String kvPath, final Map<String, Object> next) {
+        if (isImportedPath(kvPath)) {
+            // the property source of an import is named after its declaration, so let the importer read the path again
+            LOG.debug("Refreshing the imported configuration of kvPath={}", kvPath);
+            executorService.execute(() -> {
+                try {
+                    publishDifferences(environment.refreshAndDiff());
+                } catch (final Exception e) {
+                    LOG.error("Unable to refresh the imported configuration", e);
+                }
+            });
+            return true;
+        }
+        final var loaded = loadedValues(kvPath);
+        if (loaded == null) {
+            return false;
+        }
+        handleChanges(kvPath, loaded, next);
+        return true;
+    }
+
+    private boolean isImportedPath(final String kvPath) {
+        return watchConfiguration.getImportedPaths().orElse(List.of()).contains(kvPath);
+    }
+
+    private @Nullable Map<String, Object> loadedValues(final String kvPath) {
         final var propertySourceName = toPropertySourceName(kvPath);
         for (final var propertySource : environment.getPropertySources()) {
             if (propertySource.getName().equals(propertySourceName)) {

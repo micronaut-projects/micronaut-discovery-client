@@ -219,12 +219,9 @@ class WatcherSpec extends Specification {
         conditions.eventually {
             assert listAppender.list.size() == 1
             def loggingEvent = listAppender.list.get(0)
-            assert loggingEvent.getFormattedMessage() == "Unable to read the configuration of kvPath=path/to/global_error, waiting for its next change: Illegal base64 character 20"
-            with((ThrowableProxy) loggingEvent.getThrowableProxy()) {
-                def throwable = it.getThrowable()
-                assert throwable instanceof IllegalArgumentException
-                assert throwable.getMessage() == "Illegal base64 character 20"
-            }
+            // neither the message nor the stack trace of the parser error, which may quote the configuration, is logged
+            assert loggingEvent.getFormattedMessage() == "Unable to read the configuration of kvPath=path/to/global_error (java.lang.IllegalArgumentException), waiting for its next change"
+            assert loggingEvent.getThrowableProxy() == null
         }
 
         0 * propertiesChangeHandler._
@@ -740,11 +737,11 @@ class WatcherSpec extends Specification {
         watchConfiguration.getRetryDelayMs() >> 5
         watchConfiguration.getMaxRetryDelay() >> Duration.ofMillis(20)
 
-        1 * propertiesChangeHandler.loadedValues("path/to/early_outage") >> ["foo.bar": "value"]
-        1 * propertiesChangeHandler.handleChanges(
+        // the value read is reconciled with the configuration loaded at startup
+        1 * propertiesChangeHandler.reconcile(
                 "path/to/early_outage",
-                { Map<String, Object> previous -> conditions.evaluate { assert previous == ["foo.bar": "value"] } },
-                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } })
+                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } }) >> true
+        0 * propertiesChangeHandler.handleChanges(*_)
 
         when:
         watcher.start()
@@ -762,22 +759,27 @@ class WatcherSpec extends Specification {
         watchConfiguration.getMaxRetryAttempts() >> WatchConfiguration.DEFAULT_MAX_RETRIES
         watchConfiguration.getRetryDelayMs() >> 300
         watchConfiguration.getMaxRetryDelay() >> Duration.ofMillis(300)
-        def calls = new java.util.concurrent.atomic.AtomicInteger()
+        // the request is built when it is scheduled, and sent when the delay has elapsed
+        def built = new java.util.concurrent.atomic.AtomicInteger()
+        def sent = new java.util.concurrent.atomic.AtomicInteger()
         consulClient.watchValues("path/to/stopped", false, null) >> {
-            calls.incrementAndGet()
-            Mono.error(new RuntimeException("Connection refused"))
+            built.incrementAndGet()
+            Mono.defer {
+                sent.incrementAndGet()
+                Mono.error(new RuntimeException("Connection refused"))
+            }
         }
 
-        when:
+        when: "the watcher is stopped once the retry is scheduled, before its delay has elapsed"
         watcher.start()
-        polling.eventually { assert calls.get() >= 1 }
+        polling.eventually { assert built.get() == 2 }
         watcher.stop()
         watcher = null
-        def callsWhenStopped = calls.get()
         Thread.sleep(600)
 
-        then: "the retry scheduled before stopping is not executed"
-        calls.get() == callsWhenStopped
+        then: "only the initial request has been sent"
+        sent.get() == 1
+        built.get() == 2
         0 * propertiesChangeHandler._
     }
 
@@ -793,5 +795,88 @@ class WatcherSpec extends Specification {
         then: "the backoff has reached the cap, the jitter only lowers the delay"
         delays.every { it <= Duration.ofSeconds(30) && it >= Duration.ofMillis(22_500) }
         delays.any { it < Duration.ofSeconds(30) }
+    }
+
+    void "test that a malformed first read is reconciled with the configuration loaded at startup once corrected"() {
+        given:
+        def conditions = new AsyncConditions()
+
+        watcher = new ConfigurationsWatcher(List.of("path/to/malformed_first"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+
+        // the bootstrap loaded valid YAML, the key became malformed before the first read
+        def malformed = new KeyValue(2, "path/to/malformed_first", base64Encoder.encodeToString("foo.bar: [value".getBytes()))
+        def corrected = new KeyValue(3, "path/to/malformed_first", base64Encoder.encodeToString("foo.bar: value_2".getBytes()))
+
+        1 * consulClient.watchValues("path/to/malformed_first", false, null) >> Mono.just(List.of(malformed))
+        1 * consulClient.watchValues("path/to/malformed_first", false, 2) >> Mono.just(List.of(corrected))
+        _ * consulClient.watchValues("path/to/malformed_first", false, 3) >> Mono.never()
+
+        blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
+
+        // the malformed value is never used as the reference of the changes
+        0 * propertiesChangeHandler.handleChanges(*_)
+        1 * propertiesChangeHandler.reconcile(
+                "path/to/malformed_first",
+                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } }) >> true
+
+        when:
+        watcher.start()
+
+        then:
+        conditions.await(5)
+    }
+
+    void "test that stopping waits for a change being published and nothing is published or watched after"() {
+        given:
+        def polling = new PollingConditions(timeout: 5)
+        watcher = new ConfigurationsWatcher(List.of("path/to/stopping"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+
+        def keyValue = new KeyValue(1, "path/to/stopping", base64Encoder.encodeToString("foo.bar: value".getBytes()))
+        def newKeyValue = new KeyValue(2, "path/to/stopping", base64Encoder.encodeToString("foo.bar: value_2".getBytes()))
+        1 * consulClient.watchValues("path/to/stopping", false, null) >> Mono.just(List.of(keyValue))
+        1 * consulClient.watchValues("path/to/stopping", false, 1) >> Mono.just(List.of(newKeyValue))
+        def sentAfterChange = new java.util.concurrent.atomic.AtomicInteger()
+        _ * consulClient.watchValues("path/to/stopping", false, 2) >> Mono.defer {
+            sentAfterChange.incrementAndGet()
+            Mono.never()
+        }
+        blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
+
+        // the change is parsed, then its publication blocks until released
+        def publishing = new java.util.concurrent.CountDownLatch(1)
+        def release = new java.util.concurrent.CountDownLatch(1)
+        1 * propertiesChangeHandler.handleChanges("path/to/stopping", _, _) >> {
+            publishing.countDown()
+            release.await(5, java.util.concurrent.TimeUnit.SECONDS)
+        }
+
+        when: "the watcher is stopped while the change is being published"
+        watcher.start()
+        assert publishing.await(5, java.util.concurrent.TimeUnit.SECONDS)
+        def stopped = new java.util.concurrent.atomic.AtomicBoolean()
+        def stopping = Thread.start {
+            watcher.stop()
+            stopped.set(true)
+        }
+        Thread.sleep(200)
+
+        then: "stopping waits for the publication"
+        !stopped.get()
+
+        when:
+        release.countDown()
+        stopping.join(5000)
+        def sentWhenStopped = sentAfterChange.get()
+        Thread.sleep(200)
+
+        then: "the watcher is stopped with no value kept and no new request sent"
+        stopped.get()
+        !watcher.isWatching()
+        watcher.kvHolder.isEmpty()
+        sentAfterChange.get() == sentWhenStopped
+
+        cleanup:
+        release.countDown()
+        watcher = null
     }
 }

@@ -62,7 +62,7 @@ The following `consul.client.watch` properties control the watcher:
 
 |`max-retry-delay`
 |`30s`
-|The maximum delay between two retries of a failed watch. It is also the interval at which a missing KV path is checked again. Must be positive.
+|The maximum delay between two retries of a failed watch. It is also the interval at which a missing KV path is checked again. Must be at least 1ms.
 
 |`kv-not-found-log-level`
 |`INFO`

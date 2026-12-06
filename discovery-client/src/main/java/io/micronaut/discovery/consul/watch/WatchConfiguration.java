@@ -209,14 +209,15 @@ public class WatchConfiguration implements Toggleable {
     /**
      * Sets the maximum delay between two retries of a failed watch. The exponential backoff computed from
      * {@link #getRetryDelayMs()} is capped at this value. It is also the interval at which a KV path that does
-     * not exist in Consul is polled until it is created. Must be positive. Defaults to 30 seconds.
+     * not exist in Consul is polled until it is created. Must be at least 1ms. Defaults to 30 seconds.
      *
      * @param maxRetryDelay The maximum retry delay
      * @since 5.3.0
      */
     public void setMaxRetryDelay(@NonNull final Duration maxRetryDelay) {
-        if (maxRetryDelay.isNegative() || maxRetryDelay.isZero()) {
-            throw new ConfigurationException("The property [" + PREFIX + ".max-retry-delay] must be a positive duration, but was: " + maxRetryDelay);
+        // the retry delays are computed in milliseconds
+        if (maxRetryDelay.toMillis() < 1) {
+            throw new ConfigurationException("The property [" + PREFIX + ".max-retry-delay] must be at least 1ms, but was: " + maxRetryDelay);
         }
         this.maxRetryDelay = maxRetryDelay;
     }

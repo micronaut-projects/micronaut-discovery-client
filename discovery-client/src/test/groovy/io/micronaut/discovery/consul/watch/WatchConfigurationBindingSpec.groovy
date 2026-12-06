@@ -48,6 +48,15 @@ class WatchConfigurationBindingSpec extends Specification {
         context.close()
     }
 
+    void "test that the max retry delay must be at least one millisecond"() {
+        when:
+        new WatchConfiguration().setMaxRetryDelay(Duration.ofNanos(500_000))
+
+        then:
+        def e = thrown(io.micronaut.context.exceptions.ConfigurationException)
+        e.message.contains("[consul.client.watch.max-retry-delay] must be at least 1ms")
+    }
+
     void "test that the retry delay #property must be positive"() {
         when:
         ApplicationContext.run(
@@ -64,7 +73,7 @@ class WatchConfigurationBindingSpec extends Specification {
         for (Throwable t = e; t != null; t = t.cause) {
             messages << t.message
         }
-        messages.any { it?.contains("[consul.client.watch.$property] must be a positive") }
+        messages.any { it?.contains("[consul.client.watch.$property] must be") }
 
         where:
         property          | value
