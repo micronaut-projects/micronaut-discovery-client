@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -56,7 +57,7 @@ class SpringCloudConfigJsonTest {
     }
 
     @Test
-    void readEnvironment() throws Exception {
+    void readEnvironment() throws IOException {
         ConfigServerResponse response = jsonMapper.readValue(SpringCloudConfigPayloads.ENVIRONMENT, ConfigServerResponse.class);
 
         assertNotNull(response);
@@ -80,9 +81,8 @@ class SpringCloudConfigJsonTest {
     }
 
     @Test
-    void readEmptyEnvironment() throws Exception {
-        ConfigServerResponse response = jsonMapper.readValue("""
-            {"name": "unknown", "profiles": ["default"], "label": null, "version": null, "state": null, "propertySources": []}""",
+    void readEmptyEnvironment() throws IOException {
+        ConfigServerResponse response = jsonMapper.readValue("{\"name\": \"unknown\", \"profiles\": [\"default\"], \"label\": null, \"version\": null, \"state\": null, \"propertySources\": []}",
             ConfigServerResponse.class);
 
         assertEquals("unknown", response.getName());
@@ -92,9 +92,8 @@ class SpringCloudConfigJsonTest {
     }
 
     @Test
-    void readPropertySourceWithoutSource() throws Exception {
-        ConfigServerPropertySource propertySource = jsonMapper.readValue("""
-            {"name": "empty.yml"}""", ConfigServerPropertySource.class);
+    void readPropertySourceWithoutSource() throws IOException {
+        ConfigServerPropertySource propertySource = jsonMapper.readValue("{\"name\": \"empty.yml\"}", ConfigServerPropertySource.class);
 
         assertEquals("empty.yml", propertySource.getName());
         assertEquals(Map.of(), propertySource.getSource());
