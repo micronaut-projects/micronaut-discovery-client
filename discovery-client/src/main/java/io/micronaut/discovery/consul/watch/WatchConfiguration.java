@@ -192,7 +192,7 @@ public class WatchConfiguration implements Toggleable {
      * @since 5.3.0
      */
     public void setRetryDelayMs(@NonNull final Integer retryDelayMs) {
-        if (retryDelayMs == null || retryDelayMs <= 0) {
+        if (retryDelayMs <= 0) {
             throw new ConfigurationException("The property [" + PREFIX + ".retry-delay-ms] must be a positive number of milliseconds, but was: " + retryDelayMs);
         }
         this.retryDelayMs = retryDelayMs;
@@ -215,7 +215,7 @@ public class WatchConfiguration implements Toggleable {
      * @since 5.3.0
      */
     public void setMaxRetryDelay(@NonNull final Duration maxRetryDelay) {
-        if (maxRetryDelay == null || maxRetryDelay.isNegative() || maxRetryDelay.isZero()) {
+        if (maxRetryDelay.isNegative() || maxRetryDelay.isZero()) {
             throw new ConfigurationException("The property [" + PREFIX + ".max-retry-delay] must be a positive duration, but was: " + maxRetryDelay);
         }
         this.maxRetryDelay = maxRetryDelay;

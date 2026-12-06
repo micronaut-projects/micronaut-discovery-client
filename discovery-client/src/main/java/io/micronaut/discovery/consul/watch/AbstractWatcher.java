@@ -233,23 +233,27 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
             LOG.warn("Timeout for kvPath={}", kvPath);
             watchKvPath(kvPath, Mono.delay(blockingQueriesConfiguration.getDelayDuration()));
         } else {
-            final var maxRetries = watchConfiguration.getMaxRetryAttempts();
-            final var retry = this.retryCounts.merge(kvPath, 1L, Long::sum);
-            if (maxRetries < 0 || retry <= maxRetries) {
-                final var duration = calculateRetryDelay(retry);
-                if (maxRetries < 0) {
-                    LOG.warn("Error watching kvPath={}, retrying watch (attempt {}) after delay={}ms: {}", kvPath, retry, duration.toMillis(), throwable.getMessage());
-                } else {
-                    LOG.warn("Error watching kvPath={}, retrying watch ({}/{}) after delay={}ms: {}", kvPath, retry, maxRetries, duration.toMillis(), throwable.getMessage());
-                }
-                // the Consul server may have been recreated with a lower index, so don't block on the next query
-                resetIndexPaths.add(kvPath);
-                // Add delay before retrying to avoid hammering the server
-                watchKvPath(kvPath, Mono.delay(duration));
+            retryAfterError(kvPath, throwable);
+        }
+    }
+
+    private void retryAfterError(final String kvPath, final Throwable throwable) {
+        final var maxRetries = watchConfiguration.getMaxRetryAttempts();
+        final var retry = this.retryCounts.merge(kvPath, 1L, Long::sum);
+        if (maxRetries < 0 || retry <= maxRetries) {
+            final var duration = calculateRetryDelay(retry);
+            if (maxRetries < 0) {
+                LOG.warn("Error watching kvPath={}, retrying watch (attempt {}) after delay={}ms: {}", kvPath, retry, duration.toMillis(), throwable.getMessage());
             } else {
-                LOG.error("Max retry attempts {} reached, stopping watching path={}", maxRetries, kvPath, throwable);
-                listeners.remove(kvPath);
+                LOG.warn("Error watching kvPath={}, retrying watch ({}/{}) after delay={}ms: {}", kvPath, retry, maxRetries, duration.toMillis(), throwable.getMessage());
             }
+            // the Consul server may have been recreated with a lower index, so don't block on the next query
+            resetIndexPaths.add(kvPath);
+            // Add delay before retrying to avoid hammering the server
+            watchKvPath(kvPath, Mono.delay(duration));
+        } else {
+            LOG.error("Max retry attempts {} reached, stopping watching path={}", maxRetries, kvPath, throwable);
+            listeners.remove(kvPath);
         }
     }
 
@@ -284,7 +288,7 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
         final long jitter = maxJitter > 0 ? ThreadLocalRandom.current().nextLong(-maxJitter, maxJitter + 1) : 0;
 
         // the jitter must not exceed the configured maximum delay
-        return Duration.ofMillis(Math.min(maxDelayMs, Math.max(0, cappedDelay + jitter)));
+        return Duration.ofMillis(Math.clamp(cappedDelay + jitter, 0L, maxDelayMs));
     }
 
     private void handleInit(final String kvPath, final V next, final boolean recovered) {
