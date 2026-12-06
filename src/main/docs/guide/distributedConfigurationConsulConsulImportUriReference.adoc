@@ -43,7 +43,7 @@
 
 |`secure`
 |`?secure=true`
-|Use HTTPS when connecting to Consul (`consul.client.secure`). Required for TLS-only Consul listeners (for example port `8501`).
+|Use HTTPS when connecting to Consul (`consul.client.secure`). Required for TLS-only Consul listeners (for example port `8501`). Must be `true` or `false`: any other value fails the import.
 
 |`fail-fast`
 |`?fail-fast=false`

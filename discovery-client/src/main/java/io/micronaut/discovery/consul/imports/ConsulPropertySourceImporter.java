@@ -65,6 +65,7 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     @Override
     protected ConsulImport newImportDeclaration(ConnectionString connectionString, RetryPolicy retryPolicy) {
         Map<String, Object> properties = buildContextProperties(connectionString);
+        properties.computeIfPresent(CONSUL_SECURE, (key, value) -> parseSecure(value));
         String format = String.valueOf(properties.getOrDefault(ConsulConfiguration.PREFIX + ".config.format", ConfigDiscoveryConfiguration.Format.NATIVE.name().toLowerCase(Locale.ENGLISH)));
         String datacenter = (String) properties.get(ConsulConfiguration.PREFIX + ".config.datacenter");
         boolean watchEnabled = Boolean.parseBoolean(connectionString.getOptions().getOrDefault("watch", "false"));
@@ -92,7 +93,7 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         if (datacenter != null) {
             properties.put(ConsulConfiguration.PREFIX + ".config.datacenter", datacenter);
         }
-        values.get("secure", Boolean.class).ifPresent(v -> properties.put(CONSUL_SECURE, v));
+        values.get("secure", Object.class).ifPresent(v -> properties.put(CONSUL_SECURE, parseSecure(v)));
         values.get("acl-token", String.class).ifPresent(v -> properties.put(CONSUL_ACL_TOKEN, v));
         values.get("fail-fast", Boolean.class).ifPresent(v -> properties.put(CONSUL_CONFIG_FAIL_FAST, v));
         values.get("read-timeout", String.class).ifPresent(v -> properties.put("micronaut.http.services.consul.read-timeout", v));
@@ -146,6 +147,20 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
             applicationContext = null;
             cachedContextProperties = null;
         }
+    }
+
+    /**
+     * A typo must not silently select HTTP, as the boolean conversion maps any unrecognized value to {@code false}.
+     */
+    private static boolean parseSecure(Object value) {
+        String text = String.valueOf(value).trim();
+        if ("true".equalsIgnoreCase(text)) {
+            return true;
+        }
+        if ("false".equalsIgnoreCase(text)) {
+            return false;
+        }
+        throw new ConfigurationException("Config import provider [consul] option ['secure'] must be true or false, but was: " + text);
     }
 
     private Map<String, Object> buildContextProperties(ConnectionString connectionString) {
