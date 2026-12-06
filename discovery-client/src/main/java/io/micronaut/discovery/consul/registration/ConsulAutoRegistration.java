@@ -113,7 +113,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
                 ? consulClient.pass(checkId)
                 : consulClient.fail(checkId, status.getDescription().orElse(null));
             Mono.from(reportPublisher).hasElement().subscribe(reported -> {
-                if (reported) {
+                if (Boolean.TRUE.equals(reported)) {
                     if (LOG.isDebugEnabled()) {
                         LOG.debug("Successfully reported {} state to Consul", state);
                     }
