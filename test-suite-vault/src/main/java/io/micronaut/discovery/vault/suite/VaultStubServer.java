@@ -49,15 +49,11 @@ public class VaultStubServer {
 
     public VaultStubServer() {
         secrets.put(KV_V2_ENGINE + "/data/myapp", VaultPayloads.KV_V2_SECRET);
-        secrets.put(KV_V2_ENGINE + "/data/application", VaultPayloads.kvV2("""
-            {"greeting": "hello from application", "shared": "from application"}"""));
-        secrets.put(KV_V2_ENGINE + "/data/myapp/vaultenv", VaultPayloads.kvV2("""
-            {"greeting": "hello from myapp vaultenv"}"""));
-        secrets.put(KV_V2_ENGINE + "/data/config/prefixed", VaultPayloads.kvV2("""
-            {"prefixed": "from prefix"}"""));
+        secrets.put(KV_V2_ENGINE + "/data/application", VaultPayloads.kvV2("{\"greeting\": \"hello from application\", \"shared\": \"from application\"}"));
+        secrets.put(KV_V2_ENGINE + "/data/myapp/vaultenv", VaultPayloads.kvV2("{\"greeting\": \"hello from myapp vaultenv\"}"));
+        secrets.put(KV_V2_ENGINE + "/data/config/prefixed", VaultPayloads.kvV2("{\"prefixed\": \"from prefix\"}"));
         secrets.put(KV_V1_ENGINE + "/myapp", VaultPayloads.KV_V1_SECRET);
-        secrets.put(KV_V1_ENGINE + "/application", VaultPayloads.kvV1("""
-            {"greeting": "hello from v1 application", "shared": "from v1 application"}"""));
+        secrets.put(KV_V1_ENGINE + "/application", VaultPayloads.kvV1("{\"greeting\": \"hello from v1 application\", \"shared\": \"from v1 application\"}"));
     }
 
     /**

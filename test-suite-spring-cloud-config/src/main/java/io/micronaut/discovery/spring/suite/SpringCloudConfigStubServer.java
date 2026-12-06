@@ -52,16 +52,11 @@ public class SpringCloudConfigStubServer {
     private static final String REPOSITORY = "https://example.com/config-repo.git/";
 
     private static final Map<String, String> SOURCES = Map.of(
-        "application", """
-            {"greeting": "hello from application", "shared": "from application"}""",
-        "myapp", """
-            {"greeting": "hello from myapp", "number": 42, "enabled": true, "nested.value": "deep"}""",
-        "myapp-first", """
-            {"greeting": "hello from first", "first.only": "first"}""",
-        "myapp-second", """
-            {"greeting": "hello from second", "list[0]": "a", "list[1]": "b"}""",
-        SECURED_APPLICATION, """
-            {"secured.value": "from secured"}"""
+        "application", "{\"greeting\": \"hello from application\", \"shared\": \"from application\"}",
+        "myapp", "{\"greeting\": \"hello from myapp\", \"number\": 42, \"enabled\": true, \"nested.value\": \"deep\"}",
+        "myapp-first", "{\"greeting\": \"hello from first\", \"first.only\": \"first\"}",
+        "myapp-second", "{\"greeting\": \"hello from second\", \"list[0]\": \"a\", \"list[1]\": \"b\"}",
+        SECURED_APPLICATION, "{\"secured.value\": \"from secured\"}"
     );
 
     private final List<String> requests = new CopyOnWriteArrayList<>();
@@ -115,8 +110,7 @@ public class SpringCloudConfigStubServer {
         if (!propertySources.isEmpty()) {
             addPropertySource(propertySources, "application", label);
         }
-        return HttpResponse.ok("""
-            {"name": "%s", "profiles": [%s], "label": %s, "version": "b071c1570f225343ac49823e67bdc85cba52ca1d", "state": null, "propertySources": [%s]}"""
+        return HttpResponse.ok("{\"name\": \"%s\", \"profiles\": [%s], \"label\": %s, \"version\": \"b071c1570f225343ac49823e67bdc85cba52ca1d\", \"state\": null, \"propertySources\": [%s]}"
             .formatted(application, quote(profileNames), label == null ? "null" : '"' + label + '"', String.join(",", propertySources)));
     }
 
@@ -126,8 +120,7 @@ public class SpringCloudConfigStubServer {
             if (label != null) {
                 source = source.substring(0, source.length() - 1) + ", \"config.label\": \"" + label + "\"}";
             }
-            propertySources.add("""
-                {"name": "%s%s.yml", "source": %s}""".formatted(REPOSITORY, name, source));
+            propertySources.add("{\"name\": \"%s%s.yml\", \"source\": %s}".formatted(REPOSITORY, name, source));
         }
     }
 
@@ -140,8 +133,7 @@ public class SpringCloudConfigStubServer {
     }
 
     private static String error(int status, String error, String application, String profiles, @Nullable String label) {
-        return """
-            {"timestamp": "2026-10-13T12:00:00.000+00:00", "status": %d, "error": "%s", "path": "/%s/%s%s"}"""
+        return "{\"timestamp\": \"2026-10-13T12:00:00.000+00:00\", \"status\": %d, \"error\": \"%s\", \"path\": \"/%s/%s%s\"}"
             .formatted(status, error, application, profiles, label == null ? "" : "/" + label);
     }
 

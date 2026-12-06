@@ -25,6 +25,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -57,7 +58,7 @@ class VaultJsonTest {
     }
 
     @Test
-    void readKvV1Response() throws Exception {
+    void readKvV1Response() throws IOException {
         VaultResponseV1 response = jsonMapper.readValue(VaultPayloads.KV_V1_SECRET, VaultResponseV1.class);
 
         assertNotNull(response);
@@ -74,7 +75,7 @@ class VaultJsonTest {
     }
 
     @Test
-    void readKvV2Response() throws Exception {
+    void readKvV2Response() throws IOException {
         VaultResponseV2 response = jsonMapper.readValue(VaultPayloads.KV_V2_SECRET, VaultResponseV2.class);
 
         assertNotNull(response);
@@ -93,9 +94,8 @@ class VaultJsonTest {
     }
 
     @Test
-    void readKvV2ResponseWithoutMetadata() throws Exception {
-        VaultResponseV2 response = jsonMapper.readValue("""
-            {"data": {"data": {"key": "value"}}}""", VaultResponseV2.class);
+    void readKvV2ResponseWithoutMetadata() throws IOException {
+        VaultResponseV2 response = jsonMapper.readValue("{\"data\": {\"data\": {\"key\": \"value\"}}}", VaultResponseV2.class);
 
         assertEquals(Map.of("key", "value"), response.getSecrets());
         assertEquals(Map.of(), response.getData().getMetadata());
