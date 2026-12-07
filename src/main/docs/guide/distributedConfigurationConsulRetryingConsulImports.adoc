@@ -10,7 +10,7 @@ micronaut:
     import: "consul://localhost:8500/config/application?retry-attempts=5&retry-delay=2s&retry-multiplier=2.0&retry-max-delay=30s"
 ----
 
-With this configuration the import is attempted up to five times. The first retry happens after two seconds, each further delay is multiplied by `2.0`, and the retries together may not wait longer than 30 seconds. `retry-count` is an alias for `retry-attempts`, and `retry-jitter` randomizes the delays. When no option is given the import is attempted three times, one second apart. See the <<distributedConfigurationConsulConsulImportUriReference, Consul Import URI Reference>> for the full list of options.
+With this configuration a failed import is retried up to five times after the initial attempt. The first retry happens after two seconds and each further delay is multiplied by `2.0`. `retry-max-delay` is checked before the next delay is scheduled: once the delays waited so far exceed 30 seconds no further retry is made, so the total wait can go past that threshold. `retry-count` is an alias for `retry-attempts`, and `retry-jitter` randomizes the delays. When no option is given a failed import is retried three times, one second apart, so it is attempted up to four times. See the <<distributedConfigurationConsulConsulImportUriReference, Consul Import URI Reference>> for the full list of options.
 
 Within each attempt the Consul client also retries a failing read a few times before the attempt counts as failed.
 
@@ -18,7 +18,7 @@ The retry options are part of the import URI. Properties such as `consul.client.
 
 == When all attempts fail
 
-If the configuration still cannot be read after the last attempt, the import fails and the application does not start. The `optional:` prefix only skips an import whose path does not exist in Consul; it does not hide connection failures. The `fail-fast` option is accepted for compatibility with the other importers, but it does not change this behaviour for Consul imports.
+If the configuration still cannot be read after the last attempt, the import fails and the application does not start. The `optional:` prefix only skips an import whose path does not exist in Consul (Consul answers 404); it does not hide connection failures or server errors. The `fail-fast` option is accepted for compatibility with the other importers, but it does not change this behaviour for Consul imports.
 
 == Migrating from the legacy bootstrap client
 
@@ -37,7 +37,7 @@ consul:
     defaultZone: "${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}"
 ----
 
-can be replaced by an import in `application.yml` that names the paths to load and how to retry them:
+can be replaced by an import in `application.yml` that names the paths to load and how to retry them, keeping the agent address of `defaultZone`:
 
 .Equivalent configuration import with retries
 [configuration]
@@ -47,8 +47,8 @@ micronaut:
     name: hello-world
   config:
     import:
-      - "consul://localhost:8500/config/application?retry-attempts=5&retry-delay=2s&retry-multiplier=2.0"
-      - "optional:consul://localhost:8500/config/hello-world?retry-attempts=5&retry-delay=2s&retry-multiplier=2.0"
+      - "consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/application?retry-attempts=5&retry-delay=2s&retry-multiplier=2.0"
+      - "optional:consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/hello-world?retry-attempts=5&retry-delay=2s&retry-multiplier=2.0"
 ----
 
 Unlike the bootstrap client, an import does not derive the paths from the application name and the active environments. List every path you need, and add the environment-specific paths, such as `config/application,prod`, to the configuration file of that environment.

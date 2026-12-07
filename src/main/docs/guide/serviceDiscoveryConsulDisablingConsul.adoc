@@ -54,6 +54,16 @@ consul:
 
 With this setting there is no api:discovery.consul.client.v1.ConsulClient[] bean, so nothing is registered, no Consul health indicator is created and no services are looked up in Consul.
 
+If the <<distributedConfigurationConsulLegacyBootstrapConfiguration, legacy bootstrap client>> is enabled in `bootstrap.yml`, the bootstrap context reads the configuration from Consul before `application-test.yml` is loaded. Disable the client in `src/test/resources/bootstrap-test.yml` as well, so that the tests do not read the configuration from Consul during startup:
+
+.Disabling Consul in the bootstrap context of the tests
+[configuration]
+----
+consul:
+  client:
+    enabled: false
+----
+
 `consul.client.enabled` does not affect configuration imported with `micronaut.config.import`. If your application imports configuration from `consul://...`, declare that import in a configuration file that the tests do not load, for example `application-prod.yml`, rather than in `application.yml`.
 
 == Keeping the client but not contacting Consul
