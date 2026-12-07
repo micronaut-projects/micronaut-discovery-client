@@ -20,6 +20,8 @@ import io.micronaut.context.env.PropertySourcePropertyResolver;
 import io.micronaut.context.exceptions.ConfigurationException;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.convert.value.ConvertibleValues;
+import io.micronaut.core.io.file.FileSystemResourceLoader;
+import io.micronaut.core.io.scan.ClassPathResourceLoader;
 import io.micronaut.core.naming.conventions.StringConvention;
 import io.micronaut.core.order.OrderUtil;
 import io.micronaut.core.util.ConnectionString;
@@ -119,7 +121,7 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         String format = declaration.format();
         String datacenter = declaration.datacenter();
 
-        ApplicationContext importerContext = getOrCreateContext(withClientSsl(properties, context.environment()));
+        ApplicationContext importerContext = getOrCreateContext(withClientSsl(properties, context));
         String importPath = declaration.path();
         Map<String, Object> imported = importSupport.load(importerContext, importPath, format, datacenter);
         if (imported.isEmpty()) {
@@ -188,8 +190,8 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
      * The importer context only sees the import declaration, so reuse the {@code consul.client.ssl.*} settings of the
      * importing configuration for the Consul HTTP client.
      */
-    private static Map<String, Object> withClientSsl(Map<String, Object> properties, Environment environment) {
-        Map<String, Object> ssl = resolveClientSsl(environment);
+    private static Map<String, Object> withClientSsl(Map<String, Object> properties, ImportContext<?> context) {
+        Map<String, Object> ssl = resolveClientSsl(context);
         if (ssl.isEmpty()) {
             return properties;
         }
@@ -206,10 +208,13 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     /**
      * Imports are resolved before the environment indexes its property sources, so the settings cannot be read from
      * the environment itself: resolve them from its registered property sources, in their order of precedence and
-     * with their conventions, so environment variables bind as well.
+     * with their conventions, so environment variables bind as well. A file imported by them that declares this import
+     * is not one of them yet, so it is read again.
      */
-    private static Map<String, Object> resolveClientSsl(Environment environment) {
+    private static Map<String, Object> resolveClientSsl(ImportContext<?> context) {
+        Environment environment = context.environment();
         List<PropertySource> sources = new ArrayList<>(environment.getPropertySources());
+        declaringSource(context, sources).ifPresent(sources::add);
         OrderUtil.sortOrdered(sources);
         try (PropertySourcePropertyResolver resolver = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
             sources.forEach(resolver::addPropertySource);
@@ -217,6 +222,27 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         } catch (Exception e) {
             throw new ConfigurationException("Error resolving the [" + CONSUL_SSL + "] settings for the Consul config import: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * The file that declares this import when it is itself imported, rather than one of the property sources of the
+     * environment, read again from its location. Imports from other providers are not read again.
+     */
+    private static Optional<PropertySource> declaringSource(ImportContext<?> context, List<PropertySource> sources) {
+        PropertySource.Origin origin = context.parentOrigin();
+        String location = origin == null ? null : origin.location();
+        if (location == null || sources.stream().anyMatch(source -> location.equals(source.getOrigin().location()))) {
+            return Optional.empty();
+        }
+        if (location.startsWith(FileSystemResourceLoader.PREFIX)) {
+            return context.importPropertySource(FileSystemResourceLoader.defaultLoader(),
+                location.substring(FileSystemResourceLoader.PREFIX.length()), location, origin);
+        }
+        if (location.startsWith(ClassPathResourceLoader.PREFIX)) {
+            return context.importClasspathPropertySource(location.substring(ClassPathResourceLoader.PREFIX.length()),
+                location, origin, false);
+        }
+        return Optional.empty();
     }
 
     private ApplicationContext getOrCreateContext(Map<String, Object> properties) {
