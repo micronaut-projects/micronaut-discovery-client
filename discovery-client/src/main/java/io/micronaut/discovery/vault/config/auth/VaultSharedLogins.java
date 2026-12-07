@@ -62,7 +62,7 @@ public final class VaultSharedLogins {
         Instant expiresAt;
         try {
             expiresAt = Instant.now().plus(validity);
-        } catch (ArithmeticException | java.time.DateTimeException e) {
+        } catch (ArithmeticException | java.time.DateTimeException _) {
             // a token that does not expire
             expiresAt = null;
         }
