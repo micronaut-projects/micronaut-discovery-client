@@ -65,6 +65,7 @@ public class EurekaStubServer {
     private final List<String> errors = new CopyOnWriteArrayList<>();
     private final List<String> heartbeats = new CopyOnWriteArrayList<>();
     private final AtomicInteger failures = new AtomicInteger();
+    private volatile String applicationsBody;
 
     public EurekaStubServer(JsonMapper jsonMapper) {
         this.jsonMapper = jsonMapper;
@@ -162,8 +163,19 @@ public class EurekaStubServer {
         return HttpResponse.ok();
     }
 
+    /**
+     * @param body The body to answer {@code GET /eureka/apps} with instead of the registered applications, or {@code null}
+     */
+    public void setApplicationsBody(String body) {
+        this.applicationsBody = body;
+    }
+
     @Get(uri = "/apps", produces = MediaType.APPLICATION_JSON)
     String applications() throws IOException {
+        String body = applicationsBody;
+        if (body != null) {
+            return body;
+        }
         return json(Map.of("applications", applicationsNode(new ArrayList<>(applications.keySet()))));
     }
 

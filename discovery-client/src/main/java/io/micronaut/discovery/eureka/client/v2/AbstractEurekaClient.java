@@ -219,9 +219,14 @@ abstract class AbstractEurekaClient implements EurekaClient {
 
         /**
          * @return The applications, never {@code null}
+         * @throws HttpClientException if the response has no {@code applications} member
          */
         List<ApplicationInfo> applicationList() {
-            if (applications == null || applications.applications() == null) {
+            if (applications == null) {
+                // the envelope is required, as when the root value was unwrapped, while an empty registry is valid
+                throw new HttpClientException("The Eureka response has no applications member");
+            }
+            if (applications.applications() == null) {
                 return Collections.emptyList();
             }
             return applications.applications();

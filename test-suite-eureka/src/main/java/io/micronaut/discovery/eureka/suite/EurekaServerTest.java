@@ -20,6 +20,8 @@ import io.micronaut.discovery.ServiceInstance;
 import io.micronaut.discovery.eureka.client.v2.ApplicationInfo;
 import io.micronaut.discovery.eureka.client.v2.EurekaClient;
 import io.micronaut.discovery.eureka.client.v2.InstanceInfo;
+import io.micronaut.http.HttpStatus;
+import io.micronaut.http.client.exceptions.HttpClientResponseException;
 import io.micronaut.runtime.server.EmbeddedServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -68,7 +70,10 @@ class EurekaServerTest {
         ))) {
             EurekaClient client = application.getApplicationContext().getBean(EurekaClient.class);
 
-            await().atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofSeconds(1)).untilAsserted(() -> {
+            // the registry answers 404 until the registration has propagated
+            await().atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofSeconds(1))
+                .ignoreExceptionsMatching(e -> e instanceof HttpClientResponseException response && response.getStatus() == HttpStatus.NOT_FOUND)
+                .untilAsserted(() -> {
                 ApplicationInfo applicationInfo = Mono.from(client.getApplicationInfo(APP_ID)).block(TIMEOUT);
                 assertNotNull(applicationInfo);
                 assertEquals(APP_ID.toUpperCase(), applicationInfo.getName());
