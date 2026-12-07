@@ -219,7 +219,7 @@ class PropertiesChangeHandlerSpec extends Specification {
     void "test that the imported configuration is not refreshed once the watcher is stopped"() {
         given:
         watchConfiguration.getImportedPaths() >> Optional.of(List.of('config/application'))
-        propertiesChangeHandler.setRefreshScope({ Runnable task -> false } as PropertiesChangeHandler.RefreshScope)
+        propertiesChangeHandler.setRefreshScope({ Runnable task -> { -> } as Runnable } as PropertiesChangeHandler.RefreshScope)
         Runnable refresh = null
         def failures = 0
 

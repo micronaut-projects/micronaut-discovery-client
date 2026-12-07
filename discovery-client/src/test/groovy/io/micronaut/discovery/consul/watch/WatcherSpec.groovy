@@ -91,7 +91,7 @@ class WatcherSpec extends Specification {
                                 next.get("foo.bar") == "value_2"
                             }
                         }
-                })
+                }, _)
 
         when:
         watcher.start()
@@ -157,7 +157,7 @@ class WatcherSpec extends Specification {
                             next.get("other.key") == "value_b"
                         }
                     }
-                })
+                }, _)
 
         when:
         watcher.start()
@@ -499,7 +499,7 @@ class WatcherSpec extends Specification {
                                 next.get("foo.bar") == "value_2"
                             }
                         }
-                })
+                }, _)
 
         when:
         watcher.start()
@@ -598,7 +598,7 @@ class WatcherSpec extends Specification {
         1 * propertiesChangeHandler.handleChanges(
                 "path/to/outage",
                 { Map<String, Object> previous -> conditions.evaluate { assert previous == ["foo.bar": "value"] } },
-                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } })
+                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } }, _)
 
         when:
         watcher.start()
@@ -635,7 +635,7 @@ class WatcherSpec extends Specification {
         1 * propertiesChangeHandler.handleChanges(
                 "path/to/created_later",
                 { Map<String, Object> previous -> conditions.evaluate { assert previous == ["foo.bar": "value"] } },
-                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } })
+                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } }, _)
 
         when:
         watcher.start()
@@ -671,7 +671,7 @@ class WatcherSpec extends Specification {
         1 * propertiesChangeHandler.handleChanges(
                 "config/application",
                 { Map<String, Object> previous -> conditions.evaluate { assert previous == ["foo.bar": "value"] } },
-                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } })
+                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } }, _)
 
         when:
         watcher.start()
@@ -706,7 +706,7 @@ class WatcherSpec extends Specification {
         1 * propertiesChangeHandler.handleChanges(
                 "path/to/malformed",
                 { Map<String, Object> previous -> conditions.evaluate { assert previous == ["foo.bar": "value"] } },
-                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } })
+                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } }, _)
 
         when:
         watcher.start()
@@ -847,7 +847,7 @@ class WatcherSpec extends Specification {
         // the change is parsed, then its publication blocks until released
         def publishing = new java.util.concurrent.CountDownLatch(1)
         def release = new java.util.concurrent.CountDownLatch(1)
-        1 * propertiesChangeHandler.handleChanges("path/to/stopping", _, _) >> {
+        1 * propertiesChangeHandler.handleChanges("path/to/stopping", _, _, _) >> {
             publishing.countDown()
             release.await(5, java.util.concurrent.TimeUnit.SECONDS)
         }
@@ -895,7 +895,7 @@ class WatcherSpec extends Specification {
         blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
 
         // a listener of the refresh event stops the watcher, e.g. when the context is closed
-        1 * propertiesChangeHandler.handleChanges("path/to/listener_stop", _, _) >> {
+        1 * propertiesChangeHandler.handleChanges("path/to/listener_stop", _, _, _) >> {
             watcher.stop()
             stoppedByListener.countDown()
         }
@@ -917,13 +917,16 @@ class WatcherSpec extends Specification {
     void "test that the next blocking query is cancelled when the watcher is stopped"() {
         given:
         def polling = new PollingConditions(timeout: 5)
-        watcher = new ConfigurationsWatcher(List.of("path/to/cancelled"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+        // no path is watched on start, the path is watched below with no delay at all
+        watcher = new ConfigurationsWatcher(List.of(), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
 
         def keyValue = new KeyValue(1, "path/to/cancelled", base64Encoder.encodeToString("foo.bar: value".getBytes()))
+        def responded = new java.util.concurrent.atomic.AtomicBoolean()
         def subscribed = new java.util.concurrent.atomic.AtomicBoolean()
         def cancelled = new java.util.concurrent.atomic.AtomicBoolean()
-        // the first response comes immediately and the next query is sent with no delay
+        // the first response comes during the subscription, so the next query is registered before it returns
         1 * consulClient.watchValues("path/to/cancelled", false, null) >> Mono.just(List.of(keyValue))
+                .doOnNext { responded.set(true) }
         1 * consulClient.watchValues("path/to/cancelled", false, 1) >> Mono.never()
                 .doOnSubscribe { subscribed.set(true) }
                 .doOnCancel { cancelled.set(true) }
@@ -931,6 +934,14 @@ class WatcherSpec extends Specification {
 
         when:
         watcher.start()
+        def watchKvPath = AbstractWatcher.getDeclaredMethod("watchKvPath", String, Mono)
+        watchKvPath.accessible = true
+        watchKvPath.invoke(watcher, "path/to/cancelled", Mono.just(0L))
+
+        then: "the first query has been answered before its subscription returned"
+        responded.get()
+
+        when:
         polling.eventually { assert subscribed.get() }
         watcher.stop()
 
@@ -990,22 +1001,120 @@ class WatcherSpec extends Specification {
         blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
         def runs = new java.util.concurrent.atomic.AtomicInteger()
 
-        expect: "nothing runs before the watcher is started"
-        !watcher.runWhileWatching { runs.incrementAndGet() }
+        when: "a task is bound before the watcher is started"
+        watcher.bindToWatch { runs.incrementAndGet() }.run()
+
+        then:
+        runs.get() == 0
+
+        when:
+        watcher.start()
+        watcher.bindToWatch { runs.incrementAndGet() }.run()
+
+        then:
+        runs.get() == 1
+
+        when: "a refresh is queued, then the watcher is stopped and started again before the refresh runs"
+        Runnable queued = watcher.bindToWatch { runs.incrementAndGet() }
+        watcher.stop()
+        watcher.start()
+        queued.run()
+
+        then: "the refresh of the stopped watch does not run"
+        runs.get() == 1
+
+        when:
+        watcher.bindToWatch { runs.incrementAndGet() }.run()
+
+        then: "the refreshes of the new watch run"
+        runs.get() == 2
+
+        when:
+        Runnable afterStop = watcher.bindToWatch { runs.incrementAndGet() }
+        watcher.stop()
+        this.watcher = null
+        afterStop.run()
+
+        then:
+        runs.get() == 2
+    }
+
+    void "test that a failed refresh of an import changed after its first read is retried when the same value is read again"() {
+        given:
+        def conditions = new AsyncConditions()
+        watcher = new ConfigurationsWatcher(List.of("path/to/imported"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+
+        def keyValue = new KeyValue(1, "path/to/imported", base64Encoder.encodeToString("foo.bar: value".getBytes()))
+        def changedKeyValue = new KeyValue(2, "path/to/imported", base64Encoder.encodeToString("foo.bar: value_2".getBytes()))
+        1 * consulClient.watchValues("path/to/imported", false, null) >> Mono.just(List.of(keyValue))
+        1 * consulClient.watchValues("path/to/imported", false, 1) >> Mono.just(List.of(changedKeyValue))
+        // the value has not changed when it is read again
+        _ * consulClient.watchValues("path/to/imported", false, 2) >>> [
+                Mono.just(List.of(changedKeyValue)),
+                Mono.never()
+        ]
+        blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
+
+        // the refresh of the import fails after the change
+        1 * propertiesChangeHandler.handleChanges("path/to/imported", ["foo.bar": "value"], ["foo.bar": "value_2"], _) >> { args ->
+            (args[3] as Runnable).run()
+        }
+        // so it is attempted again with the next read
+        1 * propertiesChangeHandler.reconcile("path/to/imported", ["foo.bar": "value_2"], _) >> {
+            conditions.evaluate {}
+            true
+        }
 
         when:
         watcher.start()
 
         then:
-        watcher.runWhileWatching { runs.incrementAndGet() }
-        runs.get() == 1
+        conditions.await(5)
+    }
+
+    void "test that a path being processed when a listener of another path stops the watcher publishes nothing"() {
+        given:
+        def bParsing = new java.util.concurrent.CountDownLatch(1)
+        def aStopped = new java.util.concurrent.CountDownLatch(1)
+        // the parsing of the change of path b waits until the listener of path a has stopped the watcher
+        def reader = new YamlPropertySourceLoader() {
+            @Override
+            Map<String, Object> read(String name, byte[] bytes) throws IOException {
+                if (new String(bytes).contains("blocked")) {
+                    bParsing.countDown()
+                    aStopped.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                }
+                return super.read(name, bytes)
+            }
+        }
+        watcher = new ConfigurationsWatcher(List.of("path/to/a", "path/to/b"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, reader, watchConfiguration)
+
+        1 * consulClient.watchValues("path/to/a", false, null) >> Mono.just(List.of(new KeyValue(1, "path/to/a", base64Encoder.encodeToString("a: value".getBytes()))))
+        1 * consulClient.watchValues("path/to/a", false, 1) >> Mono.just(List.of(new KeyValue(2, "path/to/a", base64Encoder.encodeToString("a: value_2".getBytes()))))
+        1 * consulClient.watchValues("path/to/b", false, null) >> Mono.just(List.of(new KeyValue(1, "path/to/b", base64Encoder.encodeToString("b: value".getBytes()))))
+        1 * consulClient.watchValues("path/to/b", false, 1) >> Mono.just(List.of(new KeyValue(2, "path/to/b", base64Encoder.encodeToString("b: blocked".getBytes()))))
+        0 * consulClient.watchValues(_, false, 2)
+        blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
+
+        // a listener of the changes of path a stops the watcher while the change of path b is parsed
+        1 * propertiesChangeHandler.handleChanges("path/to/a", _, _, _) >> {
+            assert bParsing.await(5, java.util.concurrent.TimeUnit.SECONDS)
+            watcher.stop()
+            aStopped.countDown()
+        }
 
         when:
-        watcher.stop()
-        this.watcher = null
+        watcher.start()
 
         then:
-        !watcher.runWhileWatching { runs.incrementAndGet() }
-        runs.get() == 1
+        aStopped.await(5, java.util.concurrent.TimeUnit.SECONDS)
+
+        when:
+        Thread.sleep(300)
+
+        then: "the change of path b, parsed after the stop, is not published"
+        0 * propertiesChangeHandler.handleChanges("path/to/b", *_)
+        !watcher.isWatching()
+        watcher.kvHolder.isEmpty()
     }
 }

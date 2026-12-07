@@ -23,6 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import org.slf4j.Logger;
@@ -70,6 +71,9 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
     private final ReentrantReadWriteLock lifecycleLock = new ReentrantReadWriteLock();
     // changed by each stop, so a callback that a listener stopped the watcher from makes no further change
     private final AtomicLong generation = new AtomicLong();
+    // held to publish changes and to stop: a listener of the changes of a path that stops the watcher does not wait for
+    // the callbacks of the other paths, which publish nothing after it, as they check the generation under this lock
+    private final ReentrantLock publicationLock = new ReentrantLock();
 
     private final Base64.Decoder base64Decoder = Base64.getDecoder();
     private volatile boolean started = false;
@@ -133,10 +137,19 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
     }
 
     private void stopWatching() {
-        if (!started) {
-            LOG.warn("You tried to stop an unstarted Watcher");
-            return;
+        publicationLock.lock();
+        try {
+            if (!started) {
+                LOG.warn("You tried to stop an unstarted Watcher");
+                return;
+            }
+            disposeWatches();
+        } finally {
+            publicationLock.unlock();
         }
+    }
+
+    private void disposeWatches() {
         started = false;
         isInit = false;
         generation.incrementAndGet();
@@ -358,44 +371,69 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
         }
         // after an outage, a missing path or a value that could not be read, the value may have changed since the
         // bootstrap: reconcile it with what has been loaded
-        refreshPendingPaths.remove(kvPath);
-        final var loaded = !reconcile
-            || propertiesChangeHandler.reconcile(kvPath, nextValue, () -> onRefreshFailure(kvPath, currentGeneration));
-        if (generation.get() != currentGeneration) {
-            return;
-        }
-        if (!loaded) {
-            // no PropertySource was loaded for this path at startup, so there is nothing to refresh
-            LOG.info("KV path {} is available, its configuration is loaded when the application restarts", kvPath);
-        }
-        kvHolder.put(kvPath, next);
-        reconcilePaths.remove(kvPath);
+        publish(currentGeneration, () -> {
+            refreshPendingPaths.remove(kvPath);
+            final var loaded = !reconcile
+                || propertiesChangeHandler.reconcile(kvPath, nextValue, () -> onRefreshFailure(kvPath, currentGeneration));
+            if (generation.get() != currentGeneration) {
+                return;
+            }
+            if (!loaded) {
+                // no PropertySource was loaded for this path at startup, so there is nothing to refresh
+                LOG.info("KV path {} is available, its configuration is loaded when the application restarts", kvPath);
+            }
+            kvHolder.put(kvPath, next);
+            reconcilePaths.remove(kvPath);
+        });
     }
 
     private void onRefreshFailure(final String kvPath, final long failedGeneration) {
-        if (generation.get() == failedGeneration) {
+        publish(failedGeneration, () -> {
             LOG.warn("The imported configuration of kvPath={} is refreshed again with its next read", kvPath);
             refreshPendingPaths.add(kvPath);
+        });
+    }
+
+    /**
+     * Runs a publication unless the watch of the given generation has been stopped. Stopping the watcher waits for the
+     * publication to complete, unless a listener of the publication stops it.
+     *
+     * @param expectedGeneration The generation of the watch the publication comes from
+     * @param publication        The publication
+     * @return {@code true} if the publication ran
+     */
+    private boolean publish(final long expectedGeneration, final Runnable publication) {
+        publicationLock.lock();
+        try {
+            if (!started || generation.get() != expectedGeneration) {
+                return false;
+            }
+            publication.run();
+            return true;
+        } finally {
+            publicationLock.unlock();
         }
     }
 
     /**
-     * Runs a task while the watcher is watching: stopping the watcher waits for the task to complete.
+     * Binds a task to the current watch: the task returned runs it unless the watcher has been stopped since, even if
+     * it has been started again, and stopping the watcher waits for it to complete.
      *
      * @param task The task
-     * @return {@code true} if the task ran, {@code false} if the watcher is stopped
+     * @return The bound task
      */
-    final boolean runWhileWatching(final Runnable task) {
-        lifecycleLock.readLock().lock();
-        try {
-            if (!started) {
-                return false;
+    final Runnable bindToWatch(final Runnable task) {
+        final long boundGeneration = generation.get();
+        return () -> {
+            lifecycleLock.readLock().lock();
+            try {
+                if (!publish(boundGeneration, task)) {
+                    LOG.debug("The Consul watch the task was queued from is stopped, the task does not run");
+                }
+            } finally {
+                lifecycleLock.readLock().unlock();
             }
-            task.run();
-            return true;
-        } finally {
-            lifecycleLock.readLock().unlock();
-        }
+        };
     }
 
     private static void logReadFailure(final String kvPath, final RuntimeException e) {
@@ -421,10 +459,14 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
             return;
         }
 
-        propertiesChangeHandler.handleChanges(kvPath, previousValue, nextValue);
-        if (generation.get() == currentGeneration) {
-            kvHolder.put(kvPath, next);
-        }
+        publish(currentGeneration, () -> {
+            // a failed refresh of an imported configuration is attempted again with the next read
+            propertiesChangeHandler.handleChanges(kvPath, previousValue, nextValue,
+                () -> onRefreshFailure(kvPath, currentGeneration));
+            if (generation.get() == currentGeneration) {
+                kvHolder.put(kvPath, next);
+            }
+        });
     }
 
     protected final byte[] decodeValue(final KeyValue keyValue) {

@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicReference;
 
 import io.micronaut.scheduling.TaskExecutors;
 import jakarta.inject.Named;
@@ -59,10 +60,7 @@ public class PropertiesChangeHandler {
     private final Map<String, String> propertySourceNames = new ConcurrentHashMap<>();
     private final WatchConfiguration watchConfiguration;
     private final ExecutorService executorService;
-    private volatile RefreshScope refreshScope = task -> {
-        task.run();
-        return true;
-    };
+    private final AtomicReference<RefreshScope> refreshScope = new AtomicReference<>(task -> task);
 
     PropertiesChangeHandler(final Environment environment,
                             final ApplicationEventPublisher<RefreshEvent> eventPublisher, WatchConfiguration watchConfiguration,
@@ -83,6 +81,21 @@ public class PropertiesChangeHandler {
     void handleChanges(final String kvPath,
                        final Map<String, Object> previous,
                        final Map<String, Object> next) {
+        handleChanges(kvPath, previous, next, () -> { });
+    }
+
+    /**
+     * Update Micronaut context with properties changes, then notify them.
+     *
+     * @param kvPath           KV path corresponding to the PropertySource updated
+     * @param previous         Previous values of the PropertySource
+     * @param next             New values of the PropertySource
+     * @param onRefreshFailure Called if the refresh of an imported configuration fails, so it can be retried
+     */
+    void handleChanges(final String kvPath,
+                       final Map<String, Object> previous,
+                       final Map<String, Object> next,
+                       final Runnable onRefreshFailure) {
         try {
             final var copyNext = new LinkedHashMap<>(next);
             final var differences = new HashMap<String, Object>();
@@ -108,7 +121,7 @@ public class PropertiesChangeHandler {
             } else {
                 updatePropertySources(kvPath, next);
                 if (isImportedPath(kvPath)) {
-                    refreshImports(() -> { });
+                    refreshImports(onRefreshFailure);
                 } else {
                     publishDifferences(differences);
                 }
@@ -144,20 +157,18 @@ public class PropertiesChangeHandler {
     }
 
     /**
-     * Sets the scope the refreshes of imported configuration run in, so that none runs once the watcher is stopped.
+     * Sets the scope the refreshes of imported configuration run in, so that none runs once the watch that queued it is
+     * stopped.
      *
      * @param refreshScope The refresh scope
      */
     void setRefreshScope(final RefreshScope refreshScope) {
-        this.refreshScope = refreshScope;
+        this.refreshScope.set(refreshScope);
     }
 
     private void refreshImports(final Runnable onFailure) {
-        executorService.execute(() -> {
-            if (!refreshScope.run(() -> refreshImportsNow(onFailure))) {
-                LOG.debug("The Consul watcher is stopped, the imported configuration is not refreshed");
-            }
-        });
+        // the refresh is bound to the watch it is queued from, so it does not run if that watch is stopped meanwhile
+        executorService.execute(refreshScope.get().bind(() -> refreshImportsNow(onFailure)));
     }
 
     private void refreshImportsNow(final Runnable onFailure) {
@@ -239,11 +250,11 @@ public class PropertiesChangeHandler {
     interface RefreshScope {
 
         /**
-         * Runs the task unless the watcher is stopped.
+         * Binds a task to the current watch.
          *
          * @param task The task
-         * @return {@code true} if the task ran
+         * @return A task that runs the given one unless the watch it is bound to has been stopped
          */
-        boolean run(Runnable task);
+        Runnable bind(Runnable task);
     }
 }

@@ -141,7 +141,7 @@ final class WatchFactory {
      * The refreshes of imported configuration run within the lifecycle of the watcher, so none runs once it is stopped.
      */
     private Watcher bindRefreshScope(final AbstractWatcher<?> watcher) {
-        propertiesChangeHandler.setRefreshScope(watcher::runWhileWatching);
+        propertiesChangeHandler.setRefreshScope(watcher::bindToWatch);
         return watcher;
     }
 
