@@ -300,6 +300,60 @@ class ConsulClientSslConfigurationSpec extends Specification {
         writer.close()
     }
 
+    void 'environment variables take precedence over the trust store of an imported file that declares a Consul import'() {
+        given: 'a value written through a client that trusts the agent'
+        ApplicationContext writer = ApplicationContext.run([
+            'consul.client.host'                    : 'localhost',
+            'consul.client.port'                    : consulServer.port,
+            'consul.client.secure'                  : true,
+            'consul.client.ssl.trust-store.path'    : "file:${trustStore}".toString(),
+            'consul.client.ssl.trust-store.password': PASSWORD,
+            'consul.client.ssl.trust-store.type'    : 'PKCS12'
+        ])
+        Flux.from(writer.getBean(ConsulClient).putValue('config/nested-env-import/import.nested', 'from-variables')).blockFirst()
+
+        and: 'an imported file declaring a trust store that does not exist and the Consul import'
+        Path nested = certDir.resolve('nested-env-import.yml')
+        Files.writeString(nested, """\
+            consul:
+              client:
+                ssl:
+                  trust-store:
+                    path: "file:${certDir.resolve('missing-trust.p12')}"
+            micronaut:
+              config:
+                import: "consul://localhost:${consulServer.port}/config/nested-env-import?secure=true"
+            """.stripIndent())
+
+        when: 'the environment variables supply the trust store, and the application configuration imports that file'
+        ApplicationContext context = ApplicationContext.builder(Environment.TEST)
+            .propertySources(
+                PropertySource.of('application', ['micronaut.config.import': "file://${nested}".toString()], -300),
+                new MapPropertySource('variables', [
+                    'CONSUL_CLIENT_SSL_TRUST_STORE_PATH'    : "file:${trustStore}".toString(),
+                    'CONSUL_CLIENT_SSL_TRUST_STORE_PASSWORD': PASSWORD,
+                    'CONSUL_CLIENT_SSL_TRUST_STORE_TYPE'    : 'PKCS12'
+                ]) {
+                    @Override
+                    int getOrder() {
+                        -200
+                    }
+
+                    @Override
+                    PropertySource.PropertyConvention getConvention() {
+                        PropertySource.PropertyConvention.ENVIRONMENT_VARIABLE
+                    }
+                })
+            .start()
+
+        then:
+        context.getRequiredProperty('import.nested', String) == 'from-variables'
+
+        cleanup:
+        context?.close()
+        writer.close()
+    }
+
     void 'a micronaut.config.import declared in an imported file reads Consul over HTTPS with the trust store of that file'() {
         given: 'a value written through a client that trusts the agent'
         ApplicationContext writer = ApplicationContext.run([
