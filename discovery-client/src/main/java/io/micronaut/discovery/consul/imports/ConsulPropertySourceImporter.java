@@ -15,6 +15,7 @@
  */
 package io.micronaut.discovery.consul.imports;
 
+import io.micronaut.context.env.AbstractPropertySourceLoader;
 import io.micronaut.context.env.PropertySource;
 import io.micronaut.context.env.PropertySourcePropertyResolver;
 import io.micronaut.context.exceptions.ConfigurationException;
@@ -52,6 +53,7 @@ import java.util.Optional;
 @Internal
 public final class ConsulPropertySourceImporter extends RetryablePropertySourceImporter<ConsulPropertySourceImporter.ConsulImport> {
 
+    private static final String CONFIG_IMPORT = "micronaut.config.import";
     private static final String PROVIDER = "consul";
     private static final String CONSUL_HOST = ConsulConfiguration.PREFIX + ".host";
     private static final String CONSUL_PORT = ConsulConfiguration.PREFIX + ".port";
@@ -214,7 +216,8 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     private static Map<String, Object> resolveClientSsl(ImportContext<?> context) {
         Environment environment = context.environment();
         List<PropertySource> sources = new ArrayList<>(environment.getPropertySources());
-        declaringSource(context, sources).ifPresent(sources::add);
+        declaringSource(context, sources).ifPresent(declaring -> sources.add(atImportTier(declaring, sources)));
+        // stable: a file read again at the tier of a source comes after it, so it overrides it, as imports do
         OrderUtil.sortOrdered(sources);
         try (PropertySourcePropertyResolver resolver = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
             sources.forEach(resolver::addPropertySource);
@@ -243,6 +246,31 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
                 location, origin, false);
         }
         return Optional.empty();
+    }
+
+    /**
+     * An imported file has the order of the source whose imports led to it, not the order it is read with again. That
+     * source is one of those that declare imports: the lowest of their orders is taken, so the file read again never
+     * overrides a source that takes precedence over it, such as environment variables.
+     */
+    private static PropertySource atImportTier(PropertySource declaring, List<PropertySource> sources) {
+        int tier = sources.stream()
+            .filter(ConsulPropertySourceImporter::declaresImports)
+            .mapToInt(PropertySource::getOrder)
+            .min()
+            .orElse(AbstractPropertySourceLoader.DEFAULT_POSITION);
+        Map<String, Object> values = new LinkedHashMap<>();
+        declaring.forEach(key -> values.put(key, declaring.get(key)));
+        return PropertySource.of(declaring.getName(), values, declaring.getOrigin(), tier);
+    }
+
+    private static boolean declaresImports(PropertySource source) {
+        for (String key : source) {
+            if (key.equals(CONFIG_IMPORT) || key.startsWith(CONFIG_IMPORT + '.') || key.startsWith(CONFIG_IMPORT + '[')) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private ApplicationContext getOrCreateContext(Map<String, Object> properties) {
