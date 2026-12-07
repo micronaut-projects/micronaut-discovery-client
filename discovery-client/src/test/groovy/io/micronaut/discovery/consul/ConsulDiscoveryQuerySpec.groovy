@@ -18,6 +18,7 @@ package io.micronaut.discovery.consul
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Requires
 import io.micronaut.discovery.config.ConfigurationClient
+import io.micronaut.discovery.ServiceInstance
 import io.micronaut.discovery.consul.client.v1.ConsistencyMode
 import io.micronaut.discovery.consul.client.v1.ConsulClient
 import io.micronaut.discovery.consul.client.v1.ConsulNewServiceEntry
@@ -205,18 +206,51 @@ class ConsulDiscoveryQuerySpec extends Specification {
     void 'ConsulOperations implementations that predate the new overloads fall back to the legacy queries'() {
         given: 'an implementation that only implements the original methods'
         MockConsulServer legacy = new MockConsulServer(null)
-        Flux.from(legacy.register(new ConsulNewServiceEntry('inventory', 'localhost', 8080, ['primary', 'v2'], null, null, null))).blockFirst()
+        Flux.from(legacy.register(new ConsulNewServiceEntry('inventory', 'localhost', 8080, ['primary', 'V2'], null, null, null))).blockFirst()
 
-        expect: 'tags beyond the first are matched on the client'
+        expect: 'tags beyond the first are matched on the client, ignoring case like Consul'
         Flux.from(legacy.findHealthyServices('inventory', null, ['primary', 'v2'], null, null, ConsistencyMode.STALE)).blockFirst().size() == 1
         Flux.from(legacy.findHealthyServices('inventory', null, ['primary', 'v3'], null, null, null)).blockFirst().isEmpty()
-        Flux.from(legacy.readValues('config', null, null, null, ConsistencyMode.CONSISTENT)).blockFirst().isEmpty()
+        Flux.from(legacy.readValues('config', null, null, null, ConsistencyMode.STALE)).blockFirst().isEmpty()
 
         when: 'a filter expression is requested'
         Flux.from(legacy.findHealthyServices('inventory', null, null, null, 'Service.Port == 8080', null)).blockFirst()
 
         then: 'it cannot be evaluated'
         thrown(UnsupportedOperationException)
+    }
+
+    void 'ConsulOperations implementations that predate the new overloads cannot make a consistent #read read'() {
+        given:
+        MockConsulServer legacy = new MockConsulServer(null)
+
+        when:
+        Flux.from(read == 'KV'
+                ? legacy.readValues('config', null, null, null, ConsistencyMode.CONSISTENT)
+                : legacy.findHealthyServices('inventory', null, null, null, null, ConsistencyMode.CONSISTENT)).blockFirst()
+
+        then: 'a read with the default consistency, which could be stale, is not made instead'
+        UnsupportedOperationException e = thrown()
+        e.message.contains('Consistent Consul reads are not supported')
+
+        where:
+        read << ['KV', 'health']
+    }
+
+    void 'a subclass of AbstractConsulClient implementing only the original methods discovers services'() {
+        given: 'a subclass written for an earlier version, which does not implement the new queries'
+        MockConsulServer server = new MockConsulServer(null)
+        Flux.from(server.register(new ConsulNewServiceEntry('inventory', 'localhost', 8080, ['Primary', 'v2'], null, null, null))).blockFirst()
+        LegacyConsulClient client = new LegacyConsulClient(server)
+        ConsulConfiguration configuration = new ConsulConfiguration()
+        configuration.discovery.tags = [inventory: 'Primary']
+        client.consulConfiguration = configuration
+
+        when:
+        List<ServiceInstance> instances = Flux.from(client.getInstances('inventory')).blockFirst()
+
+        then: 'the instances are found with the original query'
+        instances*.port == [8080]
     }
 
     @Controller('/v1')
