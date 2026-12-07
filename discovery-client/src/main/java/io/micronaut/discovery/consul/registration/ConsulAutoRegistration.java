@@ -91,8 +91,8 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     // complete once the registration sent to Consul they track completed, failed or was cancelled, one per registration
     // in flight, added while holding recoveryLock
     private final Set<Mono<Void>> pendingRegistrations = ConcurrentHashMap.newKeySet();
-    // the IDs of the checks last registered for each service ID
-    private final Map<String, Set<String>> registeredCheckIds = new ConcurrentHashMap<>();
+    // the checks registered for each service ID, and those to deregister
+    private final Map<String, ServiceChecks> serviceChecks = new ConcurrentHashMap<>();
     private @Nullable ConsulCheckDeregistrationClient checkDeregistrationClient;
 
     /**
@@ -256,7 +256,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
                 deregistered = true;
                 pendingRegistration = Mono.when(new ArrayList<>(pendingRegistrations));
             }
-            registeredCheckIds.remove(serviceId);
+            serviceChecks.remove(serviceId);
             // a registration still in flight, such as a recovery Consul has not answered yet or is retried, would
             // recreate the service once it is de-registered, so it is awaited first
             Publisher<HttpStatus> deregisterPublisher = pendingRegistration.then(Mono.defer(() -> Mono.from(consulClient.deregister(serviceId))));
@@ -350,6 +350,11 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
      * Consul keeps the checks of a previous registration of a service with the same ID that the new registration
      * does not define, so once the service is registered the checks this application registered for it before and
      * no longer defines are deregistered.
+     * <p>
+     * The registrations of a service, each followed by its deregistrations, run one after the other, so that a
+     * deregistration does not remove a check a later registration defines again. The checks are known as registered
+     * once Consul acknowledges the registration, and a check stays to deregister until Consul acknowledges its
+     * deregistration, so that a failed request is attempted again with the next registration.
      *
      * @param serviceId The service ID
      * @param checks    The checks of the registration
@@ -359,27 +364,60 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     private Publisher<HttpStatus> deregisterDroppedChecks(String serviceId, List<ConsulCheck> checks, Publisher<HttpStatus> register) {
         Set<String> checkIds = new HashSet<>();
         for (ConsulCheck check : checks) {
-            if (check.getId() != null) {
-                checkIds.add(check.getId());
+            checkIds.add(check.getId());
+        }
+        ServiceChecks state = serviceChecks.computeIfAbsent(serviceId, id -> new ServiceChecks());
+        Mono<HttpStatus> registration = Mono.defer(() -> Mono.from(register))
+            .flatMap(status -> deregisterDropped(serviceId, state, checkIds).thenReturn(status));
+        Sinks.Empty<Void> done = Sinks.empty();
+        Mono<Void> previous;
+        synchronized (state) {
+            previous = state.last;
+            state.last = done.asMono();
+        }
+        // starts once the previous registration of the service and its deregistrations completed, failed or were
+        // cancelled
+        return previous.then(registration).doFinally(signal -> done.tryEmitEmpty());
+    }
+
+    private Mono<Void> deregisterDropped(String serviceId, ServiceChecks state, Set<String> checkIds) {
+        List<String> dropped;
+        synchronized (state) {
+            for (String registeredId : state.registered) {
+                if (!checkIds.contains(registeredId)) {
+                    state.dropped.add(registeredId);
+                }
             }
+            // a check defined again is kept
+            state.dropped.removeAll(checkIds);
+            state.registered = Set.copyOf(checkIds);
+            dropped = state.dropped.stream().sorted().toList();
         }
-        Set<String> previous = registeredCheckIds.put(serviceId, Set.copyOf(checkIds));
         ConsulCheckDeregistrationClient client = checkDeregistrationClient;
-        if (previous == null || client == null) {
-            return register;
+        if (client == null || dropped.isEmpty()) {
+            return Mono.empty();
         }
-        List<String> dropped = previous.stream().filter(id -> !checkIds.contains(id)).sorted().toList();
-        if (dropped.isEmpty()) {
-            return register;
-        }
-        return Mono.from(register).flatMap(status -> Flux.fromIterable(dropped)
+        return Flux.fromIterable(dropped)
             .concatMap(checkId -> Mono.from(client.deregisterCheck(checkId))
-                .doOnSuccess(ignored -> LOG.debug("Deregistered check [{}] that service [{}] no longer defines", checkId, serviceId))
+                .then(Mono.fromRunnable(() -> deregistered(serviceId, state, checkId)))
                 .onErrorResume(e -> {
-                    LOG.warn("Unable to deregister check [{}] that service [{}] no longer defines: {}", checkId, serviceId, e.getMessage());
+                    if (e instanceof HttpClientResponseException hcre && hcre.getStatus() == HttpStatus.NOT_FOUND) {
+                        // already removed
+                        deregistered(serviceId, state, checkId);
+                    } else {
+                        LOG.warn("Unable to deregister check [{}] that service [{}] no longer defines, it is deregistered with the next registration: {}",
+                            checkId, serviceId, e.getMessage());
+                    }
                     return Mono.empty();
                 }))
-            .then(Mono.just(status)));
+            .then();
+    }
+
+    private static void deregistered(String serviceId, ServiceChecks state, String checkId) {
+        synchronized (state) {
+            state.dropped.remove(checkId);
+        }
+        LOG.debug("Deregistered check [{}] that service [{}] no longer defines", checkId, serviceId);
     }
 
     /**
@@ -463,7 +501,33 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
         for (ConsulCheckCustomizer customizer : checkCustomizers) {
             customizer.customize(instance, serviceId, checks);
         }
+        assignMissingCheckIds(checks, serviceId);
         return checks;
+    }
+
+    /**
+     * A check a customizer adds without an ID gets one, so that it is deregistered once it is no longer defined: Consul
+     * would assign one this application does not know. The ID is derived from the name of the check, or else from its
+     * position, as Consul does.
+     */
+    private static void assignMissingCheckIds(List<ConsulCheck> checks, String serviceId) {
+        Set<String> ids = new HashSet<>();
+        for (ConsulCheck check : checks) {
+            if (check.getId() != null) {
+                ids.add(check.getId());
+            }
+        }
+        for (int i = 0; i < checks.size(); i++) {
+            ConsulCheck check = checks.get(i);
+            if (check.getId() == null) {
+                String base = "service:" + serviceId + ':' + (StringUtils.isNotEmpty(check.getName()) ? check.getName() : String.valueOf(i + 1));
+                String id = base;
+                for (int n = 2; !ids.add(id); n++) {
+                    id = base + '-' + n;
+                }
+                check.setId(id);
+            }
+        }
     }
 
     @NonNull
@@ -640,5 +704,17 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
             return Optional.of(serverURL);
         }
         return Optional.empty();
+    }
+
+    /**
+     * The checks of a service.
+     */
+    private static final class ServiceChecks {
+        // the checks of the last registration Consul acknowledged, guarded by this
+        private Set<String> registered = Set.of();
+        // the checks to deregister, guarded by this
+        private final Set<String> dropped = new HashSet<>();
+        // completes once the last registration and its deregistrations completed, guarded by this
+        private Mono<Void> last = Mono.empty();
     }
 }
