@@ -41,6 +41,7 @@ import io.micronaut.runtime.server.EmbeddedServer;
 import jakarta.inject.Singleton;
 import org.reactivestreams.Publisher;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Sinks;
 
 import java.net.InetAddress;
 import java.net.MalformedURLException;
@@ -76,6 +77,8 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     private final Object recoveryLock = new Object();
     // guarded by recoveryLock
     private boolean deregistered;
+    // completes once the last registration sent to Consul completed, failed or was cancelled, guarded by recoveryLock
+    private Mono<Void> lastRegistration = Mono.empty();
 
     /**
      * @param environment            The environment
@@ -202,11 +205,15 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
         if (registration != null) {
             String applicationName = instance.getId();
             String serviceId = idGenerator.generateId(environment, instance);
+            Mono<Void> pendingRegistration;
             synchronized (recoveryLock) {
                 // a recovery triggered by a heartbeat sent before the shutdown must not register the instance again
                 deregistered = true;
+                pendingRegistration = lastRegistration;
             }
-            Publisher<HttpStatus> deregisterPublisher = consulClient.deregister(serviceId);
+            // a registration still in flight, such as a recovery Consul has not answered yet or is retried, would
+            // recreate the service once it is de-registered, so it is awaited first
+            Publisher<HttpStatus> deregisterPublisher = pendingRegistration.then(Mono.defer(() -> Mono.from(consulClient.deregister(serviceId))));
             final String discoveryService = "Consul";
             performDeregistration(discoveryService, registration, deregisterPublisher, applicationName);
         }
@@ -284,7 +291,14 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
                     serviceId,
                     meta,
                     createChecks(instance, registration, address, checkStatus));
-                Publisher<HttpStatus> registerFlowable = consulClient.register(serviceEntry);
+                Sinks.Empty<Void> completed = Sinks.empty();
+                Publisher<HttpStatus> registerFlowable = Mono.from(consulClient.register(serviceEntry))
+                    // released before the outcome is handled: a failed fail-fast registration stops the server, which de-registers
+                    .doOnTerminate(completed::tryEmitEmpty)
+                    .doOnCancel(completed::tryEmitEmpty);
+                synchronized (recoveryLock) {
+                    lastRegistration = completed.asMono();
+                }
                 performRegistration("Consul", registration, instance, registerFlowable);
             }
         }
