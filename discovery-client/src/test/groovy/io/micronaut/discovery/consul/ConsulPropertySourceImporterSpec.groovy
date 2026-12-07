@@ -254,6 +254,20 @@ class ConsulPropertySourceImporterSpec extends Specification {
         'map' | '1'
     }
 
+    void 'consul importer rejects an explicitly null secure option in the map form before connecting'() {
+        given: 'a port nothing listens on, so a connection attempt would fail differently'
+        int port = io.micronaut.core.io.socket.SocketUtils.findAvailableTcpPort()
+        Map<String, Object> declaration = [provider: 'consul', host: 'localhost', port: port, path: 'config/application', secure: null]
+
+        when:
+        ApplicationContext.run(['micronaut.config.import': [declaration]])
+
+        then:
+        Throwable e = thrown()
+        causes(e).any { it instanceof io.micronaut.context.exceptions.ConfigurationException && it.message?.contains("option ['secure'] must be true or false, but was: null") }
+        !causes(e).any { it instanceof java.net.ConnectException || it.class.simpleName.contains('Connect') }
+    }
+
     void 'consul importer with secure true loads a value at startup from a TLS Consul agent with a trusted certificate'() {
         given: 'a Consul agent served over TLS with a test certificate that the JVM trusts'
         Path certDir = Files.createTempDirectory('consul-import-tls')
