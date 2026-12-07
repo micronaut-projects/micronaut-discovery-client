@@ -19,6 +19,7 @@ import io.micronaut.context.annotation.BootstrapContextCompatible;
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.context.exceptions.ConfigurationException;
 import io.micronaut.core.annotation.Internal;
+import io.micronaut.core.async.publisher.Publishers;
 import io.micronaut.discovery.spring.config.SpringCloudClientConfiguration;
 import io.micronaut.http.HttpHeaders;
 import io.micronaut.http.HttpResponse;
@@ -26,15 +27,21 @@ import io.micronaut.http.MutableHttpRequest;
 import io.micronaut.http.filter.ClientFilterChain;
 import io.micronaut.http.filter.HttpClientFilter;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
  * Adds the configured custom headers, the {@value #CONFIG_TOKEN_HEADER} header and bearer authorization
  * to every request sent to the Spring Cloud Config Server.
+ *
+ * <p>The credentials are only sent to the origin of the configured server: when the server redirects to another
+ * origin, the filter, which runs again for the redirect, removes them from the request instead.</p>
  *
  * @since 5.3.0
  */
@@ -61,12 +68,76 @@ public final class SpringCloudConfigRequestHeadersFilter implements HttpClientFi
 
     @Override
     public Publisher<? extends HttpResponse<?>> doFilter(MutableHttpRequest<?> request, ClientFilterChain chain) {
-        for (Map.Entry<String, String> header : configuration.getHeaders().entrySet()) {
-            request.getHeaders().set(header.getKey(), header.getValue());
+        try {
+            // also enforced here for callers of SpringCloudConfigClient that bypass the configuration client
+            validateAuthorization(configuration);
+        } catch (ConfigurationException e) {
+            return Publishers.just(e);
         }
-        configuration.getToken().ifPresent(token -> request.getHeaders().set(CONFIG_TOKEN_HEADER, token));
-        configuration.getBearerToken().ifPresent(request::bearerAuth);
+        if (isConfiguredServer(request.getUri())) {
+            for (Map.Entry<String, String> header : configuration.getHeaders().entrySet()) {
+                request.getHeaders().set(header.getKey(), header.getValue());
+            }
+            configuration.getToken().ifPresent(token -> request.getHeaders().set(CONFIG_TOKEN_HEADER, token));
+            configuration.getBearerToken().ifPresent(request::bearerAuth);
+        } else {
+            // a redirect to another origin: the credentials copied from the redirected request are not sent there
+            for (String name : configuration.getHeaders().keySet()) {
+                request.getHeaders().remove(name);
+            }
+            if (configuration.getToken().isPresent()) {
+                request.getHeaders().remove(CONFIG_TOKEN_HEADER);
+            }
+            request.getHeaders().remove(HttpHeaders.AUTHORIZATION);
+        }
         return chain.proceed(request);
+    }
+
+    /**
+     * @param requestUri The URI of the request
+     * @return Whether the request is sent to the origin of one of the configured servers
+     */
+    private boolean isConfiguredServer(URI requestUri) {
+        if (requestUri.getHost() == null) {
+            // a relative URI is resolved against the configured server
+            return true;
+        }
+        String configured = configuration.getUri().orElse(null);
+        if (configured == null) {
+            return false;
+        }
+        for (String server : configured.split(",")) {
+            URI serverUri;
+            try {
+                serverUri = URI.create(server.trim());
+            } catch (IllegalArgumentException e) {
+                continue;
+            }
+            if (sameOrigin(serverUri, requestUri)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean sameOrigin(URI first, URI second) {
+        String firstScheme = lowerCase(first.getScheme());
+        return firstScheme != null
+            && firstScheme.equals(lowerCase(second.getScheme()))
+            && first.getHost() != null
+            && first.getHost().equalsIgnoreCase(second.getHost())
+            && port(first) == port(second);
+    }
+
+    private static @Nullable String lowerCase(@Nullable String value) {
+        return value == null ? null : value.toLowerCase(Locale.ROOT);
+    }
+
+    private static int port(URI uri) {
+        if (uri.getPort() != -1) {
+            return uri.getPort();
+        }
+        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
     }
 
     /**
