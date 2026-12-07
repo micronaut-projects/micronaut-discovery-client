@@ -35,11 +35,13 @@ import org.testcontainers.containers.GenericContainer
 import org.testcontainers.containers.wait.strategy.Wait
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
+import reactor.core.scheduler.Schedulers
 import spock.lang.Requires
 import spock.lang.Specification
 import spock.util.concurrent.PollingConditions
 
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Verifies that a service re-registers with Consul after Consul lost the registration,
@@ -135,9 +137,14 @@ abstract class AbstractConsulReRegistrationSpec extends Specification {
                 .waitingFor(Wait.forHttp('/v1/status/leader').forPort(8500).forStatusCode(200))
         consul.start()
         List<ILoggingEvent> events = new CopyOnWriteArrayList<>()
+        // whether the registration failure, which stops the server, was handled on a thread that must not block
+        AtomicReference<Boolean> failureOnNonBlockingThread = new AtomicReference<>()
         AppenderBase<ILoggingEvent> appender = new AppenderBase<ILoggingEvent>() {
             @Override
             protected void append(ILoggingEvent event) {
+                if (event.formattedMessage.contains('Error occurred during service registration with Consul')) {
+                    failureOnNonBlockingThread.compareAndSet(null, Schedulers.isInNonBlockingThread())
+                }
                 events << event
             }
         }
@@ -167,6 +174,7 @@ abstract class AbstractConsulReRegistrationSpec extends Specification {
             assert events.any { it.formattedMessage.contains('De-registered service') || it.formattedMessage.contains('Error occurred de-registering service') }
         }
         events.any { it.formattedMessage.contains('Error occurred during service registration with Consul') }
+        failureOnNonBlockingThread.get() == Boolean.TRUE
         !events.any { it.formattedMessage.contains('blocking') }
 
         cleanup:
