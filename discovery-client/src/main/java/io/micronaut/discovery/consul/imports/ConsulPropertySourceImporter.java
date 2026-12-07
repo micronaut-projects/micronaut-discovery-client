@@ -211,16 +211,11 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     private static Map<String, Object> resolveClientSsl(Environment environment) {
         List<PropertySource> sources = new ArrayList<>(environment.getPropertySources());
         OrderUtil.sortOrdered(sources);
-        PropertySourcePropertyResolver resolver = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader());
-        try {
+        try (PropertySourcePropertyResolver resolver = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
             sources.forEach(resolver::addPropertySource);
             return resolver.getProperties(CONSUL_SSL, StringConvention.HYPHENATED);
-        } finally {
-            try {
-                resolver.close();
-            } catch (Exception e) {
-                throw new ConfigurationException("Error resolving the [" + CONSUL_SSL + "] settings for the Consul config import: " + e.getMessage(), e);
-            }
+        } catch (Exception e) {
+            throw new ConfigurationException("Error resolving the [" + CONSUL_SSL + "] settings for the Consul config import: " + e.getMessage(), e);
         }
     }
 
