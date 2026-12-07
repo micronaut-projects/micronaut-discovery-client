@@ -70,6 +70,12 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     private final ConsulConfiguration consulConfiguration;
     private final ServiceInstanceIdGenerator idGenerator;
     private final Environment environment;
+    // the initial status of the check of the re-registration in progress on this thread, see reRegister
+    private final ThreadLocal<String> recoveryCheckStatus = new ThreadLocal<>();
+    // guards deregistered, so that a re-registration and a de-registration do not interleave
+    private final Object recoveryLock = new Object();
+    // guarded by recoveryLock
+    private boolean deregistered;
 
     /**
      * @param environment            The environment
@@ -99,7 +105,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
         if (registration != null && !registration.getCheck().isHttp() && registration.getCheck().isEnabled() && registered.get()) {
 
             String serviceId = idGenerator.generateId(environment, instance);
-            String checkId = "service:" + serviceId;
+            String checkId = defaultCheckId(registration.getCheck(), serviceId);
             if (LOG.isDebugEnabled()) {
                 LOG.debug("Reporting status for Check ID [{}]: {}", checkId, status);
             }
@@ -122,7 +128,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
                     if (LOG.isWarnEnabled()) {
                         LOG.warn("Consul did not acknowledge the {} state of check [{}]. Attempting re-registration of instance [{}].", state, checkId, instance.getId());
                     }
-                    register(instance, checkStatus);
+                    reRegister(instance, checkStatus);
                 }
             }, throwable -> onReportError(instance, serviceId, checkId, state, checkStatus, throwable));
         }
@@ -133,7 +139,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
             if (LOG.isWarnEnabled()) {
                 LOG.warn("Check [{}] is unknown to Consul. Attempting re-registration of instance [{}].", checkId, instance.getId());
             }
-            register(instance, checkStatus);
+            reRegister(instance, checkStatus);
             return;
         }
 
@@ -147,7 +153,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
                 if (LOG.isInfoEnabled()) {
                     LOG.info("Instance [{}] no longer registered with Consul. Attempting re-registration.", instance.getId());
                 }
-                register(instance, checkStatus);
+                reRegister(instance, checkStatus);
             }
         }, lookupError -> {
             if (LOG.isDebugEnabled()) {
@@ -196,6 +202,10 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
         if (registration != null) {
             String applicationName = instance.getId();
             String serviceId = idGenerator.generateId(environment, instance);
+            synchronized (recoveryLock) {
+                // a recovery triggered by a heartbeat sent before the shutdown must not register the instance again
+                deregistered = true;
+            }
             Publisher<HttpStatus> deregisterPublisher = consulClient.deregister(serviceId);
             final String discoveryService = "Consul";
             performDeregistration(discoveryService, registration, deregisterPublisher, applicationName);
@@ -204,7 +214,51 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
 
     @Override
     protected void register(ServiceInstance instance) {
-        register(instance, DEFAULT_CHECK_STATUS);
+        String checkStatus = recoveryCheckStatus.get();
+        if (checkStatus == null) {
+            synchronized (recoveryLock) {
+                deregistered = false;
+            }
+        }
+        register(instance, checkStatus != null ? checkStatus : DEFAULT_CHECK_STATUS);
+    }
+
+    /**
+     * Registers an instance again after Consul lost it or its check. The registration dispatches through
+     * {@link #register(ServiceInstance)}, so overrides of it also apply, and is skipped once the instance is being
+     * de-registered.
+     *
+     * @param instance    The instance
+     * @param checkStatus The initial status of the recreated check
+     */
+    private void reRegister(ServiceInstance instance, String checkStatus) {
+        synchronized (recoveryLock) {
+            if (deregistered || !registered.get()) {
+                if (LOG.isDebugEnabled()) {
+                    LOG.debug("Skipping the re-registration of instance [{}]: it is being de-registered", instance.getId());
+                }
+                return;
+            }
+            recoveryCheckStatus.set(checkStatus);
+            try {
+                register(instance);
+            } finally {
+                recoveryCheckStatus.remove();
+            }
+        }
+    }
+
+    /**
+     * The ID of the default check: the configured ID or the ID Consul assigns to the only check of a service.
+     *
+     * @param checkConfig The check configuration
+     * @param serviceId   The service ID
+     * @return The check ID
+     */
+    @NonNull
+    private static String defaultCheckId(ConsulConfiguration.ConsulRegistrationConfiguration.@NonNull CheckConfiguration checkConfig,
+                                         @NonNull String serviceId) {
+        return checkConfig.getId().orElse("service:" + serviceId);
     }
 
     /**

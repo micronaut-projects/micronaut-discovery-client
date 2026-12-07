@@ -29,6 +29,7 @@ import io.micronaut.http.HttpStatus
 import io.micronaut.http.client.exceptions.HttpClientResponseException
 import org.reactivestreams.Publisher
 import reactor.core.publisher.Mono
+import reactor.core.publisher.Sinks
 import spock.lang.AutoCleanup
 import spock.lang.Shared
 import spock.lang.Specification
@@ -154,12 +155,106 @@ class ConsulAutoRegistrationHeartbeatSpec extends Specification {
         registrations.isEmpty()
     }
 
+    void 'a configured check ID is used by the heartbeat, the re-registration and the following heartbeat'() {
+        given:
+        ApplicationContext customContext = ApplicationContext.run([
+                'micronaut.application.name'         : SERVICE_NAME,
+                'consul.client.host'                 : 'localhost',
+                'consul.client.port'                 : 8500,
+                'consul.client.registration.check.id': 'my-ttl-check',
+        ])
+        List<String> reportedCheckIds = []
+        List<Publisher<HttpStatus>> results = [Mono.empty(), Mono.just(HttpStatus.OK)]
+        ConsulClient consulClient = Stub(ConsulClient) {
+            pass(_ as String) >> { String checkId -> reportedCheckIds << checkId; results.remove(0) }
+            register(_ as ConsulNewServiceEntry) >> { ConsulNewServiceEntry entry ->
+                registrations << entry
+                Mono.just(HttpStatus.OK)
+            }
+        }
+        ConsulAutoRegistration autoRegistration = new ConsulAutoRegistration(
+                customContext.environment,
+                consulClient,
+                customContext.getBean(HeartbeatConfiguration),
+                customContext.getBean(ConsulConfiguration),
+                customContext.getBean(ServiceInstanceIdGenerator))
+        autoRegistration.@registered.set(true)
+
+        when: 'Consul does not know the check, then the heartbeat after the re-registration is acknowledged'
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+
+        then:
+        reportedCheckIds == ['my-ttl-check', 'my-ttl-check']
+        registrations.size() == 1
+        registrations[0].checks()*.id == ['my-ttl-check']
+
+        cleanup:
+        customContext.close()
+    }
+
+    void 'a re-registration runs an overridden register method'() {
+        given:
+        List<ServiceInstance> overridden = []
+        ConsulClient consulClient = Stub(ConsulClient) {
+            pass(*_) >> Mono.empty()
+            register(_ as ConsulNewServiceEntry) >> { ConsulNewServiceEntry entry ->
+                registrations << entry
+                Mono.just(HttpStatus.OK)
+            }
+        }
+        ConsulAutoRegistration autoRegistration = new ConsulAutoRegistration(
+                context.environment,
+                consulClient,
+                context.getBean(HeartbeatConfiguration),
+                context.getBean(ConsulConfiguration),
+                context.getBean(ServiceInstanceIdGenerator)) {
+            @Override
+            protected void register(ServiceInstance serviceInstance) {
+                overridden << serviceInstance
+                super.register(serviceInstance)
+            }
+        }
+        autoRegistration.@registered.set(true)
+
+        when:
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+
+        then:
+        overridden == [instance]
+        registrations.size() == 1
+        registrations[0].checks()*.status == ['passing']
+    }
+
+    void 'a heartbeat answered after the de-registration does not register the instance again'() {
+        given:
+        Sinks.One<HttpStatus> heartbeat = Sinks.one()
+        ConsulAutoRegistration autoRegistration = autoRegistration(heartbeat.asMono())
+
+        when: 'a heartbeat is sent, then the instance de-registers before Consul answers'
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+        autoRegistration.deregister(instance)
+
+        and: 'Consul answers that it does not know the check'
+        heartbeat.tryEmitEmpty()
+
+        then:
+        registrations.isEmpty()
+
+        when: 'the instance registers again, for example after a restart'
+        autoRegistration.register(instance)
+
+        then:
+        registrations.size() == 1
+    }
+
     private ConsulAutoRegistration autoRegistration(Publisher<HttpStatus> heartbeatResult,
                                                     Publisher<Map<String, ConsulServiceEntry>> services = Mono.error(new IllegalStateException('unexpected lookup'))) {
         ConsulClient consulClient = Stub(ConsulClient) {
             pass(*_) >> heartbeatResult
             fail(*_) >> heartbeatResult
             findServices() >> { lookups++; services }
+            deregister(_ as String) >> Mono.just(HttpStatus.OK)
             register(_ as ConsulNewServiceEntry) >> { ConsulNewServiceEntry entry ->
                 registrations << entry
                 Mono.just(HttpStatus.OK)
