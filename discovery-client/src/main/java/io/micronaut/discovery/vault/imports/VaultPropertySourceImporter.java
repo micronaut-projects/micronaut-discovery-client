@@ -49,7 +49,9 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
     private static final int DEFAULT_PORT = 8200;
     private static final Logger LOG = LoggerFactory.getLogger(VaultPropertySourceImporter.class);
     private static final String VAULT_URI = VaultClientConfiguration.PREFIX + ".uri";
-    private static final Set<String> SENSITIVE_OPTIONS = Set.of("token", "role-id", "secret-id");
+    private static final String TOKEN = "token";
+    private static final String HTTP = "http://";
+    private static final Set<String> SENSITIVE_OPTIONS = Set.of(TOKEN, "role-id", "secret-id");
     private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "[::1]", "::1");
     private static final Map<String, String> AUTHENTICATION_OPTIONS = Map.of(
         "authentication", VaultClientConfiguration.PREFIX + ".authentication",
@@ -94,7 +96,7 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
             .orElseThrow(() -> new ConfigurationException("Config import provider [vault] requires non-blank ['path']"));
         Map<String, Object> properties = new LinkedHashMap<>();
         properties.put(VAULT_URI, uri);
-        values.get("token", String.class).ifPresent(v -> properties.put("vault.client.token", v));
+        values.get(TOKEN, String.class).ifPresent(v -> properties.put("vault.client.token", v));
         values.get("kv-version", String.class).ifPresent(v -> properties.put("vault.client.kv-version", v));
         values.get("secret-engine-name", String.class).ifPresent(v -> properties.put("vault.client.secret-engine-name", v));
         values.get("path-prefix", String.class).ifPresent(v -> properties.put("vault.client.path-prefix", v));
@@ -119,8 +121,9 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
             return Optional.empty();
         }
         // the canonical location contains the credentials given in the import URI
-        String name = declaration.connectionString() != null
-            ? RemoteConfigImportOptionBinder.redactedLocation(declaration.connectionString(), SENSITIVE_OPTIONS)
+        ConnectionString connectionString = declaration.connectionString();
+        String name = connectionString != null
+            ? RemoteConfigImportOptionBinder.redactedLocation(connectionString, SENSITIVE_OPTIONS)
             : context.getCanonicalLocation();
         return Optional.of(PropertySource.of(name, imported, EnvironmentPropertySource.POSITION + 100));
     }
@@ -146,7 +149,7 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
     private String buildUri(ConnectionString connectionString, boolean secure) {
         ConnectionString.HostPort hostPort = connectionString.getHosts().getFirst();
         Integer port = hostPort.port();
-        return (secure ? "https://" : "http://") + hostPort.host() + ':' + (port == null ? DEFAULT_PORT : port);
+        return (secure ? "https://" : HTTP) + hostPort.host() + ':' + (port == null ? DEFAULT_PORT : port);
     }
 
     /**
@@ -171,12 +174,12 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
      */
     private static void warnIfCredentialsSentInClear(Map<String, Object> properties) {
         Object uri = properties.get(VAULT_URI);
-        if (uri == null || !uri.toString().regionMatches(true, 0, "http://", 0, "http://".length())) {
+        if (uri == null || !uri.toString().regionMatches(true, 0, HTTP, 0, HTTP.length())) {
             return;
         }
         Object authentication = properties.get(VaultClientConfiguration.PREFIX + ".authentication");
         boolean credentials = properties.containsKey(VaultClientConfiguration.PREFIX + ".token")
-            || authentication != null && !"token".equalsIgnoreCase(authentication.toString());
+            || authentication != null && !TOKEN.equalsIgnoreCase(authentication.toString());
         if (!credentials) {
             return;
         }
