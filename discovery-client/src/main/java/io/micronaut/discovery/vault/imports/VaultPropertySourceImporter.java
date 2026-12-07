@@ -29,10 +29,16 @@ import io.micronaut.retry.RetryPolicy;
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.context.env.EnvironmentPropertySource;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.net.URI;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Property source importer for explicit Vault secret paths.
@@ -41,6 +47,10 @@ import java.util.Optional;
 public final class VaultPropertySourceImporter extends RetryablePropertySourceImporter<VaultPropertySourceImporter.VaultImport> {
 
     private static final int DEFAULT_PORT = 8200;
+    private static final Logger LOG = LoggerFactory.getLogger(VaultPropertySourceImporter.class);
+    private static final String VAULT_URI = VaultClientConfiguration.PREFIX + ".uri";
+    private static final Set<String> SENSITIVE_OPTIONS = Set.of("token", "role-id", "secret-id");
+    private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "[::1]", "::1");
     private static final Map<String, String> AUTHENTICATION_OPTIONS = Map.of(
         "authentication", VaultClientConfiguration.PREFIX + ".authentication",
         "role-id", VaultClientConfiguration.VaultClientAppRoleConfiguration.PREFIX + ".role-id",
@@ -83,7 +93,7 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
             .filter(v -> !v.isBlank())
             .orElseThrow(() -> new ConfigurationException("Config import provider [vault] requires non-blank ['path']"));
         Map<String, Object> properties = new LinkedHashMap<>();
-        properties.put(VaultClientConfiguration.PREFIX + ".uri", uri);
+        properties.put(VAULT_URI, uri);
         values.get("token", String.class).ifPresent(v -> properties.put("vault.client.token", v));
         values.get("kv-version", String.class).ifPresent(v -> properties.put("vault.client.kv-version", v));
         values.get("secret-engine-name", String.class).ifPresent(v -> properties.put("vault.client.secret-engine-name", v));
@@ -102,12 +112,17 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
         VaultImport declaration = context.importDeclaration();
         Map<String, Object> properties = declaration.properties();
 
-        ApplicationContext importerContext = getOrCreateContext(properties);
+        warnIfCredentialsSentInClear(properties);
+        ApplicationContext importerContext = getOrCreateContext(properties, context.environment().getPropertySources());
         Map<String, Object> imported = importSupport.load(importerContext, declaration.secretPath(), declaration.optional());
         if (imported.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(PropertySource.of(context.getCanonicalLocation(), imported, EnvironmentPropertySource.POSITION + 100));
+        // the canonical location contains the credentials given in the import URI
+        String name = declaration.connectionString() != null
+            ? RemoteConfigImportOptionBinder.redactedLocation(declaration.connectionString(), SENSITIVE_OPTIONS)
+            : context.getCanonicalLocation();
+        return Optional.of(PropertySource.of(name, imported, EnvironmentPropertySource.POSITION + 100));
     }
 
     @Override
@@ -120,23 +135,63 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
     }
 
     private Map<String, Object> buildContextProperties(ConnectionString connectionString) {
+        Map<String, Object> bound = optionBinder.bind(connectionString);
+        boolean secure = parseSecure(bound.remove(RemoteConfigImportOptionBinder.VAULT_IMPORT_SECURE));
         Map<String, Object> properties = new LinkedHashMap<>();
-        properties.put(VaultClientConfiguration.PREFIX + ".uri", buildUri(connectionString));
-        properties.putAll(optionBinder.bind(connectionString));
+        properties.put(VAULT_URI, buildUri(connectionString, secure));
+        properties.putAll(bound);
         return properties;
     }
 
-    private String buildUri(ConnectionString connectionString) {
+    private String buildUri(ConnectionString connectionString, boolean secure) {
         ConnectionString.HostPort hostPort = connectionString.getHosts().getFirst();
         Integer port = hostPort.port();
-        return "http://" + hostPort.host() + ':' + (port == null ? DEFAULT_PORT : port);
+        return (secure ? "https://" : "http://") + hostPort.host() + ':' + (port == null ? DEFAULT_PORT : port);
     }
 
-    private ApplicationContext getOrCreateContext(Map<String, Object> properties) {
+    /**
+     * A typo must not silently select HTTP, as the boolean conversion maps any unrecognized value to {@code false}.
+     */
+    private static boolean parseSecure(@Nullable Object value) {
+        if (value == null) {
+            return false;
+        }
+        String text = value.toString().trim();
+        if ("true".equalsIgnoreCase(text)) {
+            return true;
+        }
+        if ("false".equalsIgnoreCase(text)) {
+            return false;
+        }
+        throw new ConfigurationException("Config import provider [vault] option ['secure'] must be true or false, but was: " + text);
+    }
+
+    /**
+     * A token, or the credentials of a login, sent over plain HTTP can be read on the network.
+     */
+    private static void warnIfCredentialsSentInClear(Map<String, Object> properties) {
+        Object uri = properties.get(VAULT_URI);
+        if (uri == null || !uri.toString().regionMatches(true, 0, "http://", 0, "http://".length())) {
+            return;
+        }
+        Object authentication = properties.get(VaultClientConfiguration.PREFIX + ".authentication");
+        boolean credentials = properties.containsKey(VaultClientConfiguration.PREFIX + ".token")
+            || authentication != null && !"token".equalsIgnoreCase(authentication.toString());
+        if (!credentials) {
+            return;
+        }
+        String host = URI.create(uri.toString()).getHost();
+        if (host != null && !LOOPBACK_HOSTS.contains(host.toLowerCase(Locale.ENGLISH)) && LOG.isWarnEnabled()) {
+            LOG.warn("The Vault config import sends credentials to [{}] over plain HTTP. Use secure=true or an https:// uri.", host);
+        }
+    }
+
+    private ApplicationContext getOrCreateContext(Map<String, Object> properties, Collection<PropertySource> applicationSources) {
         if (applicationContext == null || !properties.equals(cachedContextProperties)) {
             close();
             cachedContextProperties = new LinkedHashMap<>(properties);
-            applicationContext = contextFactory.build(properties);
+            // the beans of the application, such as a custom token supplier, are configured by the application
+            applicationContext = contextFactory.build(properties, applicationSources);
         }
         return applicationContext;
     }

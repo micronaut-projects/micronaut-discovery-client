@@ -18,7 +18,9 @@ package io.micronaut.discovery.vault.config.auth;
 import io.micronaut.context.exceptions.ConfigurationException;
 import io.micronaut.core.util.StringUtils;
 import io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientAppRoleConfiguration;
+import org.jspecify.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -31,14 +33,32 @@ import java.util.Map;
 public final class AppRoleVaultTokenSupplier extends AbstractVaultLoginTokenSupplier {
 
     private final VaultClientAppRoleConfiguration configuration;
+    private final @Nullable String vaultUri;
 
     /**
      * @param authClient The client used to call the Vault login endpoint
      * @param configuration The AppRole configuration
      */
     public AppRoleVaultTokenSupplier(VaultAuthHttpClient authClient, VaultClientAppRoleConfiguration configuration) {
+        this(authClient, configuration, null);
+    }
+
+    /**
+     * @param authClient The client used to call the Vault login endpoint
+     * @param configuration The AppRole configuration
+     * @param vaultUri The URI of the Vault server, to share the token with the other suppliers that log in with the
+     *                 same credentials, or {@code null} to not share it
+     */
+    public AppRoleVaultTokenSupplier(VaultAuthHttpClient authClient, VaultClientAppRoleConfiguration configuration, @Nullable String vaultUri) {
         super(authClient);
         this.configuration = configuration;
+        this.vaultUri = vaultUri;
+    }
+
+    @Override
+    protected @Nullable Object getSharedLoginKey() {
+        // a secret ID may be single-use: the bootstrap and application contexts must share the login
+        return vaultUri == null ? null : Arrays.asList(vaultUri, getMethodName(), getMountPath(), configuration.getRoleId(), configuration.getSecretId());
     }
 
     @Override
