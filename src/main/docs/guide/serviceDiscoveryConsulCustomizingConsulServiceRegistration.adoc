@@ -63,12 +63,12 @@ consul:
 
 Each check must define exactly one of `http`, `tcp`, `grpc` or `ttl`, which determines the type of the check:
 
-- `http` - the URL Consul sends a request to. A value without a scheme, such as `/health/readiness`, is resolved against the URL of the registered server. Use `method`, `headers` and `tls-skip-verify` to customize the request.
+- `http` - the URL Consul sends a request to. A value without a scheme, such as `/health/readiness`, is resolved against the URL of the registered server. Its query may contain absolute URLs, such as `/ready?target=https://example.org`. Use `method`, `headers` and `tls-skip-verify` to customize the request.
 - `tcp` - the `host:port` Consul opens a TCP connection to.
 - `grpc` - the endpoint of a service that implements the https://github.com/grpc/grpc/blob/master/doc/health-checking.md[gRPC health checking protocol], optionally followed by `/` and the name of the service. Set `grpc-use-tls` to use TLS.
-- `ttl` - registers a TTL check. The application is responsible for updating the check, for example with `ConsulClient.pass(checkId)`, before the TTL expires.
+- `ttl` - registers a TTL check. The application is responsible for updating the check before the TTL expires, for example with `ConsulClient.pass(checkId)`. Like the other methods of the client it returns a `Publisher` that does nothing until it is subscribed to, so subscribe to it, for example with `Mono.from(consulClient.pass(checkId)).subscribe()`, or return it from a reactive method that is subscribed.
 
-HTTP, TCP and gRPC checks run every `interval` (15 seconds by default) and can define a `timeout`. All checks support `notes`, the initial `status`, `deregister-critical-service-after` and `enabled`. The name of the configuration entry is the name of the check, and the ID of the check defaults to `service:<service id>:<name>`, which keeps it unique when several instances of the application register with the same Consul agent. Use `id` to set a different ID.
+HTTP, TCP and gRPC checks run every `interval` (15 seconds by default) and can define a `timeout`. Durations are sent to Consul with their full precision, down to nanoseconds. All checks support `notes`, the initial `status`, `deregister-critical-service-after` and `enabled`. The name of the configuration entry is the name of the check, and the ID of the check defaults to `service:<service id>:<name>`, which keeps it unique when several instances of the application register with the same Consul agent. Use `id` to set a different ID.
 
 Keep in mind that the checks run on the Consul agent, so hosts such as `localhost` are resolved by the agent.
 
@@ -77,5 +77,7 @@ Keep in mind that the checks run on the Consul agent, so hosts such as `localhos
 To add, modify or remove checks in code, register a bean of type api:discovery.consul.registration.ConsulCheckCustomizer[]. Customizers are invoked every time the service registers, after the default check and the configured checks were created:
 
 snippet::io.micronaut.discovery.docs.RedisCheckCustomizer[tags="imports,class", project-base="test-suite-docs", title="Adding a Consul Check Programmatically"]
+
+When the service registers again, for example after the Consul agent lost it, the checks that the application registered before and that a customizer no longer adds are deregistered, because Consul keeps the checks of a previous registration of the same service ID.
 
 NOTE: The TTL heartbeat reports the health of the application to the default check, whose ID is the configured `consul.client.registration.check.id` or `service:<service id>`. Customizers must not change the ID of that check or remove it.

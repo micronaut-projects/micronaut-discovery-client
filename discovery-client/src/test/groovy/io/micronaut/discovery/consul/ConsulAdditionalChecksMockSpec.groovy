@@ -16,6 +16,7 @@
 package io.micronaut.discovery.consul
 
 import io.micronaut.context.ApplicationContext
+import io.micronaut.discovery.consul.registration.ConsulAutoRegistration
 import io.micronaut.context.annotation.Requires
 import io.micronaut.discovery.ServiceInstance
 import io.micronaut.discovery.consul.client.v1.ConsulCheck
@@ -28,6 +29,8 @@ import spock.lang.AutoCleanup
 import spock.lang.Shared
 import spock.lang.Specification
 import spock.util.concurrent.PollingConditions
+
+import java.time.Duration
 
 class ConsulAdditionalChecksMockSpec extends Specification {
 
@@ -125,6 +128,49 @@ class ConsulAdditionalChecksMockSpec extends Specification {
 
         cleanup:
         server?.close()
+    }
+
+    void 'a relative check URL whose query contains :// is resolved against the server and keeps its query'() {
+        given:
+        String serviceName = 'additional-checks-relative-url'
+        EmbeddedServer server = ApplicationContext.run(EmbeddedServer, [
+                'micronaut.application.name'                     : serviceName,
+                'consul.client.host'                             : 'localhost',
+                'consul.client.port'                             : consulServer.port,
+                'consul.client.registration.checks.ready.http'   : '/ready?target=https://example.org',
+                'consul.client.registration.checks.batch.ttl'    : '500us',
+        ])
+        String serviceId = "$serviceName:$server.port"
+        PollingConditions conditions = new PollingConditions(timeout: 5)
+
+        expect:
+        conditions.eventually {
+            assert MockConsulServer.newEntries.get(serviceName)
+        }
+
+        when:
+        Map<String, ConsulCheck> checks = MockConsulServer.newEntries.get(serviceName).checks().collectEntries { [(it.id): it] }
+
+        then:
+        checks["service:$serviceId:ready"].http == new URL("http://localhost:$server.port/ready?target=https://example.org")
+        checks["service:$serviceId:batch"].ttl == '500us'
+
+        cleanup:
+        server?.close()
+    }
+
+    void 'durations are sent to Consul with their full precision: #duration'() {
+        expect:
+        ConsulAutoRegistration.goDuration(duration) == expected
+
+        where:
+        duration                                   | expected
+        Duration.ofSeconds(90)                     | '90s'
+        Duration.ofMillis(1500)                    | '1500ms'
+        Duration.ofNanos(500_000)                  | '500us'
+        Duration.ofSeconds(1).plusNanos(1_500)     | '1000001500ns'
+        Duration.ofNanos(1)                        | '1ns'
+        Duration.ZERO                              | '0s'
     }
 
     void 'the default check keeps a configured ID when additional checks are registered'() {
