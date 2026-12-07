@@ -26,6 +26,8 @@ import io.micronaut.http.annotation.Post;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -46,11 +48,27 @@ public class MockingVaultAuthController {
     public static final String APPROLE_TOKEN = "approle-client-token";
     public static final String STATIC_TOKEN = "static-token";
     public static final String CUSTOM_TOKEN = "custom-token";
+    public static final String GCP_ROLE = "my-app";
+    public static final String GCP_JWT = "gcp-signed-jwt";
+    public static final String GCP_TOKEN = "gcp-client-token";
     public static final String NAMESPACE_HEADER = "X-Vault-Namespace";
     public static final String NO_NAMESPACE = "<none>";
 
     public final List<String> namespaces = new CopyOnWriteArrayList<>();
     public final AtomicInteger logins = new AtomicInteger();
+    /** The lease of the issued tokens, in seconds. */
+    public volatile long leaseSeconds = 3600;
+    /** Whether a secret ID can only be used for one login. */
+    public volatile boolean singleUseSecretId;
+    private final Set<Object> usedSecretIds = ConcurrentHashMap.newKeySet();
+
+    public void reset() {
+        logins.set(0);
+        namespaces.clear();
+        leaseSeconds = 3600;
+        singleUseSecretId = false;
+        usedSecretIds.clear();
+    }
 
     @Post("/v1/auth/{+mount}/login")
     public HttpResponse<?> login(String mount, @Body Map<String, Object> body, HttpRequest<?> request) {
@@ -63,8 +81,12 @@ public class MockingVaultAuthController {
         }
         if ((mount.equals("approle") || mount.equals("custom-approle"))
             && ROLE_ID.equals(body.get("role_id"))
-            && SECRET_ID.equals(body.get("secret_id"))) {
+            && SECRET_ID.equals(body.get("secret_id"))
+            && (!singleUseSecretId || usedSecretIds.add(body.get("secret_id")))) {
             return HttpResponse.ok(loginResponse(APPROLE_TOKEN));
+        }
+        if (mount.equals("gcp") && GCP_ROLE.equals(body.get("role")) && GCP_JWT.equals(body.get("jwt"))) {
+            return HttpResponse.ok(loginResponse(GCP_TOKEN));
         }
         return HttpResponse.status(HttpStatus.BAD_REQUEST).body(Map.of("errors", List.of("invalid credentials")));
     }
@@ -73,7 +95,7 @@ public class MockingVaultAuthController {
     public HttpResponse<?> read(String vaultKey, HttpRequest<?> request) {
         recordNamespace(request);
         String token = request.getHeaders().get("X-Vault-Token");
-        if (token == null || !List.of(KUBERNETES_TOKEN, APPROLE_TOKEN, STATIC_TOKEN, CUSTOM_TOKEN).contains(token)) {
+        if (token == null || !List.of(KUBERNETES_TOKEN, APPROLE_TOKEN, STATIC_TOKEN, CUSTOM_TOKEN, GCP_TOKEN).contains(token)) {
             return HttpResponse.status(HttpStatus.FORBIDDEN).body(Map.of("errors", List.of("permission denied")));
         }
         if (!vaultKey.equals("application") && !vaultKey.equals("myapp")) {
@@ -94,7 +116,7 @@ public class MockingVaultAuthController {
         namespaces.add(namespace == null ? NO_NAMESPACE : namespace);
     }
 
-    private static Map<String, Object> loginResponse(String token) {
+    private Map<String, Object> loginResponse(String token) {
         return Map.of(
             "request_id", "req",
             "lease_id", "",
@@ -104,7 +126,7 @@ public class MockingVaultAuthController {
                 "client_token", token,
                 "accessor", "accessor",
                 "policies", List.of("default"),
-                "lease_duration", 3600,
+                "lease_duration", leaseSeconds,
                 "renewable", true
             )
         );

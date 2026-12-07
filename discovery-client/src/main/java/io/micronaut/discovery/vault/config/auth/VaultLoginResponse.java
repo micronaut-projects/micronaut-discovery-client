@@ -48,5 +48,12 @@ public record VaultLoginResponse(@Nullable Auth auth) {
         @JsonProperty("lease_duration") long leaseDuration,
         @JsonProperty("renewable") boolean renewable,
         @JsonProperty("policies") @Nullable List<String> policies) {
+
+        // the client token is a credential, it must not appear in logs or error messages
+        @Override
+        public String toString() {
+            return "Auth[clientToken=" + (clientToken == null ? null : "******") + ", leaseDuration=" + leaseDuration
+                + ", renewable=" + renewable + ", policies=" + policies + "]";
+        }
     }
 }

@@ -23,6 +23,14 @@ import io.micronaut.discovery.vault.config.auth.AppRoleVaultTokenSupplier
 import io.micronaut.discovery.vault.config.auth.KubernetesVaultTokenSupplier
 import io.micronaut.discovery.vault.config.auth.StaticVaultTokenSupplier
 import io.micronaut.discovery.vault.config.auth.VaultTokenSupplier
+import io.micronaut.discovery.vault.config.auth.VaultLoginResponse
+import io.micronaut.discovery.vault.config.auth.VaultSharedLogins
+import io.micronaut.discovery.vault.config.VaultConfigurationClient
+import io.micronaut.context.env.PropertySource
+import io.micronaut.context.env.PropertySourceImporter
+import io.micronaut.core.util.ConnectionString
+import example.vault.ConfiguredVaultTokenSupplier
+import reactor.core.publisher.Flux
 import io.micronaut.discovery.vault.imports.VaultPropertySourceImporter
 import io.micronaut.runtime.server.EmbeddedServer
 import spock.lang.AutoCleanup
@@ -49,8 +57,8 @@ class VaultAuthenticationSpec extends Specification {
     void setup() {
         System.setProperty(Environment.BOOTSTRAP_CONTEXT_PROPERTY, 'true')
         controller = vaultServer.applicationContext.getBean(MockingVaultAuthController)
-        controller.logins.set(0)
-        controller.namespaces.clear()
+        controller.reset()
+        VaultSharedLogins.clear()
     }
 
     void 'static token remains the default authentication method'() {
@@ -150,15 +158,17 @@ class VaultAuthenticationSpec extends Specification {
         e.message.contains('vault.client.kubernetes.role')
     }
 
-    void 'vault import logs in with AppRole options from the import URI'() {
-        when: 'the bootstrap context is disabled so that the import is resolved once'
-        ApplicationContext context = ApplicationContext.builder()
-            .bootstrapEnvironment(false)
-            .properties('micronaut.config.import': "vault://localhost:${vaultServer.port}/application?kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}" +
-                "&authentication=approle&role-id=${MockingVaultAuthController.ROLE_ID}&secret-id=${MockingVaultAuthController.SECRET_ID}")
-            .start()
+    void 'vault import logs in once with a single-use AppRole secret ID when the bootstrap context is enabled'() {
+        given: 'a secret ID that can only be used for one login'
+        controller.singleUseSecretId = true
 
-        then:
+        when: 'the import is resolved by the bootstrap context and by the application context'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': ("vault://localhost:${vaultServer.port}/application?kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}" +
+                "&authentication=approle&role-id=${MockingVaultAuthController.ROLE_ID}&secret-id=${MockingVaultAuthController.SECRET_ID}").toString()
+        ])
+
+        then: 'the login of the bootstrap context is reused by the application context'
         context.getRequiredProperty('auth-secret', String) == 'loaded-with-approle-client-token'
         controller.logins.get() == 1
 
@@ -166,17 +176,16 @@ class VaultAuthenticationSpec extends Specification {
         context?.close()
     }
 
-    void 'vault import logs in with Kubernetes options from the import URI'() {
+    void 'vault import logs in once with Kubernetes options from the import URI when the bootstrap context is enabled'() {
         given:
         Path jwtFile = writeJwt()
 
-        when: 'the bootstrap context is disabled so that the import is resolved once'
-        ApplicationContext context = ApplicationContext.builder()
-            .bootstrapEnvironment(false)
-            .properties('micronaut.config.import': "vault://localhost:${vaultServer.port}/application?kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}" +
+        when: 'the import is resolved by the bootstrap context and by the application context'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': ("vault://localhost:${vaultServer.port}/application?kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}" +
                 "&authentication=kubernetes&kubernetes-role=${MockingVaultAuthController.KUBERNETES_ROLE}&kubernetes-path=k8s/cluster-a" +
-                "&service-account-token-file=${jwtFile}")
-            .start()
+                "&service-account-token-file=${jwtFile}").toString()
+        ])
 
         then:
         context.getRequiredProperty('auth-secret', String) == 'loaded-with-k8s-client-token'
@@ -184,6 +193,112 @@ class VaultAuthenticationSpec extends Specification {
 
         cleanup:
         context?.close()
+    }
+
+    void 'legacy client logs in again once the lease of its token has ended'() {
+        given: 'tokens with a lease of one second'
+        controller.leaseSeconds = 1
+
+        when:
+        ApplicationContext context = ApplicationContext.run(legacyConfig() + [
+            'vault.client.authentication': 'APPROLE',
+            'vault.client.app-role.role-id': MockingVaultAuthController.ROLE_ID,
+            'vault.client.app-role.secret-id': MockingVaultAuthController.SECRET_ID
+        ])
+
+        then:
+        context.getRequiredProperty('auth-secret', String) == 'loaded-with-approle-client-token'
+        controller.logins.get() == 1
+
+        when: 'the configuration is read again, as on a refresh, after the lease has ended'
+        Thread.sleep(1200)
+        List<PropertySource> sources = Flux.from(context.getBean(VaultConfigurationClient).getPropertySources(context.environment)).collectList().block()
+
+        then: 'the expired token is not reused'
+        controller.logins.get() == 2
+        sources.any { it.get('auth-secret') == 'loaded-with-approle-client-token' }
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'a token supplier of the application used by an import is configured by the configuration of the application'() {
+        given:
+        Path jwtFile = tempDir.resolve('gcp-jwt')
+        Files.writeString(jwtFile, MockingVaultAuthController.GCP_JWT + '\n')
+
+        when:
+        ApplicationContext context = ApplicationContext.run([
+            (ConfiguredVaultTokenSupplier.JWT_FILE): jwtFile.toString(),
+            'micronaut.config.import'              : "vault://localhost:${vaultServer.port}/application?kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}".toString()
+        ])
+
+        then:
+        context.getRequiredProperty('auth-secret', String) == 'loaded-with-gcp-client-token'
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'the property source of a vault import is named without the credentials of the import URI'() {
+        given:
+        def importer = new VaultPropertySourceImporter()
+        def connectionString = ConnectionString.parse("vault://${MockingVaultAuthController.STATIC_TOKEN}@localhost:${vaultServer.port}/application?kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}" +
+            "&authentication=approle&role-id=${MockingVaultAuthController.ROLE_ID}&secret-id=${MockingVaultAuthController.SECRET_ID}")
+        def declaration = importer.newImportDeclaration(connectionString)
+        ApplicationContext application = ApplicationContext.builder().bootstrapEnvironment(false).build()
+        def importContext = [
+            environment         : { -> application.environment },
+            connectionString    : { -> connectionString },
+            importDeclaration   : { -> declaration },
+            parentOrigin        : { -> null }
+        ] as PropertySourceImporter.ImportContext
+
+        when:
+        PropertySource source = importer.importPropertySource(importContext).orElseThrow()
+
+        then:
+        source.get('auth-secret') == 'loaded-with-approle-client-token'
+        source.name == "vault://localhost:${vaultServer.port}/application?authentication=approle&kv-version=V2&role-id=******&secret-engine-name=${MockingVaultAuthController.ENGINE}&secret-id=******".toString()
+        !source.name.contains(MockingVaultAuthController.SECRET_ID)
+        !source.name.contains(MockingVaultAuthController.STATIC_TOKEN)
+
+        cleanup:
+        importer.close()
+    }
+
+    void 'vault import URIs select HTTPS with the secure option'() {
+        when:
+        def declaration = new VaultPropertySourceImporter().newImportDeclaration(ConnectionString.parse("vault://vault.example.com:8443/application?secure=${secure}"), null)
+
+        then:
+        declaration.properties()['vault.client.uri'] == uri
+        !declaration.properties().containsKey('vault.client.import.secure')
+
+        where:
+        secure  | uri
+        'true'  | 'https://vault.example.com:8443'
+        'TRUE'  | 'https://vault.example.com:8443'
+        'false' | 'http://vault.example.com:8443'
+    }
+
+    void 'vault import URIs reject a malformed secure option'() {
+        when:
+        new VaultPropertySourceImporter().newImportDeclaration(ConnectionString.parse('vault://vault.example.com:8443/application?secure=ture'), null)
+
+        then:
+        ConfigurationException e = thrown()
+        e.message.contains("option ['secure'] must be true or false, but was: ture")
+    }
+
+    void 'the client token of a login response is not part of its string representation'() {
+        given:
+        def response = new VaultLoginResponse(new VaultLoginResponse.Auth('s.secret-client-token', 3600, true, ['default']))
+
+        expect:
+        !response.toString().contains('s.secret-client-token')
+        !response.auth().toString().contains('s.secret-client-token')
+        response.toString().contains('leaseDuration=3600')
     }
 
     void 'structured vault import declarations accept authentication options'() {

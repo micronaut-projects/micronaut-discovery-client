@@ -18,11 +18,13 @@ package io.micronaut.discovery.vault.config.auth;
 import io.micronaut.context.exceptions.ConfigurationException;
 import io.micronaut.core.util.StringUtils;
 import io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientKubernetesConfiguration;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Map;
 
 /**
@@ -35,14 +37,31 @@ import java.util.Map;
 public final class KubernetesVaultTokenSupplier extends AbstractVaultLoginTokenSupplier {
 
     private final VaultClientKubernetesConfiguration configuration;
+    private final @Nullable String vaultUri;
 
     /**
      * @param authClient The client used to call the Vault login endpoint
      * @param configuration The Kubernetes auth configuration
      */
     public KubernetesVaultTokenSupplier(VaultAuthHttpClient authClient, VaultClientKubernetesConfiguration configuration) {
+        this(authClient, configuration, null);
+    }
+
+    /**
+     * @param authClient The client used to call the Vault login endpoint
+     * @param configuration The Kubernetes auth configuration
+     * @param vaultUri The URI of the Vault server, to share the token with the other suppliers that log in with the
+     *                 same credentials, or {@code null} to not share it
+     */
+    public KubernetesVaultTokenSupplier(VaultAuthHttpClient authClient, VaultClientKubernetesConfiguration configuration, @Nullable String vaultUri) {
         super(authClient);
         this.configuration = configuration;
+        this.vaultUri = vaultUri;
+    }
+
+    @Override
+    protected @Nullable Object getSharedLoginKey() {
+        return vaultUri == null ? null : Arrays.asList(vaultUri, getMethodName(), getMountPath(), configuration.getRole(), configuration.getServiceAccountTokenFile());
     }
 
     @Override

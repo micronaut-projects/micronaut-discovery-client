@@ -49,8 +49,8 @@ final class VaultTokenSupplierFactory {
                                           BeanProvider<VaultClientKubernetesConfiguration> kubernetes) {
         VaultAuthentication authentication = configuration.getAuthentication();
         return switch (authentication) {
-            case APPROLE -> new AppRoleVaultTokenSupplier(authClient.get(), appRole.get());
-            case KUBERNETES -> new KubernetesVaultTokenSupplier(authClient.get(), kubernetes.get());
+            case APPROLE -> new AppRoleVaultTokenSupplier(authClient.get(), appRole.get(), configuration.getUri());
+            case KUBERNETES -> new KubernetesVaultTokenSupplier(authClient.get(), kubernetes.get(), configuration.getUri());
             case TOKEN -> new StaticVaultTokenSupplier(configuration);
         };
     }

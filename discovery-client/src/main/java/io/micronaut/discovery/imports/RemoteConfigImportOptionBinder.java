@@ -20,8 +20,11 @@ import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.util.ConnectionString;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 /**
  * Binds shared and provider-specific query parameters from distributed config import URIs.
@@ -36,6 +39,12 @@ public final class RemoteConfigImportOptionBinder {
     public static final String FORMAT_PROPERTIES = "properties";
     public static final String FORMAT_FILE = "file";
 
+    /**
+     * The option of a {@code vault://} import that selects HTTPS, bound to this key and removed by the importer.
+     */
+    public static final String VAULT_IMPORT_SECURE = "vault.client.import.secure";
+
+    private static final String REDACTED = "******";
     private static final String RETRY_ATTEMPTS = "retry-attempts";
     private static final String FAIL_FAST = "fail-fast";
     private static final String PROVIDER_CONSUL = "consul";
@@ -72,6 +81,7 @@ public final class RemoteConfigImportOptionBinder {
             Map.entry("secret-engine-name", "vault.client.secret-engine-name"),
             Map.entry("path-prefix", "vault.client.path-prefix"),
             Map.entry(FAIL_FAST, "vault.client.fail-fast"),
+            Map.entry("secure", VAULT_IMPORT_SECURE),
             Map.entry("authentication", "vault.client.authentication"),
             Map.entry("role-id", "vault.client.app-role.role-id"),
             Map.entry("secret-id", "vault.client.app-role.secret-id"),
@@ -145,6 +155,41 @@ public final class RemoteConfigImportOptionBinder {
                 // No user-info binding for other protocols.
             }
         }
+    }
+
+    /**
+     * The location of an import without its credentials, to name its property source and in messages: the user
+     * information is removed and the values of the given options are masked.
+     *
+     * @param connectionString The import connection string
+     * @param sensitiveOptions The options whose values are credentials
+     * @return The location of the import without its credentials
+     */
+    public static String redactedLocation(ConnectionString connectionString, Set<String> sensitiveOptions) {
+        StringBuilder out = new StringBuilder(connectionString.protocol()).append("://");
+        List<ConnectionString.HostPort> hosts = connectionString.hosts();
+        for (int i = 0; i < hosts.size(); i++) {
+            if (i > 0) {
+                out.append(',');
+            }
+            ConnectionString.HostPort hostPort = hosts.get(i);
+            out.append(hostPort.host());
+            if (hostPort.port() != null) {
+                out.append(':').append(hostPort.port());
+            }
+        }
+        String path = connectionString.path();
+        if (!hosts.isEmpty() && !path.isEmpty()) {
+            out.append('/');
+        }
+        out.append(path);
+        String options = new TreeMap<>(connectionString.options()).entrySet().stream()
+            .map(option -> option.getKey() + '=' + (sensitiveOptions.contains(option.getKey()) ? REDACTED : option.getValue()))
+            .collect(Collectors.joining("&"));
+        if (!options.isEmpty()) {
+            out.append('?').append(options);
+        }
+        return out.toString();
     }
 
     private static ConfigurationException unsupportedOption(ConnectionString connectionString, String option, Set<String> supportedOptions) {
