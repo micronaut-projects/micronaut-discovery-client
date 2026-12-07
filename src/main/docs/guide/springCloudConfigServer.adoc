@@ -53,6 +53,22 @@ micronaut:
 
 Treat import URIs with embedded credentials as sensitive values and store them accordingly.
 
+The `springcloud://` import URI connects over plain HTTP. To send credentials to a Config Server over HTTPS, use a structured import declaration with an `https` URI:
+
+.Importing from a secured Spring Cloud Config Server over HTTPS
+[configuration]
+----
+micronaut:
+  config:
+    import:
+      - provider: springcloud
+        uri: "https://configserver:9000"
+        application: hello-world
+        profiles: default
+        username: user
+        password: "${CONFIG_SERVER_PASSWORD}"
+----
+
 === Tokens and custom request headers
 
 Besides Basic authentication, the Spring Cloud Config client can send the following with every request to the Config Server:
@@ -69,7 +85,7 @@ micronaut:
     import: "springcloud://configserver:9000/hello-world/default?token=s.vaulttoken&bearer-token=oauth-access-token&header.X-Tenant=acme"
 ----
 
-Structured import declarations accept the same options, with `headers` as a map:
+As with Basic credentials, use a structured import declaration with an `https` URI to send the tokens over HTTPS. Structured import declarations accept the same options, with `headers` as a map:
 
 .Structured import with tokens and headers
 [configuration]
@@ -78,7 +94,7 @@ micronaut:
   config:
     import:
       - provider: springcloud
-        uri: "http://configserver:9000"
+        uri: "https://configserver:9000"
         application: hello-world
         profiles: default
         token: s.vaulttoken
@@ -87,7 +103,9 @@ micronaut:
           X-Tenant: acme
 ----
 
-Only one source of the `Authorization` header may be configured: Basic credentials (`username`/`password` or URI user-info), `bearer-token`, or an `Authorization` entry in the headers. Combining them fails with a `ConfigurationException`. The `X-Config-Token` header and other custom headers can be combined with any of them.
+Only one source of the `Authorization` header may be configured: Basic credentials (`username`/`password` or URI user-info), `bearer-token`, or an `Authorization` entry in the headers. Combining them fails with a `ConfigurationException`. The check also applies to requests sent by injecting the Spring Cloud Config client directly. The `X-Config-Token` header and other custom headers can be combined with any of them. Header names are used as configured, so they may contain dots.
+
+The tokens and custom headers are only sent to the origin of the configured Config Server. When the server redirects a request to another origin, they are removed from the redirected request, as is the `Authorization` header.
 
 NOTE: Query parameter values are used as written in the import URI and are not URL-decoded.
 

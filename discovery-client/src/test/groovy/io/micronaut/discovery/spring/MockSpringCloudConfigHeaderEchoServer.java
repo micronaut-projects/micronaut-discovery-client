@@ -38,7 +38,7 @@ public class MockSpringCloudConfigHeaderEchoServer {
 
     public static final String ENABLED = "enable.mock.spring-cloud-config-header-echo";
 
-    private static final List<String> ECHOED_HEADERS = List.of("X-Foo", "X-Bar", "X-Config-Token", "Authorization");
+    private static final List<String> ECHOED_HEADERS = List.of("X-Foo", "X-Bar", "X-Tenant", "X.Tenant", "X-Config-Token", "Authorization");
 
     @Get("/{applicationName}{/profiles}")
     @Produces(single = true)

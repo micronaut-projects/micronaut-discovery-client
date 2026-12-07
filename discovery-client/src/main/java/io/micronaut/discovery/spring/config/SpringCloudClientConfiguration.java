@@ -17,6 +17,8 @@ package io.micronaut.discovery.spring.config;
 
 import io.micronaut.context.annotation.BootstrapContextCompatible;
 import io.micronaut.context.annotation.ConfigurationProperties;
+import io.micronaut.core.convert.format.MapFormat;
+import io.micronaut.core.naming.conventions.StringConvention;
 import io.micronaut.context.annotation.Requires;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -242,12 +244,13 @@ public class SpringCloudClientConfiguration extends HttpClientConfiguration {
     }
 
     /**
-     * Set additional headers sent with every request to the Spring Cloud Config Server.
+     * Set additional headers sent with every request to the Spring Cloud Config Server. The header names are
+     * kept as configured, so a name may contain dots.
      *
      * @param headers The headers
      * @since 5.3.0
      */
-    public void setHeaders(@Nullable Map<String, String> headers) {
+    public void setHeaders(@Nullable @MapFormat(transformation = MapFormat.MapTransformation.FLAT, keyFormat = StringConvention.RAW) Map<String, String> headers) {
         this.headers = headers == null ? Collections.emptyMap() : Collections.unmodifiableMap(new LinkedHashMap<>(headers));
     }
 
