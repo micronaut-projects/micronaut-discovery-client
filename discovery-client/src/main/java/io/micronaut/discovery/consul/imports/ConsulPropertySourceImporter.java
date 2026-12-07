@@ -155,7 +155,7 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     /**
      * A typo must not silently select HTTP, as the boolean conversion maps any unrecognized value to {@code false}.
      */
-    private static boolean parseSecure(Object value) {
+    private static boolean parseSecure(@Nullable Object value) {
         String text = String.valueOf(value).trim();
         if ("true".equalsIgnoreCase(text)) {
             return true;
