@@ -26,6 +26,8 @@ import io.micronaut.discovery.consul.client.v1.ConsulClient;
 import io.micronaut.discovery.consul.client.v1.KeyValue;
 import io.micronaut.discovery.imports.RemoteConfigImportOptionBinder;
 import io.micronaut.discovery.imports.RemoteConfigImportMetadata;
+import io.micronaut.http.HttpStatus;
+import io.micronaut.http.client.exceptions.HttpClientResponseException;
 import io.micronaut.jackson.core.env.JsonPropertySourceLoader;
 import org.jspecify.annotations.Nullable;
 import reactor.core.publisher.Flux;
@@ -45,7 +47,16 @@ final class ConsulImportSupport {
 
     public Map<String, Object> load(ApplicationContext context, String path, String format, @Nullable String datacenter) {
         ConsulClient consulClient = context.getBean(ConsulClient.class);
-        List<KeyValue> keyValues = Flux.from(consulClient.readValues(path, datacenter, null, null)).blockFirst();
+        List<KeyValue> keyValues;
+        try {
+            keyValues = Flux.from(consulClient.readValues(path, datacenter, null, null)).blockFirst();
+        } catch (HttpClientResponseException e) {
+            if (e.getStatus() != HttpStatus.NOT_FOUND) {
+                throw e;
+            }
+            // the path does not exist: an empty result lets an optional import be skipped
+            return Map.of();
+        }
         if (keyValues == null || keyValues.isEmpty()) {
             return Map.of();
         }

@@ -38,9 +38,9 @@ public class VaultClientConfiguration extends HttpClientConfiguration {
     public static final String PREFIX = "vault.client";
 
     /**
-     * Vault Server Endpoint.
+     * Vault Server Endpoint, the same default as {@link #getUri()} when no URI is configured.
      */
-    public static final String VAULT_CLIENT_CONFIG_ENDPOINT = "${" + VaultClientConfiguration.PREFIX + ".uri}";
+    public static final String VAULT_CLIENT_CONFIG_ENDPOINT = "${" + VaultClientConfiguration.PREFIX + ".uri:`" + VaultClientConfiguration.DEFAULT_URI + "`}";
 
     /**
      * Default value for Fail fast.

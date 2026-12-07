@@ -170,7 +170,7 @@ With `micronaut.config.import`, the secret path is explicit in the import URI, s
 
 Micronaut reads each configured path as a single secret of the Vault KV secrets engine, and every key/value pair of that secret becomes a configuration property. Store all the properties of a path together in one secret rather than creating a secret for each property.
 
-For example, to provide `datasources.default.username` and `datasources.default.password` to an application that imports `vault://localhost:8200/application/prod`, write both keys to the `application/prod` secret of the `secret` engine:
+For example, to provide `datasources.default.username` and `datasources.default.password` to an application that imports `vault://${VAULT_TOKEN}@localhost:8200/application/prod` (the token is read from the `VAULT_TOKEN` environment variable), write both keys to the `application/prod` secret of the `secret` engine:
 
 .Writing a secret with the Vault CLI
 [source,bash]
