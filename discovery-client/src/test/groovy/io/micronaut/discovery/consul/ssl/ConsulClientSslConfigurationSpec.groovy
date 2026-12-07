@@ -252,6 +252,7 @@ class ConsulClientSslConfigurationSpec extends Specification {
             environment() >> importing.environment
             connectionString() >> connectionString
             importDeclaration() >> declaration
+            parentOrigin() >> null
         }
 
         when:
@@ -299,6 +300,46 @@ class ConsulClientSslConfigurationSpec extends Specification {
         writer.close()
     }
 
+    void 'a micronaut.config.import declared in an imported file reads Consul over HTTPS with the trust store of that file'() {
+        given: 'a value written through a client that trusts the agent'
+        ApplicationContext writer = ApplicationContext.run([
+            'consul.client.host'                    : 'localhost',
+            'consul.client.port'                    : consulServer.port,
+            'consul.client.secure'                  : true,
+            'consul.client.ssl.trust-store.path'    : "file:${trustStore}".toString(),
+            'consul.client.ssl.trust-store.password': PASSWORD,
+            'consul.client.ssl.trust-store.type'    : 'PKCS12'
+        ])
+        Flux.from(writer.getBean(ConsulClient).putValue('config/nested-https-import/import.nested', 'nested-over-https')).blockFirst()
+
+        and: 'an imported file declaring both the trust store and the Consul import'
+        Path nested = certDir.resolve('nested-import.yml')
+        Files.writeString(nested, """\
+            consul:
+              client:
+                ssl:
+                  trust-store:
+                    path: "file:${trustStore}"
+                    password: "${PASSWORD}"
+                    type: PKCS12
+            micronaut:
+              config:
+                import: "consul://localhost:${consulServer.port}/config/nested-https-import?secure=true"
+            """.stripIndent())
+
+        when: 'the application configuration only imports that file'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': "file://${nested}".toString()
+        ], Environment.TEST)
+
+        then:
+        context.getRequiredProperty('import.nested', String) == 'nested-over-https'
+
+        cleanup:
+        context?.close()
+        writer.close()
+    }
+
     void 'the consul:// import binds consul.client.ssl settings set as environment variables and keeps the precedence of the sources'() {
         given:
         EmbeddedServer plainConsul = ApplicationContext.run(EmbeddedServer, [(MockConsulServer.ENABLED): true])
@@ -326,6 +367,7 @@ class ConsulClientSslConfigurationSpec extends Specification {
             environment() >> importing.environment
             connectionString() >> connectionString
             importDeclaration() >> declaration
+            parentOrigin() >> null
         }
 
         when:
