@@ -97,12 +97,26 @@ class SpringCloudConfigImportTest {
     }
 
     @Test
-    void importEmptyEnvironmentOfUnknownApplication() {
-        // the server returns an environment without property sources
-        assertThrows(ConfigurationException.class, () -> run("springcloud://localhost:" + configServer.getPort()
-            + "/unknown/default").close());
-        try (ApplicationContext context = run("optional:springcloud://localhost:" + configServer.getPort() + "/unknown/default")) {
-            assertFalse(context.containsProperty("greeting"));
+    void importSharedConfigurationOfApplicationWithoutFiles() {
+        // the server serves the shared application.yml to an application without files of its own
+        try (ApplicationContext context = run("springcloud://localhost:" + configServer.getPort() + "/unknown/default")) {
+            assertEquals("hello from application", context.getRequiredProperty("greeting", String.class));
+            assertEquals("from application", context.getRequiredProperty("shared", String.class));
+        }
+    }
+
+    @Test
+    void importEmptyEnvironmentOfEmptyRepository() {
+        try (EmbeddedServer emptyServer = ApplicationContext.run(EmbeddedServer.class, Map.of(
+            SpringCloudConfigStubServer.ENABLED, true, SpringCloudConfigStubServer.EMPTY_REPOSITORY, true))) {
+            // the server returns an environment without property sources
+            assertThrows(ConfigurationException.class, () -> run("springcloud://localhost:" + emptyServer.getPort()
+                + "/unknown/default").close());
+            try (ApplicationContext context = run("optional:springcloud://localhost:" + emptyServer.getPort() + "/unknown/default")) {
+                assertFalse(context.containsProperty("greeting"));
+            }
+            assertTrue(emptyServer.getApplicationContext().getBean(SpringCloudConfigStubServer.class).getRequests()
+                .contains("unknown/default"));
         }
     }
 

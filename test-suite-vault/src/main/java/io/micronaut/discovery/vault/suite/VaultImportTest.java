@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Timeout;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -101,8 +102,13 @@ class VaultImportTest {
 
     @Test
     void optionalImportOfMissingSecret() {
+        int previousRequests = stub.getRequests().size();
         try (ApplicationContext context = run("optional:vault://" + VaultStubServer.TOKEN + "@localhost:" + vault.getPort()
             + "/missing?kv-version=V2&secret-engine-name=" + VaultStubServer.KV_V2_ENGINE + "&retry-attempts=1")) {
+            // the importer read the missing secret, and only it, instead of skipping the location
+            List<String> requests = stub.getRequests().subList(previousRequests, stub.getRequests().size());
+            assertFalse(requests.isEmpty());
+            assertEquals(Set.of(VaultStubServer.KV_V2_ENGINE + "/data/missing"), Set.copyOf(requests));
             assertFalse(context.containsProperty("greeting"));
         }
     }
