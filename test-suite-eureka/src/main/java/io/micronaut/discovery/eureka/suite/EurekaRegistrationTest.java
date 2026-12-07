@@ -191,6 +191,37 @@ class EurekaRegistrationTest {
         }
     }
 
+    @Test
+    void keepZoneConfiguredInMetadata() throws JSONException {
+        try (EmbeddedServer eurekaServer = ApplicationContext.run(EmbeddedServer.class, Map.of(EurekaStubServer.ENABLED, true))) {
+            EurekaStubServer stub = eurekaServer.getApplicationContext().getBean(EurekaStubServer.class);
+            try (EmbeddedServer application = ApplicationContext.run(EmbeddedServer.class, Map.of(
+                "micronaut.application.name", APP_ID,
+                "micronaut.application.instance.zone", "zone-a",
+                "eureka.client.registration.metadata.zone", "zone-b",
+                "eureka.client.host", eurekaServer.getHost(),
+                "eureka.client.port", eurekaServer.getPort(),
+                "eureka.client.registration.retry-delay", "100ms",
+                "eureka.client.registration.retry-count", 2,
+                "micronaut.caches.discovery-client.enabled", false
+            ))) {
+                await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+                    assertEquals(List.of(), stub.getErrors());
+                    assertEquals(1, stub.getInstances(APP_ID).size());
+                });
+                JSONAssert.assertEquals("""
+                    {"instance": {"metadata": {"zone": "zone-b"}}}
+                    """, stub.getRegistrations().get(0), JSONCompareMode.LENIENT);
+
+                EurekaClient client = application.getApplicationContext().getBean(EurekaClient.class);
+                List<ServiceInstance> instances = Mono.from(client.getInstances(APP_ID)).block(TIMEOUT);
+                assertNotNull(instances);
+                assertEquals(1, instances.size());
+                assertEquals(Optional.of("zone-b"), instances.get(0).getZone());
+            }
+        }
+    }
+
     private static void assertApplicationInstance(InstanceInfo instance, String instanceId, int port) {
         assertNotNull(instance);
         assertEquals(instanceId, instance.getInstanceId());

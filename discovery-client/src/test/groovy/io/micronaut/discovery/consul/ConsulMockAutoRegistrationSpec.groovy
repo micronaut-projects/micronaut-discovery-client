@@ -187,6 +187,29 @@ class ConsulMockAutoRegistrationSpec extends Specification {
         anotherServer.stop()
     }
 
+    void "test that a zone configured in the service metadata is not overwritten by the instance zone"() {
+        when: "creating a server instance whose metadata zone differs from the instance zone"
+        def serviceName = 'meta-zoned-server'
+        EmbeddedServer anotherServer = ApplicationContext.run(EmbeddedServer, ['micronaut.application.name'         : serviceName,
+                                                                               'micronaut.application.instance.zone': 'zone-a',
+                                                                               'consul.client.registration.meta'    : [zone: 'zone-b'],
+                                                                               'consul.client.host'                 : 'localhost',
+                                                                               'consul.client.port'                 : consulServer.port])
+
+        PollingConditions conditions = new PollingConditions(timeout: 3)
+
+        then:
+        conditions.eventually {
+            MockConsulServer.newEntries.get(serviceName).meta() == [zone: 'zone-b']
+            List<ServiceInstance> instances = Flux.from(discoveryClient.getInstances(serviceName)).blockFirst()
+            instances.size() == 1
+            instances[0].zone.get() == 'zone-b'
+        }
+
+        cleanup:
+        anotherServer.stop()
+    }
+
     void "test that a service can be registered with an HTTP health check"() {
         when: "creating another server instance"
         def serviceName = 'another-server'
