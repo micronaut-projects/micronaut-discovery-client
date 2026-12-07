@@ -75,16 +75,17 @@ public class ConsulHealthIndicator implements HealthIndicator {
 
     /**
      * @param client                   The Consul client
-     * @param configuration            The Consul configuration
+     * @param configuration            The Consul configuration, absent when the application supplies its own client;
+     *                                 only the leader is then reported
      * @param applicationConfiguration The application configuration
      * @since 5.3.0
      */
     @Inject
     public ConsulHealthIndicator(ConsulClient client,
-                                 ConsulConfiguration configuration,
+                                 @Nullable ConsulConfiguration configuration,
                                  ApplicationConfiguration applicationConfiguration) {
         this.client = client;
-        this.includeServices = configuration.isHealthCheckServices();
+        this.includeServices = configuration != null && configuration.isHealthCheckServices();
         this.serviceName = applicationConfiguration.getName().orElse(null);
     }
 
@@ -119,7 +120,8 @@ public class ConsulHealthIndicator implements HealthIndicator {
     private Mono<Map<String, Object>> catalogServices() {
         return Mono.from(client.getServiceNames())
             .<Map<String, Object>>map(services -> Collections.singletonMap("services", services))
-            .defaultIfEmpty(Collections.singletonMap("services", Collections.emptyMap()))
+            // the Micronaut Reactor HTTP client turns a 404 into an empty result: the lookup failed
+            .switchIfEmpty(Mono.fromSupplier(() -> Collections.singletonMap("services-error", "Consul returned no catalog services")))
             .onErrorResume(throwable -> Mono.just(Collections.singletonMap("services-error", errorMessage(throwable))));
     }
 
@@ -129,8 +131,10 @@ public class ConsulHealthIndicator implements HealthIndicator {
             return Mono.just(Collections.emptyMap());
         }
         return Mono.from(client.findHealthyServices(name))
-            .defaultIfEmpty(Collections.emptyList())
             .<Map<String, Object>>map(entries -> Collections.singletonMap("service", serviceDetails(name, entries)))
+            // the Micronaut Reactor HTTP client turns a 404 into an empty result: the lookup failed, only an empty list
+            // means that the service is not registered
+            .switchIfEmpty(Mono.fromSupplier(() -> Collections.singletonMap("service-error", "Consul returned no health entries for service [" + name + "]")))
             .onErrorResume(throwable -> Mono.just(Collections.singletonMap("service-error", errorMessage(throwable))));
     }
 

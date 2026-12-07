@@ -6,6 +6,8 @@ import io.micronaut.http.HttpResponse
 import io.micronaut.http.MediaType
 import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Get
+import io.micronaut.http.annotation.QueryValue
+import org.jspecify.annotations.Nullable
 
 /**
  * Stubs Vault's {@code GET /v1/sys/health} endpoint, answering with the status code configured
@@ -25,7 +27,7 @@ class MockVaultHealthServer {
     }
 
     @Get(uri = "/health", produces = MediaType.APPLICATION_JSON)
-    HttpResponse<Map<String, Object>> health() {
+    HttpResponse<Map<String, Object>> health(@Nullable @QueryValue Integer drsecondarycode, @Nullable @QueryValue Integer performancestandbycode) {
         Map<String, Object> body = [
                 initialized                 : code != 501,
                 sealed                      : code == 503 || code == 501,
@@ -38,6 +40,10 @@ class MockVaultHealthServer {
                 cluster_name                : 'vault-cluster-test',
                 cluster_id                  : 'b3e2a6c4-0000-0000-0000-000000000000'
         ]
-        return HttpResponse.<Map<String, Object>>status(code, 'Vault ' + code).body(body)
+        // like Vault, the codes of DR secondary and performance standby nodes can be overridden
+        int status = code == 472 && drsecondarycode != null ? drsecondarycode
+                : code == 473 && performancestandbycode != null ? performancestandbycode
+                : code
+        return HttpResponse.<Map<String, Object>>status(status, 'Vault ' + status).body(body)
     }
 }
