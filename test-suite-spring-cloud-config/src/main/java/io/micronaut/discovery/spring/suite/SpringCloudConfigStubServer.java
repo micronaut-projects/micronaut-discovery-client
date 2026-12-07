@@ -16,6 +16,7 @@
 package io.micronaut.discovery.spring.suite;
 
 import io.micronaut.context.annotation.Requires;
+import io.micronaut.context.annotation.Value;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.MediaType;
@@ -35,15 +36,17 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * A stub of the Spring Cloud Config Server environment endpoints.
  * <p>
  * It serves the raw JSON the server sends instead of the Micronaut model so that it checks the wire format. Like
- * the server, it returns the property sources with the highest precedence first, an empty environment for an
- * unknown application and 404 for an unknown label. The application {@value #SECURED_APPLICATION} requires
- * HTTP basic authentication with {@value #USERNAME} and {@value #PASSWORD}.
+ * the server, it returns the property sources with the highest precedence first, the shared {@code application.yml}
+ * to every application, an empty environment when the repository is empty ({@value #EMPTY_REPOSITORY}) and 404
+ * for an unknown label. The application {@value #SECURED_APPLICATION} requires HTTP basic authentication with
+ * {@value #USERNAME} and {@value #PASSWORD}.
  */
 @Requires(property = SpringCloudConfigStubServer.ENABLED)
 @Controller
 public class SpringCloudConfigStubServer {
 
     public static final String ENABLED = "spring-cloud-config.stub.enabled";
+    public static final String EMPTY_REPOSITORY = "spring-cloud-config.stub.empty-repository";
     public static final String SECURED_APPLICATION = "secured";
     public static final String USERNAME = "user";
     public static final String PASSWORD = "secret";
@@ -60,6 +63,14 @@ public class SpringCloudConfigStubServer {
     );
 
     private final List<String> requests = new CopyOnWriteArrayList<>();
+    private final Map<String, String> sources;
+
+    /**
+     * @param emptyRepository Whether the repository has no files, not even the shared {@code application.yml}
+     */
+    public SpringCloudConfigStubServer(@Value("${" + EMPTY_REPOSITORY + ":false}") boolean emptyRepository) {
+        this.sources = emptyRepository ? Map.of() : SOURCES;
+    }
 
     /**
      * @return The paths requested
@@ -107,15 +118,16 @@ public class SpringCloudConfigStubServer {
             addPropertySource(propertySources, application + "-" + profileNames[i], label);
         }
         addPropertySource(propertySources, application, label);
-        if (!propertySources.isEmpty()) {
+        if (!"application".equals(application)) {
+            // like the server, the shared application.yml is served to every application
             addPropertySource(propertySources, "application", label);
         }
         return HttpResponse.ok("{\"name\": \"%s\", \"profiles\": [%s], \"label\": %s, \"version\": \"b071c1570f225343ac49823e67bdc85cba52ca1d\", \"state\": null, \"propertySources\": [%s]}"
             .formatted(application, quote(profileNames), label == null ? "null" : '"' + label + '"', String.join(",", propertySources)));
     }
 
-    private static void addPropertySource(List<String> propertySources, String name, @Nullable String label) {
-        String source = SOURCES.get(name);
+    private void addPropertySource(List<String> propertySources, String name, @Nullable String label) {
+        String source = sources.get(name);
         if (source != null) {
             if (label != null) {
                 source = source.substring(0, source.length() - 1) + ", \"config.label\": \"" + label + "\"}";
