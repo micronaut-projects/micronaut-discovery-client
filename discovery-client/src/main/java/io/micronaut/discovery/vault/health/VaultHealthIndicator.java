@@ -69,6 +69,7 @@ public class VaultHealthIndicator implements HealthIndicator {
     private static final int SEALED = 503;
     private static final int REMOVED_FROM_CLUSTER = 530;
     private static final String DR_SECONDARY_MODE = "secondary";
+    private static final String PERFORMANCE_STANDBY_MODE = "performance-standby";
 
     private final VaultHealthClient client;
 
@@ -113,7 +114,7 @@ public class VaultHealthIndicator implements HealthIndicator {
             putIfNotNull(details, "initialized", body.initialized());
             putIfNotNull(details, "sealed", body.sealed());
             putIfNotNull(details, "standby", body.standby());
-            putIfNotNull(details, "performance-standby", body.performanceStandby());
+            putIfNotNull(details, PERFORMANCE_STANDBY_MODE, body.performanceStandby());
             putIfNotNull(details, "replication-performance-mode", body.replicationPerformanceMode());
             putIfNotNull(details, "replication-dr-mode", body.replicationDrMode());
             putIfNotNull(details, "cluster-name", body.clusterName());
@@ -130,7 +131,7 @@ public class VaultHealthIndicator implements HealthIndicator {
             case ACTIVE -> activeState(body);
             case STANDBY -> "standby";
             case DR_SECONDARY -> "dr-secondary";
-            case PERFORMANCE_STANDBY -> "performance-standby";
+            case PERFORMANCE_STANDBY -> PERFORMANCE_STANDBY_MODE;
             case NOT_INITIALIZED -> "uninitialized";
             case SEALED -> "sealed";
             case REMOVED_FROM_CLUSTER -> "removed-from-cluster";
@@ -146,7 +147,7 @@ public class VaultHealthIndicator implements HealthIndicator {
             return "active";
         }
         if (Boolean.TRUE.equals(body.performanceStandby())) {
-            return "performance-standby";
+            return PERFORMANCE_STANDBY_MODE;
         }
         if (DR_SECONDARY_MODE.equals(body.replicationDrMode())) {
             return "dr-secondary";
