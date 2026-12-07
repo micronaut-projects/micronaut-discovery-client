@@ -119,8 +119,13 @@ public final class ConsulServiceInstanceWatcher {
         if (closed) {
             return directQuery.get();
         }
-        ServiceWatch watch = watches.computeIfAbsent(serviceId, ServiceWatch::new);
-        watch.lastAccess = System.nanoTime();
+        // refreshing the access time is atomic with the idle eviction of the watch, see ServiceWatch#evictIfIdle, so a
+        // lookup either keeps the watch alive or starts a new one
+        ServiceWatch watch = watches.compute(serviceId, (id, existing) -> {
+            ServiceWatch current = existing != null ? existing : new ServiceWatch(id);
+            current.lastAccess = System.nanoTime();
+            return current;
+        });
         watch.start();
         if (closed) {
             stop(watch);
@@ -133,6 +138,10 @@ public final class ConsulServiceInstanceWatcher {
             }
             return Mono.fromFuture(watch.firstResult, true)
                 .timeout(initialQueryTimeout)
+                .then(Mono.defer(() -> {
+                    List<ServiceInstance> first = watch.instances();
+                    return first != null ? Mono.just(first) : Mono.from(directQuery.get());
+                }))
                 .onErrorResume(e -> Mono.from(directQuery.get()));
         }
         return directQuery.get();
@@ -202,7 +211,9 @@ public final class ConsulServiceInstanceWatcher {
      */
     private final class ServiceWatch {
         final String serviceId;
-        final CompletableFuture<List<ServiceInstance>> firstResult = new CompletableFuture<>();
+        // signals the first result, which lookups then read from the snapshot: it carries no instances so that it does
+        // not keep them reachable after they change
+        final CompletableFuture<@Nullable Void> firstResult = new CompletableFuture<>();
         final AtomicReference<@Nullable Snapshot> snapshot = new AtomicReference<>();
         final AtomicLong index = new AtomicLong(NO_INDEX);
         final AtomicInteger errors = new AtomicInteger();
@@ -233,10 +244,9 @@ public final class ConsulServiceInstanceWatcher {
 
         private Mono<Void> poll() {
             return Mono.defer(() -> {
-                if (isIdle()) {
+                if (evictIfIdle()) {
                     LOG.debug("Service {} has not been looked up for {}, no longer watching it", serviceId,
                         watchConfiguration.getIdleTimeout().orElse(null));
-                    watches.remove(serviceId, this);
                     stop(this);
                     return Mono.empty();
                 }
@@ -250,6 +260,10 @@ public final class ConsulServiceInstanceWatcher {
                     query = Mono.delay(delay).then(query);
                 }
                 return query
+                    // the Reactor HTTP client completes empty on a 404
+                    .switchIfEmpty(Mono.error(() -> new IllegalStateException(
+                        "Consul returned no response for the instances of service " + serviceId)))
+                    .flatMap(this::requireSuccess)
                     .publishOn(scheduler)
                     .doOnNext(this::onResponse)
                     .onErrorResume(e -> {
@@ -260,9 +274,35 @@ public final class ConsulServiceInstanceWatcher {
             });
         }
 
-        private boolean isIdle() {
+        /**
+         * Removes the watch if it is idle, atomically with the lookups that refresh its access time.
+         *
+         * @return Whether the watch was removed
+         */
+        private boolean evictIfIdle() {
             Duration idleTimeout = watchConfiguration.getIdleTimeout().orElse(null);
-            return idleTimeout != null && System.nanoTime() - lastAccess > idleTimeout.toNanos();
+            if (idleTimeout == null) {
+                return false;
+            }
+            boolean[] evicted = new boolean[1];
+            watches.computeIfPresent(serviceId, (id, current) -> {
+                if (current == this && System.nanoTime() - lastAccess > idleTimeout.toNanos()) {
+                    evicted[0] = true;
+                    return null;
+                }
+                return current;
+            });
+            return evicted[0];
+        }
+
+        private Mono<HttpResponse<List<ConsulHealthEntry>>> requireSuccess(HttpResponse<List<ConsulHealthEntry>> response) {
+            // with consul.client.exception-on-error-status=false an error status reaches here instead of failing the query
+            int code = response.code();
+            if (code < 200 || code >= 300) {
+                return Mono.error(new IllegalStateException(
+                    "Consul returned status " + code + " for the instances of service " + serviceId));
+            }
+            return Mono.just(response);
         }
 
         private Mono<HttpResponse<List<ConsulHealthEntry>>> query() {
@@ -311,7 +351,7 @@ public final class ConsulServiceInstanceWatcher {
             }
             failing = false;
             errors.set(0);
-            firstResult.complete(instances);
+            firstResult.complete(null);
 
             if (changed) {
                 LOG.debug("The instances of service {} changed", serviceId);
@@ -386,7 +426,8 @@ public final class ConsulServiceInstanceWatcher {
      * @param address The address of the instance
      * @param port    The port of the instance
      * @param tags    The tags of the instance
-     * @param meta    The metadata of the instance
+     * @param nodeMeta The metadata of the node, which the metadata of the instance overrides
+ * @param meta    The metadata of the instance
      * @param checks  The status of each check
      */
     private record InstanceState(@Nullable String id,
@@ -394,6 +435,7 @@ public final class ConsulServiceInstanceWatcher {
                                  @Nullable String address,
                                  @Nullable Integer port,
                                  @Nullable List<String> tags,
+                                 @Nullable Map<String, String> nodeMeta,
                                  @Nullable Map<String, String> meta,
                                  Map<String, String> checks) {
 
@@ -415,6 +457,7 @@ public final class ConsulServiceInstanceWatcher {
                 address,
                 service != null ? service.port() : null,
                 service != null ? service.tags() : null,
+                entry.node() != null ? entry.node().nodeMetadata() : null,
                 service != null ? service.meta() : null,
                 checks
             );

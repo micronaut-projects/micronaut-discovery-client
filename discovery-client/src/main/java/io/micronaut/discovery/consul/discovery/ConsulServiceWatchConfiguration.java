@@ -22,6 +22,7 @@ import io.micronaut.core.util.Toggleable;
 import io.micronaut.discovery.consul.ConsulConfiguration;
 import io.micronaut.discovery.consul.condition.RequiresConsul;
 import io.micronaut.http.client.HttpClientConfiguration;
+import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
 import java.util.Optional;
@@ -31,7 +32,7 @@ import java.util.Optional;
  * <a href="https://developer.hashicorp.com/consul/api-docs/features/blocking">blocking queries</a>.
  *
  * <p>The HTTP client settings are copied from {@link ConsulConfiguration}. The read timeout is derived from
- * {@link #getWait()} so that blocking queries are not cut short.</p>
+ * {@link #getWait()}, and a shorter request timeout is raised, so that blocking queries are not cut short.</p>
  *
  * @author graemerocher
  * @since 5.3.0
@@ -186,6 +187,20 @@ public class ConsulServiceWatchConfiguration extends HttpClientConfiguration imp
     @Override
     public Optional<Duration> getReadTimeout() {
         return Optional.of(wait.plus(wait.dividedBy(16)).plusSeconds(5));
+    }
+
+    /**
+     * @return The request timeout of the Consul client, raised to cover {@link #getReadTimeout()} so that a blocking
+     * query that waits for a change is not cut short
+     */
+    @Override
+    public @Nullable Duration getRequestTimeout() {
+        Duration configured = super.getRequestTimeout();
+        if (configured == null) {
+            return null;
+        }
+        Duration minimum = getReadTimeout().orElseThrow().plusSeconds(1);
+        return configured.compareTo(minimum) < 0 ? minimum : configured;
     }
 
     @Override
