@@ -54,8 +54,10 @@ public class SpringCloudConfigStubServer {
 
     private static final String REPOSITORY = "https://example.com/config-repo.git/";
 
-    private static final Map<String, String> SOURCES = Map.of(
-        "application", "{\"greeting\": \"hello from application\", \"shared\": \"from application\"}",
+    private static final String SHARED_APPLICATION = "application";
+
+    private static final Map<String, String> REPOSITORY_FILES = Map.of(
+        SHARED_APPLICATION, "{\"greeting\": \"hello from application\", \"shared\": \"from application\"}",
         "myapp", "{\"greeting\": \"hello from myapp\", \"number\": 42, \"enabled\": true, \"nested.value\": \"deep\"}",
         "myapp-first", "{\"greeting\": \"hello from first\", \"first.only\": \"first\"}",
         "myapp-second", "{\"greeting\": \"hello from second\", \"list[0]\": \"a\", \"list[1]\": \"b\"}",
@@ -63,13 +65,13 @@ public class SpringCloudConfigStubServer {
     );
 
     private final List<String> requests = new CopyOnWriteArrayList<>();
-    private final Map<String, String> sources;
+    private final Map<String, String> files;
 
     /**
      * @param emptyRepository Whether the repository has no files, not even the shared {@code application.yml}
      */
     public SpringCloudConfigStubServer(@Value("${" + EMPTY_REPOSITORY + ":false}") boolean emptyRepository) {
-        this.sources = emptyRepository ? Map.of() : SOURCES;
+        this.files = emptyRepository ? Map.of() : REPOSITORY_FILES;
     }
 
     /**
@@ -118,16 +120,16 @@ public class SpringCloudConfigStubServer {
             addPropertySource(propertySources, application + "-" + profileNames[i], label);
         }
         addPropertySource(propertySources, application, label);
-        if (!"application".equals(application)) {
+        if (!SHARED_APPLICATION.equals(application)) {
             // like the server, the shared application.yml is served to every application
-            addPropertySource(propertySources, "application", label);
+            addPropertySource(propertySources, SHARED_APPLICATION, label);
         }
         return HttpResponse.ok("{\"name\": \"%s\", \"profiles\": [%s], \"label\": %s, \"version\": \"b071c1570f225343ac49823e67bdc85cba52ca1d\", \"state\": null, \"propertySources\": [%s]}"
             .formatted(application, quote(profileNames), label == null ? "null" : '"' + label + '"', String.join(",", propertySources)));
     }
 
     private void addPropertySource(List<String> propertySources, String name, @Nullable String label) {
-        String source = sources.get(name);
+        String source = files.get(name);
         if (source != null) {
             if (label != null) {
                 source = source.substring(0, source.length() - 1) + ", \"config.label\": \"" + label + "\"}";
