@@ -134,12 +134,20 @@ final class WatchFactory {
     }
 
     private Watcher watchNative(final List<String> keyPaths) {
-        return new NativeWatcher(keyPaths, consulClient, blockingQueriesConfiguration, propertiesChangeHandler, watchConfiguration);
+        return bindRefreshScope(new NativeWatcher(keyPaths, consulClient, blockingQueriesConfiguration, propertiesChangeHandler, watchConfiguration));
+    }
+
+    /**
+     * The refreshes of imported configuration run within the lifecycle of the watcher, so none runs once it is stopped.
+     */
+    private Watcher bindRefreshScope(final AbstractWatcher<?> watcher) {
+        propertiesChangeHandler.setRefreshScope(watcher::runWhileWatching);
+        return watcher;
     }
 
     private Watcher watchConfigurations(final List<String> kvPaths,
                                         final PropertySourceLoader propertySourceLoader) {
-        return new ConfigurationsWatcher(kvPaths, consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceLoader, watchConfiguration);
+        return bindRefreshScope(new ConfigurationsWatcher(kvPaths, consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceLoader, watchConfiguration));
     }
 
     private WatchConfiguration resolveWatchConfiguration() {

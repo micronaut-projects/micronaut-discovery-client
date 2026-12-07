@@ -146,7 +146,7 @@ class PropertiesChangeHandlerSpec extends Specification {
         Runnable refresh = null
 
         when: "the first value read after the outage is reconciled"
-        def loaded = propertiesChangeHandler.reconcile('config/application', [message: 'changed during the outage'])
+        def loaded = propertiesChangeHandler.reconcile('config/application', [message: 'changed during the outage'], {} as Runnable)
 
         then: "the import is read again and the differences are published"
         loaded
@@ -168,7 +168,7 @@ class PropertiesChangeHandlerSpec extends Specification {
         environment.getPropertySources() >> [PropertySource.of("consul-application", [message: 'loaded at startup'], 66)]
 
         when:
-        def loaded = propertiesChangeHandler.reconcile('config/application', [message: 'changed during the outage'])
+        def loaded = propertiesChangeHandler.reconcile('config/application', [message: 'changed during the outage'], {} as Runnable)
 
         then:
         loaded
@@ -187,11 +187,54 @@ class PropertiesChangeHandlerSpec extends Specification {
         environment.getPropertySources() >> [PropertySource.of("consul-other", [message: 'other'], 66)]
 
         when:
-        def loaded = propertiesChangeHandler.reconcile('config/application', [message: 'created later'])
+        def loaded = propertiesChangeHandler.reconcile('config/application', [message: 'created later'], {} as Runnable)
 
         then:
         !loaded
         0 * eventPublisher._
         0 * environment.addPropertySource(_)
+    }
+
+    void "test that a failed refresh of a watched import is reported"() {
+        given:
+        watchConfiguration.getImportedPaths() >> Optional.of(List.of('config/application'))
+        Runnable refresh = null
+        def failures = 0
+
+        when:
+        propertiesChangeHandler.reconcile('config/application', [message: 'changed during the outage'], { failures++ } as Runnable)
+
+        then:
+        1 * blockingExecutor.execute(_ as Runnable) >> { arguments -> refresh = arguments[0] }
+
+        when:
+        refresh.run()
+
+        then: "the failure is reported so the refresh is attempted again"
+        1 * environment.refreshAndDiff() >> { throw new IllegalStateException("Connection refused") }
+        0 * eventPublisher._
+        failures == 1
+    }
+
+    void "test that the imported configuration is not refreshed once the watcher is stopped"() {
+        given:
+        watchConfiguration.getImportedPaths() >> Optional.of(List.of('config/application'))
+        propertiesChangeHandler.setRefreshScope({ Runnable task -> false } as PropertiesChangeHandler.RefreshScope)
+        Runnable refresh = null
+        def failures = 0
+
+        when:
+        propertiesChangeHandler.reconcile('config/application', [message: 'changed during the outage'], { failures++ } as Runnable)
+
+        then:
+        1 * blockingExecutor.execute(_ as Runnable) >> { arguments -> refresh = arguments[0] }
+
+        when: "the watcher has been stopped before the queued refresh runs"
+        refresh.run()
+
+        then:
+        0 * environment.refreshAndDiff()
+        0 * eventPublisher._
+        failures == 0
     }
 }

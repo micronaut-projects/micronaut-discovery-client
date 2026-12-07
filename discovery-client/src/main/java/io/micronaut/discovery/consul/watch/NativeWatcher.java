@@ -18,11 +18,11 @@ package io.micronaut.discovery.consul.watch;
 import static io.micronaut.discovery.config.ConfigDiscoveryConfiguration.Format;
 
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -47,7 +47,8 @@ final class NativeWatcher extends AbstractWatcher<List<KeyValue>> {
 
     private static final Logger LOG = LoggerFactory.getLogger(NativeWatcher.class);
 
-    private final Map<String, String> keysMap = new HashMap<>();
+    // read concurrently by the first reads of the watched paths
+    private final Map<String, String> keysMap = new ConcurrentHashMap<>();
 
     /**
      * Default constructor.

@@ -59,6 +59,10 @@ public class PropertiesChangeHandler {
     private final Map<String, String> propertySourceNames = new ConcurrentHashMap<>();
     private final WatchConfiguration watchConfiguration;
     private final ExecutorService executorService;
+    private volatile RefreshScope refreshScope = task -> {
+        task.run();
+        return true;
+    };
 
     PropertiesChangeHandler(final Environment environment,
                             final ApplicationEventPublisher<RefreshEvent> eventPublisher, WatchConfiguration watchConfiguration,
@@ -104,10 +108,7 @@ public class PropertiesChangeHandler {
             } else {
                 updatePropertySources(kvPath, next);
                 if (isImportedPath(kvPath)) {
-                    executorService.execute(() -> {
-                        Map<String, Object> diff = environment.refreshAndDiff();
-                        publishDifferences(diff);
-                    });
+                    refreshImports(() -> { });
                 } else {
                     publishDifferences(differences);
                 }
@@ -122,21 +123,16 @@ public class PropertiesChangeHandler {
      * Reconciles the first value read for a KV path after an outage, or once the path exists, with the configuration
      * loaded at startup, which may be stale.
      *
-     * @param kvPath KV path corresponding to the PropertySource
-     * @param next   Values read for the KV path
+     * @param kvPath           KV path corresponding to the PropertySource
+     * @param next             Values read for the KV path
+     * @param onRefreshFailure Called if the refresh of an imported configuration fails, so it can be retried
      * @return {@code true} if a configuration had been loaded for the KV path, {@code false} otherwise
      */
-    boolean reconcile(final String kvPath, final Map<String, Object> next) {
+    boolean reconcile(final String kvPath, final Map<String, Object> next, final Runnable onRefreshFailure) {
         if (isImportedPath(kvPath)) {
             // the property source of an import is named after its declaration, so let the importer read the path again
             LOG.debug("Refreshing the imported configuration of kvPath={}", kvPath);
-            executorService.execute(() -> {
-                try {
-                    publishDifferences(environment.refreshAndDiff());
-                } catch (final Exception e) {
-                    LOG.error("Unable to refresh the imported configuration", e);
-                }
-            });
+            refreshImports(onRefreshFailure);
             return true;
         }
         final var loaded = loadedValues(kvPath);
@@ -145,6 +141,33 @@ public class PropertiesChangeHandler {
         }
         handleChanges(kvPath, loaded, next);
         return true;
+    }
+
+    /**
+     * Sets the scope the refreshes of imported configuration run in, so that none runs once the watcher is stopped.
+     *
+     * @param refreshScope The refresh scope
+     */
+    void setRefreshScope(final RefreshScope refreshScope) {
+        this.refreshScope = refreshScope;
+    }
+
+    private void refreshImports(final Runnable onFailure) {
+        executorService.execute(() -> {
+            if (!refreshScope.run(() -> refreshImportsNow(onFailure))) {
+                LOG.debug("The Consul watcher is stopped, the imported configuration is not refreshed");
+            }
+        });
+    }
+
+    private void refreshImportsNow(final Runnable onFailure) {
+        try {
+            publishDifferences(environment.refreshAndDiff());
+        } catch (final Exception e) {
+            // neither the message nor the stack trace is logged, as they may quote the imported configuration
+            LOG.error("Unable to refresh the imported configuration ({})", e.getClass().getName());
+            onFailure.run();
+        }
     }
 
     private boolean isImportedPath(final String kvPath) {
@@ -207,5 +230,20 @@ public class PropertiesChangeHandler {
 
         LOG.debug("Configuration has been updated, publishing RefreshEvent.");
         eventPublisher.publishEvent(new RefreshEvent(changes));
+    }
+
+    /**
+     * The scope the refreshes of imported configuration run in.
+     */
+    @FunctionalInterface
+    interface RefreshScope {
+
+        /**
+         * Runs the task unless the watcher is stopped.
+         *
+         * @param task The task
+         * @return {@code true} if the task ran
+         */
+        boolean run(Runnable task);
     }
 }

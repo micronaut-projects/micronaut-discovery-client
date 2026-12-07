@@ -740,7 +740,8 @@ class WatcherSpec extends Specification {
         // the value read is reconciled with the configuration loaded at startup
         1 * propertiesChangeHandler.reconcile(
                 "path/to/early_outage",
-                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } }) >> true
+                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } },
+                _) >> true
         0 * propertiesChangeHandler.handleChanges(*_)
 
         when:
@@ -817,7 +818,8 @@ class WatcherSpec extends Specification {
         0 * propertiesChangeHandler.handleChanges(*_)
         1 * propertiesChangeHandler.reconcile(
                 "path/to/malformed_first",
-                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } }) >> true
+                { Map<String, Object> next -> conditions.evaluate { assert next == ["foo.bar": "value_2"] } },
+                _) >> true
 
         when:
         watcher.start()
@@ -878,5 +880,132 @@ class WatcherSpec extends Specification {
         cleanup:
         release.countDown()
         watcher = null
+    }
+
+    void "test that a listener stopping the watcher while a change is published leaves it stopped"() {
+        given:
+        def stoppedByListener = new java.util.concurrent.CountDownLatch(1)
+        watcher = new ConfigurationsWatcher(List.of("path/to/listener_stop"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+
+        def keyValue = new KeyValue(1, "path/to/listener_stop", base64Encoder.encodeToString("foo.bar: value".getBytes()))
+        def newKeyValue = new KeyValue(2, "path/to/listener_stop", base64Encoder.encodeToString("foo.bar: value_2".getBytes()))
+        1 * consulClient.watchValues("path/to/listener_stop", false, null) >> Mono.just(List.of(keyValue))
+        1 * consulClient.watchValues("path/to/listener_stop", false, 1) >> Mono.just(List.of(newKeyValue))
+        0 * consulClient.watchValues("path/to/listener_stop", false, 2)
+        blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
+
+        // a listener of the refresh event stops the watcher, e.g. when the context is closed
+        1 * propertiesChangeHandler.handleChanges("path/to/listener_stop", _, _) >> {
+            watcher.stop()
+            stoppedByListener.countDown()
+        }
+
+        when:
+        watcher.start()
+
+        then: "the stop does not wait for the callback it is called from"
+        stoppedByListener.await(5, java.util.concurrent.TimeUnit.SECONDS)
+
+        when:
+        Thread.sleep(200)
+
+        then: "no value is kept and the next change is not watched"
+        !watcher.isWatching()
+        watcher.kvHolder.isEmpty()
+    }
+
+    void "test that the next blocking query is cancelled when the watcher is stopped"() {
+        given:
+        def polling = new PollingConditions(timeout: 5)
+        watcher = new ConfigurationsWatcher(List.of("path/to/cancelled"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+
+        def keyValue = new KeyValue(1, "path/to/cancelled", base64Encoder.encodeToString("foo.bar: value".getBytes()))
+        def subscribed = new java.util.concurrent.atomic.AtomicBoolean()
+        def cancelled = new java.util.concurrent.atomic.AtomicBoolean()
+        // the first response comes immediately and the next query is sent with no delay
+        1 * consulClient.watchValues("path/to/cancelled", false, null) >> Mono.just(List.of(keyValue))
+        1 * consulClient.watchValues("path/to/cancelled", false, 1) >> Mono.never()
+                .doOnSubscribe { subscribed.set(true) }
+                .doOnCancel { cancelled.set(true) }
+        blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
+
+        when:
+        watcher.start()
+        polling.eventually { assert subscribed.get() }
+        watcher.stop()
+
+        then:
+        cancelled.get()
+        !watcher.isWatching()
+
+        cleanup:
+        watcher = null
+    }
+
+    void "test that a failed refresh of an imported configuration is retried when the same value is read again"() {
+        given:
+        def conditions = new AsyncConditions(2)
+        watcher = new ConfigurationsWatcher(List.of("path/to/refresh_failed"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+
+        def keyValue = new KeyValue(12, "path/to/refresh_failed", base64Encoder.encodeToString("foo.bar: value_2".getBytes()))
+        // Consul is down before the first read, so the first value read is reconciled
+        2 * consulClient.watchValues("path/to/refresh_failed", false, null) >>> [
+                Mono.error(new RuntimeException("Connection refused")),
+                Mono.just(List.of(keyValue))
+        ]
+        // the value has not changed when it is read again
+        _ * consulClient.watchValues("path/to/refresh_failed", false, 12) >>> [
+                Mono.just(List.of(keyValue)),
+                Mono.never()
+        ]
+        blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
+        watchConfiguration.getMaxRetryAttempts() >> WatchConfiguration.DEFAULT_MAX_RETRIES
+        watchConfiguration.getRetryDelayMs() >> 5
+        watchConfiguration.getMaxRetryDelay() >> Duration.ofMillis(20)
+
+        // the first refresh of the import fails, the second succeeds
+        1 * propertiesChangeHandler.reconcile("path/to/refresh_failed", _, _) >> { args ->
+            (args[2] as Runnable).run()
+            conditions.evaluate {}
+            true
+        }
+        1 * propertiesChangeHandler.reconcile("path/to/refresh_failed", _, _) >> {
+            conditions.evaluate {}
+            true
+        }
+        0 * propertiesChangeHandler.handleChanges(*_)
+
+        when:
+        watcher.start()
+
+        then:
+        conditions.await(5)
+    }
+
+    void "test that refreshes run only while the watcher is watching"() {
+        given:
+        def watcher = new ConfigurationsWatcher(List.of("path/to/scope"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+        this.watcher = watcher
+        consulClient.watchValues("path/to/scope", false, null) >> Mono.never()
+        blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
+        def runs = new java.util.concurrent.atomic.AtomicInteger()
+
+        expect: "nothing runs before the watcher is started"
+        !watcher.runWhileWatching { runs.incrementAndGet() }
+
+        when:
+        watcher.start()
+
+        then:
+        watcher.runWhileWatching { runs.incrementAndGet() }
+        runs.get() == 1
+
+        when:
+        watcher.stop()
+        this.watcher = null
+
+        then:
+        !watcher.runWhileWatching { runs.incrementAndGet() }
+        runs.get() == 1
     }
 }
