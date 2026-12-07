@@ -117,6 +117,30 @@ class SpringCloudConfigHealthIndicatorSpec extends Specification {
         [:]                                                                             | HealthStatus.DOWN
     }
 
+    void "conflicting authorization settings rejected by the configuration loader are reported as DOWN"() {
+        given:
+        EmbeddedServer configServer = ApplicationContext.run(EmbeddedServer, [(MockSpringCloudConfigServer.ENABLED): true])
+        ApplicationContext context = ApplicationContext.run([
+                'micronaut.application.name'      : 'myapp',
+                'spring.cloud.config.enabled'     : true,
+                'spring.cloud.config.uri'         : configServer.URL.toString(),
+                'spring.cloud.config.username'    : 'user',
+                'spring.cloud.config.password'    : 'secret',
+                'spring.cloud.config.bearer-token': 'token'
+        ])
+
+        when:
+        HealthResult result = Mono.from(context.getBean(SpringCloudConfigHealthIndicator).result).block()
+
+        then:
+        result.status == HealthStatus.DOWN
+        (result.details as Map).toString().contains('Only one of')
+
+        cleanup:
+        context?.close()
+        configServer?.close()
+    }
+
     void "the indicator is exposed through the health endpoint"() {
         given:
         EmbeddedServer configServer = ApplicationContext.run(EmbeddedServer, [(MockSpringCloudConfigServer.ENABLED): true])

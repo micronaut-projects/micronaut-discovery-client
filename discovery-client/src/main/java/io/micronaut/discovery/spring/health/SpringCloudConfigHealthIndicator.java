@@ -17,12 +17,14 @@ package io.micronaut.discovery.spring.health;
 
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.context.env.Environment;
+import io.micronaut.context.exceptions.ConfigurationException;
 import io.micronaut.core.util.StringUtils;
 import io.micronaut.discovery.spring.config.SpringCloudClientConfiguration;
 import io.micronaut.discovery.spring.config.SpringCloudConfigurationClient;
 import io.micronaut.discovery.spring.config.client.ConfigServerPropertySource;
 import io.micronaut.discovery.spring.config.client.ConfigServerResponse;
 import io.micronaut.discovery.spring.config.client.SpringCloudConfigClient;
+import io.micronaut.discovery.spring.config.client.SpringCloudConfigRequestHeadersFilter;
 import io.micronaut.health.HealthStatus;
 import io.micronaut.management.health.indicator.HealthIndicator;
 import io.micronaut.management.health.indicator.HealthResult;
@@ -108,11 +110,20 @@ public class SpringCloudConfigHealthIndicator implements HealthIndicator {
         if (label != null) {
             details.put("label", label);
         }
+        try {
+            // the configuration loader rejects these settings, so the server must not be reported as UP with them
+            SpringCloudConfigRequestHeadersFilter.validateAuthorization(configuration);
+        } catch (ConfigurationException e) {
+            return Mono.just(HealthResult.builder(NAME, HealthStatus.DOWN).details(details).exception(e).build());
+        }
         return Mono.from(read(applicationName, profiles, label))
             .map(response -> up(details, response))
-            .switchIfEmpty(Mono.fromSupplier(() -> HealthResult.builder(NAME, HealthStatus.UP)
-                .details(withPropertySources(details, List.of()))
-                .build()))
+            // the Micronaut Reactor HTTP client turns a 404, for example for an unknown label, into an empty result
+            .switchIfEmpty(Mono.fromSupplier(() -> {
+                Map<String, Object> notFound = new LinkedHashMap<>(details);
+                notFound.put("error", "The config server returned no environment");
+                return HealthResult.builder(NAME, HealthStatus.DOWN).details(notFound).build();
+            }))
             .onErrorResume(throwable -> Mono.just(HealthResult.builder(NAME, HealthStatus.DOWN)
                 .exception(throwable)
                 .build()));

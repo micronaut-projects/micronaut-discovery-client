@@ -1,6 +1,11 @@
 package io.micronaut.discovery.consul.health
 
 import io.micronaut.context.ApplicationContext
+import io.micronaut.context.annotation.Factory
+import io.micronaut.context.annotation.Requires
+import io.micronaut.discovery.consul.ConsulConfiguration
+import io.micronaut.runtime.ApplicationConfiguration
+import jakarta.inject.Singleton
 import io.micronaut.discovery.consul.MockConsulServer
 import io.micronaut.discovery.consul.client.v1.ConsulClient
 import io.micronaut.health.HealthStatus
@@ -98,5 +103,76 @@ class ConsulHealthIndicatorSpec extends Specification {
 
         cleanup:
         context.close()
+    }
+    void "an application supplying its own Consul client without Consul configuration reports the leader"() {
+        given:
+        ApplicationContext context = ApplicationContext.run(['spec.name': CUSTOM_CLIENT_SPEC])
+
+        when:
+        HealthResult result = Mono.from(context.getBean(ConsulHealthIndicator).result).block()
+
+        then:
+        !context.containsBean(ConsulConfiguration)
+        result.status == HealthStatus.UP
+        result.details == [leader: '10.0.0.1:8300']
+
+        cleanup:
+        context?.close()
+    }
+
+    void "failed catalog and service lookups completing empty are reported as errors"() {
+        given: 'the Micronaut Reactor HTTP client completes empty when Consul answers 404'
+        def client = [
+                status             : { -> Mono.just('localhost') },
+                getServiceNames    : { -> Mono.empty() },
+                findHealthyServices: { Object... args -> Mono.empty() }
+        ] as ConsulClient
+
+        when:
+        Map<String, Object> details = Mono.from(indicator(client).result).block().details as Map<String, Object>
+
+        then:
+        details['services-error'] == 'Consul returned no catalog services'
+        details['service-error'] == 'Consul returned no health entries for service [myapp]'
+        !details.containsKey('services')
+        !details.containsKey('service')
+    }
+
+    void "successful lookups answering an empty catalog and no instance report an unregistered service"() {
+        given:
+        def client = [
+                status             : { -> Mono.just('localhost') },
+                getServiceNames    : { -> Mono.just([:]) },
+                findHealthyServices: { Object... args -> Mono.just([]) }
+        ] as ConsulClient
+
+        when:
+        Map<String, Object> details = Mono.from(indicator(client).result).block().details as Map<String, Object>
+
+        then:
+        details.services == [:]
+        (details.service as Map).status == 'not-registered'
+        !details.containsKey('services-error')
+        !details.containsKey('service-error')
+    }
+
+    private static ConsulHealthIndicator indicator(ConsulClient client) {
+        def configuration = new ConsulConfiguration()
+        configuration.healthCheckServices = true
+        def applicationConfiguration = new ApplicationConfiguration()
+        applicationConfiguration.name = 'myapp'
+        new ConsulHealthIndicator(client, configuration, applicationConfiguration)
+    }
+
+    static final String CUSTOM_CLIENT_SPEC = 'ConsulHealthIndicatorCustomClientSpec'
+
+    @Factory
+    @Requires(property = 'spec.name', value = CUSTOM_CLIENT_SPEC)
+    static class CustomConsulClientFactory {
+
+        @Singleton
+        ConsulClient consulClient() {
+            [status: { -> Mono.just('10.0.0.1:8300') }] as ConsulClient
+        }
     }
 }

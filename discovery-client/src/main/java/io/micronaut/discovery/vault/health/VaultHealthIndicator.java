@@ -68,6 +68,7 @@ public class VaultHealthIndicator implements HealthIndicator {
     private static final int NOT_INITIALIZED = 501;
     private static final int SEALED = 503;
     private static final int REMOVED_FROM_CLUSTER = 530;
+    private static final String DR_SECONDARY_MODE = "secondary";
 
     private final VaultHealthClient client;
 
@@ -106,7 +107,7 @@ public class VaultHealthIndicator implements HealthIndicator {
             default -> HealthStatus.DOWN;
         };
         Map<String, Object> details = new LinkedHashMap<>();
-        details.put("state", state(code));
+        details.put("state", state(code, body));
         if (body != null) {
             putIfNotNull(details, "version", body.version());
             putIfNotNull(details, "initialized", body.initialized());
@@ -124,9 +125,9 @@ public class VaultHealthIndicator implements HealthIndicator {
         return HealthResult.builder(NAME, status).details(details).build();
     }
 
-    private static String state(int code) {
+    private static String state(int code, @Nullable VaultHealthResponse body) {
         return switch (code) {
-            case ACTIVE -> "active";
+            case ACTIVE -> activeState(body);
             case STANDBY -> "standby";
             case DR_SECONDARY -> "dr-secondary";
             case PERFORMANCE_STANDBY -> "performance-standby";
@@ -135,6 +136,22 @@ public class VaultHealthIndicator implements HealthIndicator {
             case REMOVED_FROM_CLUSTER -> "removed-from-cluster";
             default -> "unknown";
         };
+    }
+
+    /**
+     * DR secondary and performance standby nodes answer 200, see {@link VaultHealthClient#health()}.
+     */
+    private static String activeState(@Nullable VaultHealthResponse body) {
+        if (body == null) {
+            return "active";
+        }
+        if (Boolean.TRUE.equals(body.performanceStandby())) {
+            return "performance-standby";
+        }
+        if (DR_SECONDARY_MODE.equals(body.replicationDrMode())) {
+            return "dr-secondary";
+        }
+        return "active";
     }
 
     private static void putIfNotNull(Map<String, Object> details, String key, @Nullable Object value) {
