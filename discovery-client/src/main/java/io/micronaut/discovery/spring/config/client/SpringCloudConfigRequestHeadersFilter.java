@@ -110,7 +110,8 @@ public final class SpringCloudConfigRequestHeadersFilter implements HttpClientFi
             URI serverUri;
             try {
                 serverUri = URI.create(server.trim());
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException _) {
+                // a malformed configured URI matches no request
                 continue;
             }
             if (sameOrigin(serverUri, requestUri)) {
