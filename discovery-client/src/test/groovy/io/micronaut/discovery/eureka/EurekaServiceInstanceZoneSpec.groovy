@@ -48,6 +48,27 @@ class EurekaServiceInstanceZoneSpec extends Specification {
         instance.group.get() == 'group-1'
     }
 
+    void "the zone of an AWS instance without AWS metadata is read from its metadata"() {
+        when:
+        EurekaServiceInstance instance = instance('''{
+        "@class": "com.netflix.appinfo.AmazonInfo",
+        "name": "Amazon"
+    }''', '{"zone": "zone-a"}')
+
+        then:
+        instance.zone.get() == 'zone-a'
+        !instance.region.present
+    }
+
+    void "the region metadata of an AWS instance wins over its availability zone"() {
+        when:
+        EurekaServiceInstance instance = instance(amazon('"availability-zone": "us-east-1a"'), '{"region": "us-east-1"}')
+
+        then:
+        instance.zone.get() == 'us-east-1a'
+        instance.region.get() == 'us-east-1'
+    }
+
     void "an instance without zone has none"() {
         when:
         EurekaServiceInstance instance = instance(MY_OWN, '{"management.port": "8080"}')

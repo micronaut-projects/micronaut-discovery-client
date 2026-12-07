@@ -26,6 +26,7 @@ import jakarta.validation.constraints.NotNull;
 import org.jspecify.annotations.Nullable;
 
 import java.net.URI;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -76,13 +77,19 @@ public class EurekaServiceInstance implements ServiceInstance {
         return ServiceInstance.super.getZone();
     }
 
+    /**
+     * The {@code region} metadata of the instance, or else, for compatibility, the availability zone of an instance
+     * running on AWS.
+     *
+     * @return The region
+     */
     @Override
     public Optional<String> getRegion() {
-        String availabilityZone = availabilityZone();
-        if (StringUtils.isNotEmpty(availabilityZone)) {
-            return Optional.of(availabilityZone);
+        Optional<String> region = ServiceInstance.super.getRegion();
+        if (region.isPresent()) {
+            return region;
         }
-        return ServiceInstance.super.getRegion();
+        return Optional.ofNullable(availabilityZone()).filter(StringUtils::isNotEmpty);
     }
 
     @Override
@@ -97,7 +104,9 @@ public class EurekaServiceInstance implements ServiceInstance {
     private @Nullable String availabilityZone() {
         @NotNull DataCenterInfo dataCenterInfo = instanceInfo.getDataCenterInfo();
         if (dataCenterInfo instanceof AmazonInfo amazonInfo) {
-            return amazonInfo.get(AmazonInfo.MetaDataKey.availabilityZone);
+            // the metadata of an AmazonInfo read from JSON is null when the entry has none
+            Map<String, String> metadata = amazonInfo.getMetadata();
+            return metadata != null ? metadata.get(AmazonInfo.MetaDataKey.availabilityZone.getName()) : null;
         }
         return null;
     }

@@ -241,9 +241,10 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
                 targetMetadata.put(entry.getKey().toString(), entry.getValue().toString());
             }
             if (instance instanceof EmbeddedServerInstance embeddedServerInstance) {
-                // the zone metadata is where other instances, and Spring Cloud Netflix, look for the zone
+                // the zone metadata is where other instances, and Spring Cloud Netflix, look for the zone; a zone
+                // configured in the registration metadata wins, as discovery clients read it from there before
                 embeddedServerInstance.getEmbeddedServer().getApplicationConfiguration().getInstance().getZone()
-                    .ifPresent(zone -> targetMetadata.put(ServiceInstance.ZONE, zone));
+                    .ifPresent(zone -> targetMetadata.putIfAbsent(ServiceInstance.ZONE, zone));
             }
             customizeInstanceInfo(instanceInfo);
             validateApplicationName(instanceInfo.getApp());
