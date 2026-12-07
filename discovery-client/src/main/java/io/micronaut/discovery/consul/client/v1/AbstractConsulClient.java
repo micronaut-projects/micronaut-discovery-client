@@ -23,9 +23,7 @@ import io.micronaut.core.naming.NameUtils;
 import io.micronaut.discovery.ServiceInstance;
 import io.micronaut.discovery.consul.ConsulConfiguration;
 import io.micronaut.discovery.consul.ConsulServiceInstance;
-import io.micronaut.http.annotation.Get;
 import io.micronaut.http.client.annotation.Client;
-import io.micronaut.retry.annotation.Retryable;
 import jakarta.validation.constraints.NotNull;
 import org.jspecify.annotations.Nullable;
 import jakarta.inject.Inject;
@@ -55,6 +53,7 @@ public abstract class AbstractConsulClient implements ConsulClient {
     static final String EXPR_CONSUL_CONFIG_RETRY_DELAY = "${" + ConsulConfiguration.ConsulConfigDiscoveryConfiguration.PREFIX + ".retry-delay:1s}";
 
     private ConsulConfiguration consulConfiguration = new ConsulConfiguration();
+    private @Nullable ConsulQueryClient queryClient;
 
     /**
      * @param consulConfiguration The Consul configuration
@@ -64,6 +63,19 @@ public abstract class AbstractConsulClient implements ConsulClient {
         if (consulConfiguration != null) {
             this.consulConfiguration = consulConfiguration;
         }
+    }
+
+    /**
+     * Sets the client of the queries that take several tags, a filter expression or a consistency mode. Without it,
+     * for example for a subclass that is not a bean, those queries fall back to the original methods, see
+     * {@link ConsulOperations#findHealthyServices(String, Boolean, List, String, String, ConsistencyMode)}.
+     *
+     * @param queryClient The query client
+     * @since 5.3.0
+     */
+    @Inject
+    public void setQueryClient(@Nullable ConsulQueryClient queryClient) {
+        this.queryClient = queryClient;
     }
 
     @Override
@@ -118,7 +130,11 @@ public abstract class AbstractConsulClient implements ConsulClient {
         @Nullable String dc,
         @Nullable String filter,
         @Nullable ConsistencyMode consistencyMode) {
-        return queryHealthService(
+        ConsulQueryClient client = queryClient;
+        if (client == null) {
+            return ConsulClient.super.findHealthyServices(service, passing, tags, dc, filter, consistencyMode);
+        }
+        return client.queryHealthService(
             service,
             passing,
             tags == null || tags.isEmpty() ? null : tags,
@@ -136,7 +152,11 @@ public abstract class AbstractConsulClient implements ConsulClient {
         @Nullable Boolean raw,
         @Nullable String separator,
         @Nullable ConsistencyMode consistencyMode) {
-        return queryKeyValues(
+        ConsulQueryClient client = queryClient;
+        if (client == null) {
+            return ConsulClient.super.readValues(key, datacenter, raw, separator, consistencyMode);
+        }
+        return client.queryKeyValues(
             key,
             datacenter,
             raw,
@@ -145,52 +165,4 @@ public abstract class AbstractConsulClient implements ConsulClient {
             ConsistencyMode.staleFlag(consistencyMode)
         );
     }
-
-    /**
-     * Queries the health of the instances of a service.
-     *
-     * @param service    The service
-     * @param passing    Whether only passing instances are returned
-     * @param tag        The tags, sent as repeated parameters
-     * @param dc         The data center
-     * @param filter     The filter expression
-     * @param consistent The consistent flag
-     * @param stale      The stale flag
-     * @return The {@link ConsulHealthEntry} instances
-     * @since 5.3.0
-     */
-    @Get(uri = "/health/service/{service}{?passing,tag*,dc,filter,consistent,stale}", single = true)
-    protected abstract Publisher<List<ConsulHealthEntry>> queryHealthService(
-        @NotNull String service,
-        @Nullable Boolean passing,
-        @Nullable List<String> tag,
-        @Nullable String dc,
-        @Nullable String filter,
-        @Nullable Boolean consistent,
-        @Nullable Boolean stale);
-
-    /**
-     * Reads keys recursively.
-     *
-     * @param key        The key
-     * @param dc         The data center
-     * @param raw        Whether the value should be raw
-     * @param separator  The separator
-     * @param consistent The consistent flag
-     * @param stale      The stale flag
-     * @return The {@link KeyValue} instances
-     * @since 5.3.0
-     */
-    @Get(uri = "/kv/{+key}?recurse=true{&dc}{&raw}{&separator}{&consistent}{&stale}", single = true)
-    @Retryable(
-        attempts = AbstractConsulClient.EXPR_CONSUL_CONFIG_RETRY_COUNT,
-        delay = AbstractConsulClient.EXPR_CONSUL_CONFIG_RETRY_DELAY
-    )
-    protected abstract Publisher<List<KeyValue>> queryKeyValues(
-        String key,
-        @Nullable String dc,
-        @Nullable Boolean raw,
-        @Nullable String separator,
-        @Nullable Boolean consistent,
-        @Nullable Boolean stale);
 }

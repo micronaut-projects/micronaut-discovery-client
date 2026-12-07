@@ -27,8 +27,11 @@ import io.micronaut.retry.annotation.Retryable;
 import jakarta.validation.constraints.NotNull;
 import org.reactivestreams.Publisher;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * API operations for Consul.
@@ -276,9 +279,10 @@ public interface ConsulOperations {
      * given consistency mode. See https://developer.hashicorp.com/consul/api-docs/health#list-service-instances-for-service.
      *
      * <p>The default implementation exists for compatibility with implementations that predate this method: it
-     * delegates to {@link #findHealthyServices(String, Boolean, String, String)} with the first tag, keeps only the
-     * entries that carry every other tag and ignores the consistency mode. It cannot evaluate filter expressions and
-     * emits an {@link UnsupportedOperationException} when one is given. The HTTP client created from
+     * delegates to {@link #findHealthyServices(String, Boolean, String, String)} with the first tag and keeps only the
+     * entries that carry every other tag, ignoring case like Consul. It cannot evaluate filter expressions or make a
+     * {@link ConsistencyMode#CONSISTENT} read, and emits an {@link UnsupportedOperationException} when one is requested.
+     * A {@link ConsistencyMode#STALE} read is made with the default consistency, which is stronger. The HTTP client created from
      * {@link AbstractConsulClient} sends every argument to Consul.</p>
      *
      * @param service         The service
@@ -300,6 +304,9 @@ public interface ConsulOperations {
         if (filter != null && !filter.isEmpty()) {
             return Publishers.just(new UnsupportedOperationException("Consul filter expressions are not supported by " + getClass().getName()));
         }
+        if (consistencyMode == ConsistencyMode.CONSISTENT) {
+            return Publishers.just(unsupportedConsistentRead(this));
+        }
         if (tags == null || tags.isEmpty()) {
             return findHealthyServices(service, passing, null, dc);
         }
@@ -307,8 +314,10 @@ public interface ConsulOperations {
         if (tags.size() == 1) {
             return entries;
         }
+        Set<String> required = lowerCase(tags);
         return Publishers.map(entries, list -> list.stream()
-            .filter(entry -> entry.service() != null && entry.service().tags() != null && entry.service().tags().containsAll(tags))
+            .filter(entry -> entry.service() != null && entry.service().tags() != null
+                && lowerCase(entry.service().tags()).containsAll(required))
             .toList());
     }
 
@@ -316,7 +325,9 @@ public interface ConsulOperations {
      * Reads a Key from Consul with the given consistency mode. See https://developer.hashicorp.com/consul/api-docs/kv.
      *
      * <p>The default implementation exists for compatibility with implementations that predate this method: it
-     * ignores the consistency mode and delegates to {@link #readValues(String, String, Boolean, String)}. The HTTP
+     * delegates to {@link #readValues(String, String, Boolean, String)}, which reads with the default consistency. It
+     * cannot make a {@link ConsistencyMode#CONSISTENT} read and emits an {@link UnsupportedOperationException} when one is
+     * requested; a {@link ConsistencyMode#STALE} read is made with the default consistency, which is stronger. The HTTP
      * client created from {@link AbstractConsulClient} sends the {@code consistent} or {@code stale} flag.</p>
      *
      * @param key             The key
@@ -333,6 +344,23 @@ public interface ConsulOperations {
         @Nullable Boolean raw,
         @Nullable String separator,
         @Nullable ConsistencyMode consistencyMode) {
+        if (consistencyMode == ConsistencyMode.CONSISTENT) {
+            return Publishers.just(unsupportedConsistentRead(this));
+        }
         return readValues(key, datacenter, raw, separator);
+    }
+
+    private static UnsupportedOperationException unsupportedConsistentRead(ConsulOperations operations) {
+        return new UnsupportedOperationException("Consistent Consul reads are not supported by " + operations.getClass().getName());
+    }
+
+    private static Set<String> lowerCase(List<String> tags) {
+        Set<String> lowerCase = new HashSet<>(tags.size());
+        for (String tag : tags) {
+            if (tag != null) {
+                lowerCase.add(tag.toLowerCase(Locale.ENGLISH));
+            }
+        }
+        return lowerCase;
     }
 }
