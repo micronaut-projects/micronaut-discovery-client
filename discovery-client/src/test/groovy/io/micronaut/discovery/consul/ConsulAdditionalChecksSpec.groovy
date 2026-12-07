@@ -16,6 +16,12 @@
 package io.micronaut.discovery.consul
 
 import io.micronaut.context.ApplicationContext
+import io.micronaut.context.event.ApplicationEventListener
+import io.micronaut.discovery.ServiceInstance
+import io.micronaut.discovery.consul.client.v1.ConsulCheck
+import io.micronaut.discovery.consul.registration.ConsulCheckCustomizer
+import io.micronaut.discovery.event.ServiceReadyEvent
+import jakarta.inject.Singleton
 import io.micronaut.health.CurrentHealthStatus
 import io.micronaut.health.HealthStatus
 import io.micronaut.health.HeartbeatTask
@@ -141,8 +147,73 @@ class ConsulAdditionalChecksSpec extends Specification {
         checkId << [null, 'my-ttl-check']
     }
 
+
+    void 'a check dropped by a customizer is removed from Consul when the service is registered again'() {
+        given:
+        String serviceName = 'test-dropped-check'
+        DroppingCheckCustomizer.drop = false
+        EmbeddedServer server = ApplicationContext.run(EmbeddedServer, [
+                'micronaut.application.name'                          : serviceName,
+                'consul.client.host'                                  : consul.host,
+                'consul.client.port'                                  : consul.getMappedPort(8500),
+                'micronaut.heartbeat.initial-delay'                   : '1h',
+                'micronaut.heartbeat.interval'                        : '1h',
+                'micronaut.health.monitor.enabled'                    : false,
+                'spec.dropping-check-customizer'                      : true,
+        ])
+        String serviceId = "$serviceName:$server.port"
+        String droppedCheckId = "dropped-$serviceId"
+        PollingConditions conditions = new PollingConditions(timeout: 30, delay: 0.5)
+
+        expect:
+        conditions.eventually {
+            assert serviceChecks(serviceId).keySet() == ["service:$serviceId".toString(), droppedCheckId] as Set
+        }
+
+        when: 'the service is registered again without the check'
+        DroppingCheckCustomizer.drop = true
+        server.applicationContext.publishEvent(new ServiceReadyEvent(server.applicationContext.getBean(ServiceReadyListener).instance))
+
+        then:
+        conditions.eventually {
+            assert serviceChecks(serviceId).keySet() == ["service:$serviceId".toString()] as Set
+        }
+
+        cleanup:
+        DroppingCheckCustomizer.drop = false
+        server?.close()
+    }
+
     private Map<String, Map> serviceChecks(String serviceId) {
         Map<String, Map> checks = consulHttpClient.toBlocking().retrieve('/v1/agent/checks', Map)
         checks.findAll { String id, Map check -> check.ServiceID == serviceId } as Map<String, Map>
+    }
+
+    @Singleton
+    @io.micronaut.context.annotation.Requires(property = 'spec.dropping-check-customizer')
+    static class DroppingCheckCustomizer implements ConsulCheckCustomizer {
+        static volatile boolean drop
+
+        @Override
+        void customize(ServiceInstance instance, String serviceId, List<ConsulCheck> checks) {
+            if (!drop) {
+                ConsulCheck check = new ConsulCheck()
+                check.id = "dropped-$serviceId"
+                check.name = 'dropped'
+                check.ttl = '5m'
+                checks.add(check)
+            }
+        }
+    }
+
+    @Singleton
+    @io.micronaut.context.annotation.Requires(property = 'spec.dropping-check-customizer')
+    static class ServiceReadyListener implements ApplicationEventListener<ServiceReadyEvent> {
+        volatile ServiceInstance instance
+
+        @Override
+        void onApplicationEvent(ServiceReadyEvent event) {
+            instance = event.source
+        }
     }
 }

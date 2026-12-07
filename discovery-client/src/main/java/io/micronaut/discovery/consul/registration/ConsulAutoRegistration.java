@@ -43,6 +43,7 @@ import io.micronaut.runtime.server.EmbeddedServer;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.reactivestreams.Publisher;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
@@ -54,12 +55,14 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 /**
  * Auto registration implementation for consul.
@@ -71,6 +74,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Requires(beans = {ConsulClient.class, ConsulConfiguration.class})
 public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     private static final String DEFAULT_CHECK_STATUS = ConsulCheckStatus.PASSING.toString();
+    private static final Pattern ABSOLUTE_URL = Pattern.compile("[A-Za-z][A-Za-z0-9+.-]*://");
     private final ConsulClient consulClient;
     private final HeartbeatConfiguration heartbeatConfiguration;
     private final ConsulConfiguration consulConfiguration;
@@ -87,6 +91,9 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     // complete once the registration sent to Consul they track completed, failed or was cancelled, one per registration
     // in flight, added while holding recoveryLock
     private final Set<Mono<Void>> pendingRegistrations = ConcurrentHashMap.newKeySet();
+    // the IDs of the checks last registered for each service ID
+    private final Map<String, Set<String>> registeredCheckIds = new ConcurrentHashMap<>();
+    private @Nullable ConsulCheckDeregistrationClient checkDeregistrationClient;
 
     /**
      * @param environment            The environment
@@ -249,6 +256,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
                 deregistered = true;
                 pendingRegistration = Mono.when(new ArrayList<>(pendingRegistrations));
             }
+            registeredCheckIds.remove(serviceId);
             // a registration still in flight, such as a recovery Consul has not answered yet or is retried, would
             // recreate the service once it is de-registered, so it is awaited first
             Publisher<HttpStatus> deregisterPublisher = pendingRegistration.then(Mono.defer(() -> Mono.from(consulClient.deregister(serviceId))));
@@ -328,6 +336,53 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     }
 
     /**
+     * Sets the client that removes the checks a registration of a service no longer includes.
+     *
+     * @param checkDeregistrationClient The client
+     * @since 5.3.0
+     */
+    @Inject
+    void setCheckDeregistrationClient(@Nullable ConsulCheckDeregistrationClient checkDeregistrationClient) {
+        this.checkDeregistrationClient = checkDeregistrationClient;
+    }
+
+    /**
+     * Consul keeps the checks of a previous registration of a service with the same ID that the new registration
+     * does not define, so once the service is registered the checks this application registered for it before and
+     * no longer defines are deregistered.
+     *
+     * @param serviceId The service ID
+     * @param checks    The checks of the registration
+     * @param register  The registration
+     * @return The registration followed by the deregistration of the dropped checks
+     */
+    private Publisher<HttpStatus> deregisterDroppedChecks(String serviceId, List<ConsulCheck> checks, Publisher<HttpStatus> register) {
+        Set<String> checkIds = new HashSet<>();
+        for (ConsulCheck check : checks) {
+            if (check.getId() != null) {
+                checkIds.add(check.getId());
+            }
+        }
+        Set<String> previous = registeredCheckIds.put(serviceId, Set.copyOf(checkIds));
+        ConsulCheckDeregistrationClient client = checkDeregistrationClient;
+        if (previous == null || client == null) {
+            return register;
+        }
+        List<String> dropped = previous.stream().filter(id -> !checkIds.contains(id)).sorted().toList();
+        if (dropped.isEmpty()) {
+            return register;
+        }
+        return Mono.from(register).flatMap(status -> Flux.fromIterable(dropped)
+            .concatMap(checkId -> Mono.from(client.deregisterCheck(checkId))
+                .doOnSuccess(ignored -> LOG.debug("Deregistered check [{}] that service [{}] no longer defines", checkId, serviceId))
+                .onErrorResume(e -> {
+                    LOG.warn("Unable to deregister check [{}] that service [{}] no longer defines: {}", checkId, serviceId, e.getMessage());
+                    return Mono.empty();
+                }))
+            .then(Mono.just(status)));
+    }
+
+    /**
      * Registers the instance with its check in the given initial status.
      *
      * @param instance    The instance
@@ -342,6 +397,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
                 String address = address(instance, registration);
                 Map<String, String> meta = new HashMap<>(registration.getMeta());
                 String serviceId = idGenerator.generateId(environment, instance);
+                List<ConsulCheck> checks = createChecks(instance, registration, address, serviceId, checkStatus);
                 ConsulNewServiceEntry serviceEntry = new ConsulNewServiceEntry(
                     applicationName,
                     address,
@@ -349,8 +405,8 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
                     tags(instance, registration),
                     serviceId,
                     meta,
-                    createChecks(instance, registration, address, serviceId, checkStatus));
-                Publisher<HttpStatus> registerFlowable = tracked(Mono.from(consulClient.register(serviceEntry)));
+                    checks);
+                Publisher<HttpStatus> registerFlowable = tracked(Mono.from(deregisterDroppedChecks(serviceId, checks, consulClient.register(serviceEntry))));
                 performRegistration("Consul", registration, instance, registerFlowable);
             }
         }
@@ -463,7 +519,8 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
                                    ConsulConfiguration.@NonNull ConsulRegistrationConfiguration registration,
                                    @Nullable String address) {
         try {
-            if (http.contains("://")) {
+            // only a scheme at the start makes the URL absolute: a relative URL may contain :// in its query
+            if (ABSOLUTE_URL.matcher(http).lookingAt()) {
                 return new URL(http);
             }
             URL serverUrl = serverUrl(instance, registration, address).orElseGet(() -> {
@@ -480,15 +537,23 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     }
 
     /**
-     * Formats a duration in the format Consul expects, for example {@code 10s} or {@code 1500ms}.
+     * Formats a duration in the format Consul expects, for example {@code 10s}, {@code 1500ms} or {@code 500us},
+     * keeping its full precision.
      *
      * @param duration The duration
      * @return The formatted duration
      */
     @NonNull
-    private static String goDuration(@NonNull Duration duration) {
-        long millis = duration.toMillis();
-        return millis % 1000 == 0 ? (millis / 1000) + "s" : millis + "ms";
+    static String goDuration(@NonNull Duration duration) {
+        int nanos = duration.getNano();
+        if (nanos == 0) {
+            return duration.getSeconds() + "s";
+        }
+        if (nanos % 1_000_000 == 0) {
+            return duration.toMillis() + "ms";
+        }
+        long totalNanos = duration.toNanos();
+        return totalNanos % 1_000 == 0 ? (totalNanos / 1_000) + "us" : totalNanos + "ns";
     }
 
     private String address(@NonNull ServiceInstance instance,
