@@ -93,7 +93,10 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         if (datacenter != null) {
             properties.put(ConsulConfiguration.PREFIX + ".config.datacenter", datacenter);
         }
-        values.get("secure", Object.class).ifPresent(v -> properties.put(CONSUL_SECURE, parseSecure(v)));
+        if (values.contains("secure")) {
+            // an explicit null must be rejected too, get returns an empty Optional for it
+            properties.put(CONSUL_SECURE, parseSecure(values.get("secure", Object.class).orElse(null)));
+        }
         values.get("acl-token", String.class).ifPresent(v -> properties.put(CONSUL_ACL_TOKEN, v));
         values.get("fail-fast", Boolean.class).ifPresent(v -> properties.put(CONSUL_CONFIG_FAIL_FAST, v));
         values.get("read-timeout", String.class).ifPresent(v -> properties.put("micronaut.http.services.consul.read-timeout", v));
