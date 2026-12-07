@@ -62,7 +62,8 @@ public final class VaultNamespaceClientFilter implements HttpClientFilter {
     public Publisher<? extends HttpResponse<?>> doFilter(MutableHttpRequest<?> request, ClientFilterChain chain) {
         String namespace = configuration.getNamespace();
         if (StringUtils.isNotEmpty(namespace)) {
-            request.header(NAMESPACE_HEADER, namespace);
+            // replace any value set by the client, so that a single namespace is sent
+            request.getHeaders().set(NAMESPACE_HEADER, namespace);
         }
         return chain.proceed(request);
     }

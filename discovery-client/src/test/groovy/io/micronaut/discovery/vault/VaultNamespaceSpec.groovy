@@ -30,9 +30,11 @@ import java.nio.file.Path
 @RestoreSystemProperties
 class VaultNamespaceSpec extends Specification {
 
+    static final String SPEC_NAME = NamespaceEchoClients.SPEC_NAME
+
     @Shared
     @AutoCleanup
-    EmbeddedServer vaultServer = ApplicationContext.run(EmbeddedServer, [(MockingVaultAuthController.ENABLED): true])
+    EmbeddedServer vaultServer = ApplicationContext.run(EmbeddedServer, [(MockingVaultAuthController.ENABLED): true, 'spec.name': SPEC_NAME])
 
     @TempDir
     Path tempDir
@@ -120,6 +122,25 @@ class VaultNamespaceSpec extends Specification {
         context.getRequiredProperty('auth-secret', String) == 'loaded-with-static-token'
         !controller.namespaces.isEmpty()
         controller.namespaces.every { it == 'team-b' }
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'the namespace replaces a namespace header set by an annotated client and is not sent by other clients'() {
+        given: 'a namespace configured for the Vault clients'
+        ApplicationContext context = ApplicationContext.run([
+            'spec.name'             : SPEC_NAME,
+            'vault.client.config.enabled': true,
+            'vault.client.uri'      : vaultServer.URL.toString(),
+            'vault.client.namespace': 'team-a'
+        ])
+
+        expect: 'an annotated client that sets the header itself sends a single value, the configured namespace'
+        context.getBean(NamespaceEchoClients.Annotated).echo() == ['team-a']
+
+        and: 'a client without the annotation, in the same context, sends no namespace'
+        context.getBean(NamespaceEchoClients.Unannotated).echo() == []
 
         cleanup:
         context?.close()
