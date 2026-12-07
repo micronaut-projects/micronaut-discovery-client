@@ -27,6 +27,8 @@ import tools.jackson.databind.annotation.JsonTypeIdResolver;
  * <p>
  * The {@code @class} property holds the type names used by Eureka: {@code com.netflix.appinfo.AmazonInfo} for
  * {@link AmazonInfo} and {@code com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo} for any other data center.
+ * {@link AmazonInfo} is also read from {@code io.micronaut.discovery.eureka.client.v2.AmazonInfo}, the type name
+ * written before 5.3.0.
  * Micronaut Serialization uses the {@link JsonSubTypes} names and Jackson Databind uses a custom type id resolver.
  *
  * @author Karthik Ranganathan
@@ -35,7 +37,10 @@ import tools.jackson.databind.annotation.JsonTypeIdResolver;
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "@class", defaultImpl = MyDataCenterInfo.class)
 @JsonSubTypes({
     @JsonSubTypes.Type(value = MyDataCenterInfo.class, name = DataCenterTypeInfoResolver.MY_DATA_CENTER_INFO_TYPE_MARKER),
-    @JsonSubTypes.Type(value = AmazonInfo.class, name = DataCenterTypeInfoResolver.AMAZON_INFO_TYPE)
+    @JsonSubTypes.Type(value = AmazonInfo.class, names = {
+        DataCenterTypeInfoResolver.AMAZON_INFO_TYPE,
+        DataCenterTypeInfoResolver.LEGACY_AMAZON_INFO_TYPE
+    })
 })
 @JsonTypeIdResolver(DataCenterTypeInfoResolver.class)
 public interface DataCenterInfo {

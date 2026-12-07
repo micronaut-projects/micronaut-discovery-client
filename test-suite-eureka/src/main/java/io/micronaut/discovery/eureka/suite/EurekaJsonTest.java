@@ -82,6 +82,18 @@ class EurekaJsonTest {
     }
 
     @Test
+    void readAmazonInstanceWrittenBefore53() throws IOException {
+        String legacy = EurekaPayloads.AMAZON_INSTANCE.replace("com.netflix.appinfo.AmazonInfo", "io.micronaut.discovery.eureka.client.v2.AmazonInfo");
+
+        InstanceInfo instance = jsonMapper.readValue(legacy, InstanceInfo.class);
+
+        AmazonInfo amazonInfo = assertInstanceOf(AmazonInfo.class, instance.getDataCenterInfo());
+        assertEquals("i-0123456789", amazonInfo.getId());
+        assertEquals("us-east-1a", amazonInfo.get(AmazonInfo.MetaDataKey.availabilityZone));
+        assertEquals("i-0123456789", instance.getId());
+    }
+
+    @Test
     void readApplication() throws IOException {
         ApplicationInfo application = jsonMapper.readValue(EurekaPayloads.APPLICATION, ApplicationInfo.class);
 

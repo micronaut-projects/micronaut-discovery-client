@@ -6,6 +6,7 @@ plugins {
 
 dependencies {
     testImplementation(mn.micronaut.jackson.databind)
+    testImplementation(projects.micronautDiscoveryClient)
     testRuntimeOnly(mnTest.junit.platform.suite)
 }
 
