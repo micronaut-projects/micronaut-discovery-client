@@ -74,6 +74,7 @@ import java.util.regex.Pattern;
 @Requires(beans = {ConsulClient.class, ConsulConfiguration.class})
 public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     private static final String DEFAULT_CHECK_STATUS = ConsulCheckStatus.PASSING.toString();
+    private static final String SERVICE_CHECK_PREFIX = "service:";
     private static final Pattern ABSOLUTE_URL = Pattern.compile("[A-Za-z][A-Za-z0-9+.-]*://");
     private final ConsulClient consulClient;
     private final HeartbeatConfiguration heartbeatConfiguration;
@@ -332,7 +333,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     @NonNull
     private static String defaultCheckId(ConsulConfiguration.ConsulRegistrationConfiguration.@NonNull CheckConfiguration checkConfig,
                                          @NonNull String serviceId) {
-        return checkConfig.getId().orElse("service:" + serviceId);
+        return checkConfig.getId().orElse(SERVICE_CHECK_PREFIX + serviceId);
     }
 
     /**
@@ -370,29 +371,14 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
         Mono<HttpStatus> registration = Mono.defer(() -> Mono.from(register))
             .flatMap(status -> deregisterDropped(serviceId, state, checkIds).thenReturn(status));
         Sinks.Empty<Void> done = Sinks.empty();
-        Mono<Void> previous;
-        synchronized (state) {
-            previous = state.last;
-            state.last = done.asMono();
-        }
+        Mono<Void> previous = state.replaceLast(done.asMono());
         // starts once the previous registration of the service and its deregistrations completed, failed or were
         // cancelled
         return previous.then(registration).doFinally(signal -> done.tryEmitEmpty());
     }
 
     private Mono<Void> deregisterDropped(String serviceId, ServiceChecks state, Set<String> checkIds) {
-        List<String> dropped;
-        synchronized (state) {
-            for (String registeredId : state.registered) {
-                if (!checkIds.contains(registeredId)) {
-                    state.dropped.add(registeredId);
-                }
-            }
-            // a check defined again is kept
-            state.dropped.removeAll(checkIds);
-            state.registered = Set.copyOf(checkIds);
-            dropped = state.dropped.stream().sorted().toList();
-        }
+        List<String> dropped = state.registered(checkIds);
         ConsulCheckDeregistrationClient client = checkDeregistrationClient;
         if (client == null || dropped.isEmpty()) {
             return Mono.empty();
@@ -414,9 +400,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     }
 
     private static void deregistered(String serviceId, ServiceChecks state, String checkId) {
-        synchronized (state) {
-            state.dropped.remove(checkId);
-        }
+        state.deregistered(checkId);
         LOG.debug("Deregistered check [{}] that service [{}] no longer defines", checkId, serviceId);
     }
 
@@ -520,7 +504,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
         for (int i = 0; i < checks.size(); i++) {
             ConsulCheck check = checks.get(i);
             if (check.getId() == null) {
-                String base = "service:" + serviceId + ':' + (StringUtils.isNotEmpty(check.getName()) ? check.getName() : String.valueOf(i + 1));
+                String base = SERVICE_CHECK_PREFIX + serviceId + ':' + (StringUtils.isNotEmpty(check.getName()) ? check.getName() : String.valueOf(i + 1));
                 String id = base;
                 for (int n = 2; !ids.add(id); n++) {
                     id = base + '-' + n;
@@ -548,7 +532,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
 
         ConsulCheck check = new ConsulCheck();
         check.setName(name);
-        check.setId(checkConfig.getId().orElse("service:" + serviceId + ":" + name));
+        check.setId(checkConfig.getId().orElse(SERVICE_CHECK_PREFIX + serviceId + ":" + name));
         checkConfig.getNotes().ifPresent(check::setNotes);
         checkConfig.getStatus().ifPresent(status -> check.setStatus(status.toString()));
         checkConfig.getDeregisterCriticalServiceAfter().map(ConsulAutoRegistration::goDuration).ifPresent(check::setDeregisterCriticalServiceAfter);
@@ -710,11 +694,46 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
      * The checks of a service.
      */
     private static final class ServiceChecks {
-        // the checks of the last registration Consul acknowledged, guarded by this
+        // the checks of the last registration Consul acknowledged
         private Set<String> registered = Set.of();
-        // the checks to deregister, guarded by this
+        // the checks to deregister
         private final Set<String> dropped = new HashSet<>();
-        // completes once the last registration and its deregistrations completed, guarded by this
+        // completes once the last registration and its deregistrations completed
         private Mono<Void> last = Mono.empty();
+
+        /**
+         * @param next Completes once the next registration and its deregistrations completed
+         * @return Completes once the previous registration and its deregistrations completed
+         */
+        synchronized Mono<Void> replaceLast(Mono<Void> next) {
+            Mono<Void> previous = last;
+            last = next;
+            return previous;
+        }
+
+        /**
+         * Records the checks of a registration Consul acknowledged.
+         *
+         * @param checkIds The IDs of the checks of the registration
+         * @return The IDs of the checks to deregister, sorted
+         */
+        synchronized List<String> registered(Set<String> checkIds) {
+            for (String registeredId : registered) {
+                if (!checkIds.contains(registeredId)) {
+                    dropped.add(registeredId);
+                }
+            }
+            // a check defined again is kept
+            dropped.removeAll(checkIds);
+            registered = Set.copyOf(checkIds);
+            return dropped.stream().sorted().toList();
+        }
+
+        /**
+         * @param checkId The ID of a check Consul deregistered
+         */
+        synchronized void deregistered(String checkId) {
+            dropped.remove(checkId);
+        }
     }
 }
