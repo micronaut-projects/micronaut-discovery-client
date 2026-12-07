@@ -97,8 +97,8 @@ class ConsulServiceWatchSpec extends Specification {
         ] + extra)
     }
 
-    private void register(String service, String id, int port, List<String> tags = []) {
-        Flux.from(registrarClient.register(new ConsulNewServiceEntry(service, '127.0.0.1', port, tags, id, null, null))).blockFirst()
+    private void register(String service, String id, int port, List<String> tags = [], Map<String, String> meta = null) {
+        Flux.from(registrarClient.register(new ConsulNewServiceEntry(service, '127.0.0.1', port, tags, id, meta, null))).blockFirst()
         registered << id
     }
 
@@ -194,10 +194,12 @@ class ConsulServiceWatchSpec extends Specification {
 
     void 'the watch honours query tags and filters'() {
         given:
-        register('catalog', 'catalog-1', 9081, ['primary'])
+        register('catalog', 'catalog-1', 9081, ['primary'], [tier: 'gold'])
+        register('catalog', 'catalog-5', 9085, ['primary'], [tier: 'silver'])
         register('catalog', 'catalog-2', 9082, ['secondary'])
         ApplicationContext ctx = watchingContext([
                 'consul.client.discovery.query-tags.catalog': ['primary'],
+                'consul.client.discovery.filters.catalog'    : 'Service.Meta.tier == "gold"',
                 'consul.client.discovery.consistency-mode'  : 'stale',
                 'consul.client.discovery.passing'           : true
         ])
@@ -207,9 +209,10 @@ class ConsulServiceWatchSpec extends Specification {
         expect:
         ports(ctx, 'catalog') == [9081]
 
-        when: 'an instance without the tag is registered'
-        register('catalog', 'catalog-3', 9083, ['secondary'])
-        register('catalog', 'catalog-4', 9084, ['primary'])
+        when: 'instances without the tag or not matching the filter are registered'
+        register('catalog', 'catalog-3', 9083, ['secondary'], [tier: 'gold'])
+        register('catalog', 'catalog-6', 9086, ['primary'], [tier: 'silver'])
+        register('catalog', 'catalog-4', 9084, ['primary'], [tier: 'gold'])
 
         then:
         conditions.eventually {
@@ -217,7 +220,7 @@ class ConsulServiceWatchSpec extends Specification {
         }
         listener.events.every { it.instances.every { i -> i.port in [9081, 9084] } }
         recorder.blocking('catalog').every {
-            it.parameters.get('tag') == 'primary' && it.parameters.contains('stale') && it.parameters.contains('passing') && it.parameters.contains('wait')
+            it.parameters.get('tag') == 'primary' && it.parameters.get('filter') == 'Service.Meta.tier == "gold"' && it.parameters.contains('stale') && it.parameters.contains('passing') && it.parameters.contains('wait')
         }
         recorder.nonBlocking('catalog').size() == 1
 
