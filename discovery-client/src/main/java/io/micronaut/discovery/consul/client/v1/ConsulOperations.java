@@ -355,7 +355,7 @@ public interface ConsulOperations {
     }
 
     private static Set<String> lowerCase(List<String> tags) {
-        Set<String> lowerCase = new HashSet<>(tags.size());
+        Set<String> lowerCase = HashSet.newHashSet(tags.size());
         for (String tag : tags) {
             if (tag != null) {
                 lowerCase.add(tag.toLowerCase(Locale.ENGLISH));
