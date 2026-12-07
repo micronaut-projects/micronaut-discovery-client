@@ -185,7 +185,7 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
             }
             // only the report of the current status re-registers: a report superseded by a newer status must not register
             // its stale status, and a heartbeat and a status update of the same report must not both re-register
-            if (!this.lastStatus.compareAndSet(status, null)) {
+            if (!claimReport(status)) {
                 if (LOG.isDebugEnabled()) {
                     LOG.debug("Skipping the re-registration of instance [{}] with status {}: superseded by a newer report", instance.getId(), status);
                 }
@@ -197,6 +197,26 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
                 register(instance);
             } finally {
                 reRegistrationStatus.remove();
+            }
+        }
+    }
+
+    /**
+     * Claims the recovery of the current report: succeeds once while the last reported status still equals the given
+     * one. Equal statuses are compared by value, as an equal status reported again sends no update of its own and
+     * the pending report stays current.
+     *
+     * @param status The reported status
+     * @return Whether the caller re-registers the instance
+     */
+    private boolean claimReport(HealthStatus status) {
+        while (true) {
+            HealthStatus current = this.lastStatus.get();
+            if (current == null || !current.equals(status)) {
+                return false;
+            }
+            if (this.lastStatus.compareAndSet(current, null)) {
+                return true;
             }
         }
     }

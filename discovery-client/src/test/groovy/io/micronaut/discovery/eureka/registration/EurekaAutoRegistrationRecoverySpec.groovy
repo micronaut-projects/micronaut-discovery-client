@@ -216,6 +216,41 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
         autoRegistration.@lastStatus.get() == HealthStatus.DOWN
     }
 
+    void 'a late status update followed by an equal DOWN status still re-registers the instance'() {
+        given:
+        Sinks.One<HttpStatus> downReport = Sinks.one()
+        HealthStatus describedDown = HealthStatus.DOWN.describe('still down')
+        assert describedDown == HealthStatus.DOWN && !describedDown.is(HealthStatus.DOWN)
+
+        when: 'DOWN is reported, then an equal DOWN status before Eureka answers the first report'
+        autoRegistration.pulsate(instance, HealthStatus.DOWN)
+        autoRegistration.pulsate(instance, describedDown)
+
+        and: 'Eureka answers the first report with a 404'
+        downReport.tryEmitError(new HttpClientResponseException('Not Found', HttpResponse.notFound()))
+
+        then: 'only the first DOWN status is sent and the instance is re-registered as DOWN'
+        1 * eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.DOWN) >> downReport.asMono()
+        1 * eurekaClient.register('test-app', { InstanceInfo info -> info.status == InstanceInfo.Status.DOWN }) >> Mono.just(HttpStatus.NO_CONTENT)
+    }
+
+    void 'a re-registration copies metadata containing a null value'() {
+        given:
+        Map<String, String> metadata = new HashMap<>()
+        metadata.put('zone', 'z1')
+        metadata.put('empty', null)
+        registrationConfiguration.instanceInfo.setMetadata(metadata)
+
+        when:
+        autoRegistration.pulsate(instance, HealthStatus.DOWN)
+
+        then:
+        1 * eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.DOWN) >> Mono.empty()
+        1 * eurekaClient.register('test-app', { InstanceInfo info ->
+            info.status == InstanceInfo.Status.DOWN && info.metadata.zone == 'z1' && info.metadata.containsKey('empty')
+        }) >> Mono.just(HttpStatus.NO_CONTENT)
+    }
+
     void 'a re-registration runs an overridden register method'() {
         given:
         List<ServiceInstance> registrations = []
