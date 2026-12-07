@@ -22,14 +22,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import reactor.core.publisher.Mono;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Base class for token suppliers that log in to a Vault auth method with {@code POST /v1/auth/{path}/login}.
  *
- * <p>The client token returned by the first successful login is cached and reused, and concurrent callers share a
- * login in progress. Leases are not renewed: the token is intended for reading configuration at startup.</p>
+ * <p>The client token returned by a successful login is reused until its lease ends, and concurrent callers share a
+ * login in progress. Leases are not renewed: once the lease has ended the next caller logs in again.</p>
  *
  * @author graemerocher
  * @since 5.3.0
@@ -38,11 +39,14 @@ public abstract class AbstractVaultLoginTokenSupplier implements VaultTokenSuppl
 
     private static final Logger LOG = LoggerFactory.getLogger(AbstractVaultLoginTokenSupplier.class);
     private static final String AUTH_PREFIX = "auth/";
+    // Reactor caches a value without expiry for this duration
+    private static final Duration NO_EXPIRY = Duration.ofMillis(Long.MAX_VALUE);
+    private static final Duration MAX_EXPIRY_MARGIN = Duration.ofSeconds(30);
 
     private final VaultAuthHttpClient authClient;
     /**
-     * The login shared by all callers: in progress, or completed and replaying its token. It is only cleared when the
-     * login fails, so that the next caller logs in again.
+     * The login shared by all callers: in progress, or completed and replaying its token until its lease ends. It is
+     * only cleared when the login fails, so that the next caller logs in again.
      */
     private final AtomicReference<@Nullable Mono<String>> sharedLogin = new AtomicReference<>();
 
@@ -56,16 +60,29 @@ public abstract class AbstractVaultLoginTokenSupplier implements VaultTokenSuppl
     @Override
     public final Publisher<String> getToken() {
         return Mono.defer(() -> {
+            Object sharedKey = getSharedLoginKey();
+            if (sharedKey != null) {
+                String token = VaultSharedLogins.get(sharedKey);
+                if (token != null) {
+                    return Mono.just(token);
+                }
+            }
             Mono<String> current = sharedLogin.get();
             if (current != null) {
                 return current;
             }
             // callers share one login: a second login could consume single-use credentials such as an AppRole
-            // secret ID. A successful login stays shared and replays its token, so no later caller logs in again.
+            // secret ID. A successful login stays shared and replays its token until its lease ends.
             AtomicReference<Mono<String>> self = new AtomicReference<>();
             Mono<String> login = Mono.defer(this::login)
-                .doOnError(e -> sharedLogin.compareAndSet(self.get(), null))
-                .cache();
+                .doOnNext(token -> {
+                    if (sharedKey != null) {
+                        VaultSharedLogins.put(sharedKey, token.token(), token.validity());
+                    }
+                })
+                .cache(LeasedToken::validity, e -> Duration.ZERO, () -> Duration.ZERO)
+                .map(LeasedToken::token)
+                .doOnError(e -> sharedLogin.compareAndSet(self.get(), null));
             self.set(login);
             Mono<String> winner = sharedLogin.compareAndExchange(null, login);
             return winner != null ? winner : login;
@@ -90,7 +107,18 @@ public abstract class AbstractVaultLoginTokenSupplier implements VaultTokenSuppl
      */
     protected abstract Map<String, Object> getLoginBody();
 
-    private Mono<String> login() {
+    /**
+     * Identifies the login, so that the token it returned is reused, until its lease ends, by the other suppliers
+     * that log in with the same credentials to the same Vault server, for example the suppliers of the bootstrap and
+     * application contexts. The default is {@code null}: the token is only reused by this supplier.
+     *
+     * @return The key identifying the Vault server, the auth method and the credentials, or {@code null}
+     */
+    protected @Nullable Object getSharedLoginKey() {
+        return null;
+    }
+
+    private Mono<LeasedToken> login() {
         String mountPath = normalizeMountPath(getMountPath());
         String endpoint = AUTH_PREFIX + mountPath + "/login";
         Map<String, Object> body = getLoginBody();
@@ -106,8 +134,24 @@ public abstract class AbstractVaultLoginTokenSupplier implements VaultTokenSuppl
                 if (clientToken == null || clientToken.isBlank()) {
                     throw missingToken(endpoint);
                 }
-                return clientToken;
+                return new LeasedToken(clientToken, validity(auth.leaseDuration()));
             });
+    }
+
+    /**
+     * The token is used until shortly before the end of its lease, so that it does not expire during a request.
+     * A lease duration of zero is a token that does not expire.
+     */
+    static Duration validity(long leaseDurationSeconds) {
+        if (leaseDurationSeconds <= 0) {
+            return NO_EXPIRY;
+        }
+        Duration lease = Duration.ofSeconds(leaseDurationSeconds);
+        Duration margin = lease.dividedBy(10);
+        if (margin.compareTo(MAX_EXPIRY_MARGIN) > 0) {
+            margin = MAX_EXPIRY_MARGIN;
+        }
+        return lease.minus(margin);
     }
 
     private ConfigurationException missingToken(String endpoint) {
@@ -126,5 +170,19 @@ public abstract class AbstractVaultLoginTokenSupplier implements VaultTokenSuppl
             normalized = normalized.substring(AUTH_PREFIX.length());
         }
         return normalized;
+    }
+
+    /**
+     * A client token and how long it can be used.
+     *
+     * @param token The client token
+     * @param validity How long the token can be used
+     */
+    private record LeasedToken(String token, Duration validity) {
+
+        @Override
+        public String toString() {
+            return "LeasedToken[validity=" + validity + "]";
+        }
     }
 }
