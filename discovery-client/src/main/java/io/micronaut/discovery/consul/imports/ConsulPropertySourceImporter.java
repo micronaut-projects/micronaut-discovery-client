@@ -34,7 +34,10 @@ import io.micronaut.discovery.config.RetryablePropertySourceImporter;
 import io.micronaut.discovery.consul.watch.WatchConfiguration;
 import io.micronaut.retry.RetryPolicy;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -46,6 +49,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Property source importer for explicit Consul configuration paths.
@@ -54,6 +58,9 @@ import java.util.Optional;
 public final class ConsulPropertySourceImporter extends RetryablePropertySourceImporter<ConsulPropertySourceImporter.ConsulImport> {
 
     private static final String CONFIG_IMPORT = "micronaut.config.import";
+    private static final String OPTIONAL_PREFIX = "optional:";
+    // bounds the files read again to find the configuration that imports a file
+    private static final int MAX_TRACED_IMPORTS = 64;
     private static final String PROVIDER = "consul";
     private static final String CONSUL_HOST = ConsulConfiguration.PREFIX + ".host";
     private static final String CONSUL_PORT = ConsulConfiguration.PREFIX + ".port";
@@ -216,7 +223,7 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     private static Map<String, Object> resolveClientSsl(ImportContext<?> context) {
         Environment environment = context.environment();
         List<PropertySource> sources = new ArrayList<>(environment.getPropertySources());
-        declaringSource(context, sources).ifPresent(declaring -> sources.add(atImportTier(declaring, sources)));
+        declaringSource(context, sources).ifPresent(declaring -> sources.add(atImportTier(context, declaring, sources)));
         // stable: a file read again at the tier of a source comes after it, so it overrides it, as imports do
         OrderUtil.sortOrdered(sources);
         try (PropertySourcePropertyResolver resolver = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
@@ -237,6 +244,14 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         if (location == null || sources.stream().anyMatch(source -> location.equals(source.getOrigin().location()))) {
             return Optional.empty();
         }
+        return readImportedFile(context, location);
+    }
+
+    /**
+     * Reads a file or classpath resource imported by a configuration again.
+     */
+    private static Optional<PropertySource> readImportedFile(ImportContext<?> context, String location) {
+        PropertySource.Origin origin = PropertySource.Origin.of(location);
         if (location.startsWith(FileSystemResourceLoader.PREFIX)) {
             return context.importPropertySource(FileSystemResourceLoader.defaultLoader(),
                 location.substring(FileSystemResourceLoader.PREFIX.length()), location, origin);
@@ -249,28 +264,86 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     }
 
     /**
-     * An imported file has the order of the source whose imports led to it, not the order it is read with again. That
-     * source is one of those that declare imports: the lowest of their orders is taken, so the file read again never
-     * overrides a source that takes precedence over it, such as environment variables.
+     * An imported file has the order of the source of the environment whose imports led to it, not the order it is
+     * read with again. That source is found by following the file and classpath imports of the sources; when several
+     * lead to the file, the highest of their orders is taken, as the file then overrides them all. When none does,
+     * for example through the import of another provider, the lowest order of the sources that declare imports is
+     * taken, so the file read again never overrides a source that takes precedence over it.
      */
-    private static PropertySource atImportTier(PropertySource declaring, List<PropertySource> sources) {
+    private static PropertySource atImportTier(ImportContext<?> context, PropertySource declaring, List<PropertySource> sources) {
+        String location = declaring.getOrigin().location();
         int tier = sources.stream()
-            .filter(ConsulPropertySourceImporter::declaresImports)
+            .filter(source -> importsLeadTo(context, source, location))
             .mapToInt(PropertySource::getOrder)
-            .min()
-            .orElse(AbstractPropertySourceLoader.DEFAULT_POSITION);
+            .max()
+            .orElseGet(() -> sources.stream()
+                .filter(source -> !importLocations(source).isEmpty())
+                .mapToInt(PropertySource::getOrder)
+                .min()
+                .orElse(AbstractPropertySourceLoader.DEFAULT_POSITION));
         Map<String, Object> values = new LinkedHashMap<>();
         declaring.forEach(key -> values.put(key, declaring.get(key)));
         return PropertySource.of(declaring.getName(), values, declaring.getOrigin(), tier);
     }
 
-    private static boolean declaresImports(PropertySource source) {
-        for (String key : source) {
-            if (key.equals(CONFIG_IMPORT) || key.startsWith(CONFIG_IMPORT + '.') || key.startsWith(CONFIG_IMPORT + '[')) {
+    /**
+     * Whether the file and classpath imports of the given source, or of the files it imports, import the location.
+     */
+    private static boolean importsLeadTo(ImportContext<?> context, PropertySource root, String location) {
+        Set<String> visited = new HashSet<>();
+        Deque<String> pending = new ArrayDeque<>(importLocations(root));
+        while (!pending.isEmpty() && visited.size() < MAX_TRACED_IMPORTS) {
+            String imported = pending.removeFirst();
+            if (imported.equals(location)) {
                 return true;
+            }
+            if (visited.add(imported)) {
+                readImportedFile(context, imported).ifPresent(source -> pending.addAll(importLocations(source)));
             }
         }
         return false;
+    }
+
+    /**
+     * The locations of the file and classpath imports a source declares, as the origins of the imported files name
+     * them.
+     */
+    private static List<String> importLocations(PropertySource source) {
+        List<String> locations = new ArrayList<>();
+        for (String key : source) {
+            if (key.equals(CONFIG_IMPORT) || key.startsWith(CONFIG_IMPORT + '.') || key.startsWith(CONFIG_IMPORT + '[')) {
+                Object value = source.get(key);
+                if (value instanceof Iterable<?> values) {
+                    values.forEach(v -> importLocation(v).ifPresent(locations::add));
+                } else {
+                    importLocation(value).ifPresent(locations::add);
+                }
+            }
+        }
+        return locations;
+    }
+
+    private static Optional<String> importLocation(@Nullable Object value) {
+        if (value == null) {
+            return Optional.empty();
+        }
+        String declaration = value.toString().trim();
+        if (declaration.startsWith(OPTIONAL_PREFIX)) {
+            declaration = declaration.substring(OPTIONAL_PREFIX.length());
+        }
+        for (String prefix : List.of(FileSystemResourceLoader.PREFIX, ClassPathResourceLoader.PREFIX)) {
+            if (declaration.startsWith(prefix)) {
+                String path = declaration.substring(prefix.length());
+                if (path.startsWith("//")) {
+                    path = path.substring(2);
+                }
+                if (prefix.equals(ClassPathResourceLoader.PREFIX) && path.startsWith("/")) {
+                    path = path.substring(1);
+                }
+                return Optional.of(prefix + path);
+            }
+        }
+        return Optional.empty();
     }
 
     private ApplicationContext getOrCreateContext(Map<String, Object> properties) {
