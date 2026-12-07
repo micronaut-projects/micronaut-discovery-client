@@ -29,6 +29,7 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -242,7 +243,8 @@ public class InstanceInfo implements ConfigurableInstanceInfo {
         this.secureHealthCheckUrl = instanceInfo.secureHealthCheckUrl;
         this.dataCenterInfo = instanceInfo.dataCenterInfo;
         this.leaseInfo = instanceInfo.leaseInfo;
-        this.metadata = new ConcurrentHashMap<>(instanceInfo.metadata);
+        // a plain map, since metadata set through setMetadata may contain null values
+        this.metadata = new LinkedHashMap<>(instanceInfo.metadata);
     }
 
     @Override
