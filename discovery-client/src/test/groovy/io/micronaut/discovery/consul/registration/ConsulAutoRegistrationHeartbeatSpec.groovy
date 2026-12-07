@@ -33,6 +33,10 @@ import reactor.core.publisher.Sinks
 import spock.lang.AutoCleanup
 import spock.lang.Shared
 import spock.lang.Specification
+import spock.util.concurrent.PollingConditions
+
+import java.time.Duration
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Verifies how {@link ConsulAutoRegistration} reacts to the outcome of a TTL heartbeat, without a Consul server.
@@ -248,16 +252,36 @@ class ConsulAutoRegistrationHeartbeatSpec extends Specification {
         registrations.size() == 1
     }
 
+    void 'a de-registration waits for a re-registration Consul has not answered yet'() {
+        given: 'a heartbeat Consul does not acknowledge, and a re-registration Consul answers late'
+        List<String> events = new CopyOnWriteArrayList<>()
+        ConsulAutoRegistration autoRegistration = autoRegistration(Mono.empty(), Mono.error(new IllegalStateException('unexpected lookup')),
+                Mono.delay(Duration.ofMillis(300)).thenReturn(HttpStatus.OK).doOnSuccess { events << 'registered' },
+                events)
+
+        when: 'the instance de-registers while the re-registration is in flight'
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+        autoRegistration.deregister(instance)
+
+        then: 'the de-registration is sent once Consul answered the re-registration, so it is not undone by it'
+        new PollingConditions(timeout: 5).eventually {
+            assert events == ['registered', 'deregister']
+        }
+        registrations.size() == 1
+    }
+
     private ConsulAutoRegistration autoRegistration(Publisher<HttpStatus> heartbeatResult,
-                                                    Publisher<Map<String, ConsulServiceEntry>> services = Mono.error(new IllegalStateException('unexpected lookup'))) {
+                                                    Publisher<Map<String, ConsulServiceEntry>> services = Mono.error(new IllegalStateException('unexpected lookup')),
+                                                    Publisher<HttpStatus> registerResult = Mono.just(HttpStatus.OK),
+                                                    List<String> events = []) {
         ConsulClient consulClient = Stub(ConsulClient) {
             pass(*_) >> heartbeatResult
             fail(*_) >> heartbeatResult
             findServices() >> { lookups++; services }
-            deregister(_ as String) >> Mono.just(HttpStatus.OK)
+            deregister(_ as String) >> Mono.fromCallable { events << 'deregister'; HttpStatus.OK }
             register(_ as ConsulNewServiceEntry) >> { ConsulNewServiceEntry entry ->
                 registrations << entry
-                Mono.just(HttpStatus.OK)
+                registerResult
             }
         }
         ConsulAutoRegistration autoRegistration = new ConsulAutoRegistration(

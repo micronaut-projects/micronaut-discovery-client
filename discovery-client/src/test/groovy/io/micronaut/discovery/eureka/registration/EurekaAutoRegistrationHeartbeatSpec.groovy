@@ -28,9 +28,14 @@ import io.micronaut.http.HttpStatus
 import io.micronaut.http.client.exceptions.HttpClientResponseException
 import org.reactivestreams.Publisher
 import reactor.core.publisher.Mono
+import reactor.core.publisher.Sinks
 import spock.lang.AutoCleanup
 import spock.lang.Shared
 import spock.lang.Specification
+import spock.util.concurrent.PollingConditions
+
+import java.time.Duration
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Verifies how {@link EurekaAutoRegistration} reacts to the outcome of a heartbeat, without a Eureka server.
@@ -86,13 +91,61 @@ class EurekaAutoRegistrationHeartbeatSpec extends Specification {
         'a generic error' | Mono.error(new IOException('Connection refused'))
     }
 
-    private EurekaAutoRegistration autoRegistration(Publisher<HttpStatus> heartbeatResult) {
+    void 'a heartbeat answered with #description after the de-registration does not register the instance again'() {
+        given:
+        Sinks.One<HttpStatus> heartbeat = Sinks.one()
+        EurekaAutoRegistration autoRegistration = autoRegistration(heartbeat.asMono())
+
+        when: 'a heartbeat is sent, then the instance de-registers before Eureka answers'
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+        autoRegistration.deregister(instance)
+
+        and: 'Eureka answers that it does not know the instance'
+        answer(heartbeat)
+
+        then:
+        registrations == 0
+
+        when: 'the instance registers again, for example after a restart'
+        autoRegistration.register(instance)
+
+        then:
+        registrations == 1
+
+        where:
+        description     | answer
+        'an empty body' | { Sinks.One<HttpStatus> sink -> sink.tryEmitEmpty() }
+        'a 404'         | { Sinks.One<HttpStatus> sink -> sink.tryEmitError(new HttpClientResponseException('Not Found', HttpResponse.notFound())) }
+    }
+
+    void 'a de-registration waits for a re-registration Eureka has not answered yet'() {
+        given: 'a heartbeat Eureka does not acknowledge, and a re-registration Eureka answers late'
+        List<String> events = new CopyOnWriteArrayList<>()
+        EurekaAutoRegistration autoRegistration = autoRegistration(Mono.empty(),
+                Mono.delay(Duration.ofMillis(300)).thenReturn(HttpStatus.NO_CONTENT).doOnSuccess { events << 'registered' },
+                events)
+
+        when: 'the instance de-registers while the re-registration is in flight'
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+        autoRegistration.deregister(instance)
+
+        then: 'the de-registration is sent once Eureka answered the re-registration, so it is not undone by it'
+        new PollingConditions(timeout: 5).eventually {
+            assert events == ['registered', 'deregister']
+        }
+        registrations == 1
+    }
+
+    private EurekaAutoRegistration autoRegistration(Publisher<HttpStatus> heartbeatResult,
+                                                    Publisher<HttpStatus> registerResult = Mono.just(HttpStatus.NO_CONTENT),
+                                                    List<String> events = []) {
         EurekaClient eurekaClient = Stub(EurekaClient) {
             heartbeat(_, _) >> heartbeatResult
             updateStatus(_, _, _ as InstanceInfo.Status) >> Mono.just(HttpStatus.OK)
+            deregister(_, _) >> Mono.fromCallable { events << 'deregister'; HttpStatus.OK }
             register(_, _ as InstanceInfo) >> {
                 registrations++
-                Mono.just(HttpStatus.NO_CONTENT)
+                registerResult
             }
         }
         EurekaAutoRegistration autoRegistration = new EurekaAutoRegistration(
