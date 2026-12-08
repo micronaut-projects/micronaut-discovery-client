@@ -23,6 +23,7 @@ import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
@@ -39,6 +40,8 @@ import java.util.function.Supplier;
 public final class VaultSharedLogins {
 
     private static final Map<Object, SharedLogin> LOGINS = new ConcurrentHashMap<>();
+    // the duration Reactor caches a value for without scheduling its eviction
+    private static final Duration CACHED_FOREVER = Duration.ofMillis(Long.MAX_VALUE);
 
     private VaultSharedLogins() {
     }
@@ -62,7 +65,7 @@ public final class VaultSharedLogins {
         // the logins of other keys are evicted too, so that rotated credentials do not stay in the map
         LOGINS.values().removeIf(SharedLogin::isExpired);
         return LOGINS.compute(key, (k, existing) ->
-            existing != null && !existing.isExpired() ? existing : new SharedLogin(k, login)).token;
+            existing != null && !existing.isExpired() ? existing : new SharedLogin(k, login)).token();
     }
 
     /**
@@ -73,19 +76,47 @@ public final class VaultSharedLogins {
     }
 
     /**
-     * A login, in progress or completed. It is removed when it fails, so that the next caller logs in again.
+     * A login, in progress or completed. It is removed when it fails, so that the next caller logs in again. Once it
+     * completed only its token and expiry are kept: the login, and with it the supplier and the Vault client it calls,
+     * is released.
      */
     private static final class SharedLogin {
-        final Mono<String> token;
-        // set once the login completed, guarded by its volatility
+        // the login while it is in progress, shared by the callers, cleared once it completed
+        volatile @Nullable Mono<String> inProgress;
+        // set once the login completed, before inProgress is cleared
+        volatile @Nullable String token;
         volatile @Nullable Instant expiresAt;
 
         SharedLogin(Object key, Supplier<Mono<AbstractVaultLoginTokenSupplier.LeasedToken>> login) {
-            this.token = Mono.defer(login)
-                .doOnNext(leased -> expiresAt = expiry(leased.validity()))
-                .cache(AbstractVaultLoginTokenSupplier.LeasedToken::validity, e -> Duration.ZERO, () -> Duration.ZERO)
+            this.inProgress = Mono.defer(login)
+                .doOnNext(this::completed)
+                // replays the token to the callers that took the login while it was in progress. Without an expiry,
+                // which would schedule a task that keeps the login reachable until the lease ends
+                .cache(leased -> CACHED_FOREVER, e -> Duration.ZERO, () -> Duration.ZERO)
                 .map(AbstractVaultLoginTokenSupplier.LeasedToken::token)
                 .doOnError(e -> LOGINS.remove(key, this));
+        }
+
+        /**
+         * @return The token, from the login in progress or the completed one
+         */
+        Mono<String> token() {
+            String completed = token;
+            if (completed != null) {
+                return Mono.just(completed);
+            }
+            Mono<String> login = inProgress;
+            if (login != null) {
+                return login;
+            }
+            // the login completed since the token was read: it sets the token before clearing the login in progress
+            return Mono.just(Objects.requireNonNull(token));
+        }
+
+        private void completed(AbstractVaultLoginTokenSupplier.LeasedToken leased) {
+            expiresAt = expiry(leased.validity());
+            token = leased.token();
+            inProgress = null;
         }
 
         boolean isExpired() {

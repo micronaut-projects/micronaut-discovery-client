@@ -20,6 +20,7 @@ import reactor.core.publisher.Mono
 import reactor.core.publisher.Sinks
 import spock.lang.Specification
 
+import java.lang.ref.WeakReference
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -75,6 +76,31 @@ class VaultSharedLoginsSpec extends Specification {
 
         then: 'only its login is kept'
         VaultSharedLogins.size() == 1
+    }
+
+    void 'a completed shared login keeps its token without retaining the supplier that logged in'() {
+        given:
+        VaultAuthHttpClient client = authClient { Mono.just(loginResponse('token-1', 3600)) }
+        WeakReference<AppRoleVaultTokenSupplier> loggedIn = loginAndRelease(client)
+
+        when: 'the supplier that logged in is no longer referenced'
+        for (int i = 0; i < 50 && loggedIn.get() != null; i++) {
+            System.gc()
+            Thread.sleep(20)
+        }
+
+        then: 'the shared login released it'
+        loggedIn.get() == null
+
+        and: 'another supplier with the same credentials still gets the token without logging in again'
+        Mono.from(supplier(client, 'secret-1').token).block() == 'token-1'
+        logins.get() == 1
+    }
+
+    private static WeakReference<AppRoleVaultTokenSupplier> loginAndRelease(VaultAuthHttpClient client) {
+        AppRoleVaultTokenSupplier supplier = supplier(client, 'secret-1')
+        assert Mono.from(supplier.token).block() == 'token-1'
+        new WeakReference<>(supplier)
     }
 
     private VaultAuthHttpClient authClient(Closure<Mono<VaultLoginResponse>> answer) {
