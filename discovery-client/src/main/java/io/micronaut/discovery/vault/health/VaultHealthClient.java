@@ -43,11 +43,12 @@ public interface VaultHealthClient {
      *
      * <p>A DR secondary and a performance standby node answer 200 instead of 472 and 473, which have no
      * {@link io.micronaut.http.HttpStatus} and cannot be read from an error response by every HTTP client. The state
-     * of the node is read from the response body instead.</p>
+     * of the node is read from the response body instead. For the same reason, a node removed from its cluster answers
+     * 410 instead of 530.</p>
      *
      * @return A {@link Publisher} that emits the response of the health endpoint
      */
-    @Get("/v1/sys/health?drsecondarycode=200&performancestandbycode=200")
+    @Get("/v1/sys/health?drsecondarycode=200&performancestandbycode=200&removedcode=410")
     @SingleResult
     Publisher<HttpResponse<VaultHealthResponse>> health();
 }

@@ -62,6 +62,26 @@ abstract class AbstractVaultHealthStandbySpec extends Specification {
         mode << ['dr-secondary', 'performance-standby']
     }
 
+    void 'a Vault node removed from its cluster is reported as DOWN with its state'() {
+        given:
+        EmbeddedServer vault = ApplicationContext.run(EmbeddedServer, ['spec.name': SPEC_NAME, (MODE): 'removed-from-cluster'])
+        ApplicationContext context = ApplicationContext.run([
+                'vault.client.config.enabled': true,
+                'vault.client.uri'           : vault.URL.toString()
+        ])
+
+        when:
+        HealthResult result = Mono.from(context.getBean(VaultHealthIndicator).result).block()
+
+        then:
+        result.status == HealthStatus.DOWN
+        (result.details as Map).state == 'removed-from-cluster'
+
+        cleanup:
+        context?.close()
+        vault?.close()
+    }
+
     @Requires(property = 'spec.name', value = SPEC_NAME)
     @Controller('/v1/sys')
     static class StandbyHealthController {
@@ -74,10 +94,12 @@ abstract class AbstractVaultHealthStandbySpec extends Specification {
 
         @Get(uri = '/health', produces = MediaType.APPLICATION_JSON)
         HttpResponse<Map<String, Object>> health(@Nullable @QueryValue Integer drsecondarycode,
-                                                 @Nullable @QueryValue Integer performancestandbycode) {
+                                                 @Nullable @QueryValue Integer performancestandbycode,
+                                                 @Nullable @QueryValue Integer removedcode) {
             boolean dr = mode == 'dr-secondary'
-            // like Vault, 472 and 473 unless the request overrides them
-            int status = dr ? (drsecondarycode ?: 472) : (performancestandbycode ?: 473)
+            // like Vault, 472, 473 and 530 unless the request overrides them
+            int status = mode == 'removed-from-cluster' ? (removedcode ?: 530)
+                    : dr ? (drsecondarycode ?: 472) : (performancestandbycode ?: 473)
             HttpResponse.<Map<String, Object>>status(status, 'Vault ' + status).body([
                     initialized        : true,
                     sealed             : false,

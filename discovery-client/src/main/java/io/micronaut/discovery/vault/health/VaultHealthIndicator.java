@@ -68,6 +68,8 @@ public class VaultHealthIndicator implements HealthIndicator {
     private static final int NOT_INITIALIZED = 501;
     private static final int SEALED = 503;
     private static final int REMOVED_FROM_CLUSTER = 530;
+    // requested instead of 530, which has no HttpStatus, see VaultHealthClient#health()
+    private static final int REMOVED_FROM_CLUSTER_REQUESTED = 410;
     private static final String DR_SECONDARY_MODE = "secondary";
     private static final String PERFORMANCE_STANDBY_MODE = "performance-standby";
 
@@ -134,7 +136,7 @@ public class VaultHealthIndicator implements HealthIndicator {
             case PERFORMANCE_STANDBY -> PERFORMANCE_STANDBY_MODE;
             case NOT_INITIALIZED -> "uninitialized";
             case SEALED -> "sealed";
-            case REMOVED_FROM_CLUSTER -> "removed-from-cluster";
+            case REMOVED_FROM_CLUSTER, REMOVED_FROM_CLUSTER_REQUESTED -> "removed-from-cluster";
             default -> "unknown";
         };
     }

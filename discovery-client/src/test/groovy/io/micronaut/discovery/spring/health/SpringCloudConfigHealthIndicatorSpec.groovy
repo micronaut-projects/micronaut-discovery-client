@@ -136,6 +136,10 @@ class SpringCloudConfigHealthIndicatorSpec extends Specification {
         result.status == HealthStatus.DOWN
         (result.details as Map).toString().contains('Only one of')
 
+        and: 'the details of the request are kept'
+        (result.details as Map).name == 'myapp'
+        (result.details as Map).profiles != null
+
         cleanup:
         context?.close()
         configServer?.close()
