@@ -16,6 +16,7 @@
 package io.micronaut.discovery.imports
 
 import io.micronaut.context.ApplicationContext
+import io.micronaut.context.env.PropertySource
 import io.micronaut.discovery.client.config.DistributedPropertySourceLocator
 import io.micronaut.discovery.config.ConfigurationClient
 import spock.lang.AutoCleanup
@@ -25,6 +26,22 @@ class RemoteConfigImporterContextFactorySpec extends Specification {
 
     @AutoCleanup
     ApplicationContext context
+
+    void 'application property sources named like the importer settings, or like each other, are all kept'() {
+        given:
+        RemoteConfigImporterContextFactory factory = new RemoteConfigImporterContextFactory()
+
+        when:
+        context = factory.build(['vault.client.uri': 'http://localhost:8200'], [
+            PropertySource.of('config', ['first.value': 'one']),
+            PropertySource.of('config', ['second.value': 'two'])
+        ])
+
+        then:
+        context.getRequiredProperty('vault.client.uri', String) == 'http://localhost:8200'
+        context.getRequiredProperty('first.value', String) == 'one'
+        context.getRequiredProperty('second.value', String) == 'two'
+    }
 
     void 'builds minimal context with legacy distributed configuration disabled'() {
         given:

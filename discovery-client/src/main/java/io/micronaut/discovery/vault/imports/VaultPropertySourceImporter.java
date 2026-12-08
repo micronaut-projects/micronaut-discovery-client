@@ -23,6 +23,7 @@ import io.micronaut.core.util.ConnectionString;
 import io.micronaut.discovery.config.RetryablePropertySourceImporter;
 import io.micronaut.discovery.imports.RemoteConfigImporterContextFactory;
 import io.micronaut.discovery.imports.RemoteConfigImportOptionBinder;
+import io.micronaut.discovery.imports.RemoteConfigImportSources;
 import io.micronaut.discovery.vault.config.VaultClientConfiguration;
 import io.micronaut.retry.RetryPolicy;
 
@@ -36,6 +37,7 @@ import java.net.URI;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -68,6 +70,8 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
     private final VaultImportSupport importSupport = new VaultImportSupport();
     private @Nullable ApplicationContext applicationContext;
     private @Nullable Map<String, Object> cachedContextProperties;
+    // the configuration of the application the importer context was built with
+    private @Nullable List<PropertySource.Origin> cachedApplicationOrigins;
 
     @Override
     public String getProvider() {
@@ -115,7 +119,8 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
         Map<String, Object> properties = declaration.properties();
 
         warnIfCredentialsSentInClear(properties);
-        ApplicationContext importerContext = getOrCreateContext(properties, context.environment().getPropertySources());
+        // the configuration of the application includes the file that declares the import when it is itself imported
+        ApplicationContext importerContext = getOrCreateContext(properties, RemoteConfigImportSources.of(context));
         Map<String, Object> imported = importSupport.load(importerContext, declaration.secretPath(), declaration.optional());
         if (imported.isEmpty()) {
             return Optional.empty();
@@ -190,9 +195,12 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
     }
 
     private ApplicationContext getOrCreateContext(Map<String, Object> properties, Collection<PropertySource> applicationSources) {
-        if (applicationContext == null || !properties.equals(cachedContextProperties)) {
+        List<PropertySource.Origin> applicationOrigins = applicationSources.stream().map(PropertySource::getOrigin).toList();
+        if (applicationContext == null || !properties.equals(cachedContextProperties)
+            || !applicationOrigins.equals(cachedApplicationOrigins)) {
             close();
             cachedContextProperties = new LinkedHashMap<>(properties);
+            cachedApplicationOrigins = applicationOrigins;
             // the beans of the application, such as a custom token supplier, are configured by the application
             applicationContext = contextFactory.build(properties, applicationSources);
         }

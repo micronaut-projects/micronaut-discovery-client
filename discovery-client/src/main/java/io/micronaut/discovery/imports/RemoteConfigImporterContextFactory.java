@@ -69,6 +69,8 @@ public final class RemoteConfigImporterContextFactory {
     private static final String SPRING_CLOUD_CONFIG_URI = "spring.cloud.config.uri";
     private static final String VAULT_CONFIG_ENABLED = "vault.client.config.enabled";
     private static final String VAULT_CLIENT_URI = "vault.client.uri";
+    private static final String IMPORTER_SOURCE_NAME = "remote-config-importer";
+    private static final String APPLICATION_SOURCE_PREFIX = "remote-config-application-";
 
     public ApplicationContext build(Map<String, Object> providerProperties) {
         return build(providerProperties, List.of());
@@ -112,8 +114,9 @@ public final class RemoteConfigImporterContextFactory {
             .deduceCloudEnvironment(false)
             .enableDefaultPropertySources(false)
             .propertySources(importerSource(properties));
+        int index = 0;
         for (PropertySource source : applicationSources) {
-            builder.propertySources(withoutImporterSettings(source));
+            builder.propertySources(withoutImporterSettings(source, index++));
         }
 
         ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
@@ -124,7 +127,7 @@ public final class RemoteConfigImporterContextFactory {
     }
 
     private static PropertySource importerSource(Map<String, Object> properties) {
-        return new MapPropertySource("config", properties) {
+        return new MapPropertySource(IMPORTER_SOURCE_NAME, properties) {
             @Override
             public int getOrder() {
                 // the importer settings take precedence over the configuration of the application
@@ -138,14 +141,18 @@ public final class RemoteConfigImporterContextFactory {
         };
     }
 
-    private static PropertySource withoutImporterSettings(PropertySource source) {
+    /**
+     * The environment registers its property sources by name, so each source of the application is given a name of
+     * its own: it must not replace the importer settings, nor another source of the application of the same name.
+     */
+    private static PropertySource withoutImporterSettings(PropertySource source, int index) {
         Map<String, Object> values = new LinkedHashMap<>();
         for (String key : source) {
             if (!isImporterSetting(key, source.getConvention())) {
                 values.put(key, source.get(key));
             }
         }
-        return new MapPropertySource(source.getName(), values) {
+        return new MapPropertySource(APPLICATION_SOURCE_PREFIX + index + ':' + source.getName(), values) {
             @Override
             public int getOrder() {
                 return source.getOrder();
