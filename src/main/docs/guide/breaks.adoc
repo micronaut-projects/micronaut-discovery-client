@@ -6,7 +6,7 @@ The Eureka client now works with Micronaut Serialization as well as Jackson Data
 
 * The client adds and removes the `instance`, `application` and `applications` members that wrap Eureka request and response bodies. It no longer relies on the Jackson Databind root value wrapping features, which Micronaut Serialization does not support.
 * api:discovery.eureka.client.v2.InstanceInfo[], api:discovery.eureka.client.v2.ApplicationInfo[], api:discovery.eureka.client.v2.LeaseInfo[] and api:discovery.eureka.client.v2.DataCenterInfo[] no longer declare `@JsonRootName`, which Micronaut Serialization would always apply. Jackson Databind still uses the `instance`, `application`, `leaseInfo` and `dataCenterInfo` root names when root value wrapping is enabled: they are given by `EurekaRootNameModule`, which is registered with the Micronaut object mapper and found by `findAndAddModules()`, so documents written before 5.3.0 are read back unchanged.
-* api:discovery.eureka.client.v2.ApplicationInfo[] is written with an `instance` member, as Eureka sends it, instead of `instances`.
+* api:discovery.eureka.client.v2.ApplicationInfo[] is written with an `instance` member, as Eureka sends it, instead of `instances`. The `instances` member is still accepted when reading.
 * api:discovery.eureka.client.v2.AmazonInfo[] is written with the `com.netflix.appinfo.AmazonInfo` type id that Eureka uses, instead of the Micronaut class name, which Eureka could not resolve. The Micronaut class name is still accepted when reading.
 
 === Micronaut Discovery Client 5.2.0

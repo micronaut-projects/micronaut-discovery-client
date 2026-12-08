@@ -103,6 +103,17 @@ class EurekaJsonTest {
     }
 
     @Test
+    void readApplicationWrittenBefore53() throws IOException {
+        String legacy = EurekaPayloads.APPLICATION.replace("\"instance\":[", "\"instances\":[");
+
+        ApplicationInfo application = jsonMapper.readValue(legacy, ApplicationInfo.class);
+
+        assertEquals("MODULE1", application.getName());
+        assertEquals(1, application.getInstances().size());
+        assertInstance(application.getInstances().get(0));
+    }
+
+    @Test
     void readApplicationWithSingleInstance() throws IOException {
         ApplicationInfo application = jsonMapper.readValue(EurekaPayloads.APPLICATION_SINGLE_INSTANCE, ApplicationInfo.class);
 

@@ -103,12 +103,12 @@ abstract class AbstractEurekaClient implements EurekaClient {
 
     @Override
     public Publisher<ApplicationInfo> getApplicationInfo(@NotBlank String appId) {
-        return Publishers.map(getApplicationInfoInternal(appId), ApplicationInfoWrapper::application);
+        return Publishers.map(getApplicationInfoInternal(appId), ApplicationInfoWrapper::requiredApplication);
     }
 
     @Override
     public Publisher<InstanceInfo> getInstanceInfo(@NotBlank String appId, @NotBlank String instanceId) {
-        return Publishers.map(getInstanceInfoInternal(appId, instanceId), InstanceInfoWrapper::instance);
+        return Publishers.map(getInstanceInfoInternal(appId, instanceId), InstanceInfoWrapper::requiredInstance);
     }
 
     @Override
@@ -255,6 +255,17 @@ abstract class AbstractEurekaClient implements EurekaClient {
     @Serdeable
     @JsonIgnoreProperties(ignoreUnknown = true)
     record ApplicationInfoWrapper(@JsonProperty("application") ApplicationInfo application) {
+
+        /**
+         * @return The application, never {@code null}
+         * @throws HttpClientException if the response has no {@code application} member
+         */
+        ApplicationInfo requiredApplication() {
+            if (application == null) {
+                throw new HttpClientException("The Eureka response has no application member");
+            }
+            return application;
+        }
     }
 
     /**
@@ -265,5 +276,16 @@ abstract class AbstractEurekaClient implements EurekaClient {
     @Serdeable
     @JsonIgnoreProperties(ignoreUnknown = true)
     record InstanceInfoWrapper(@JsonProperty("instance") InstanceInfo instance) {
+
+        /**
+         * @return The instance, never {@code null}
+         * @throws HttpClientException if the response has no {@code instance} member
+         */
+        InstanceInfo requiredInstance() {
+            if (instance == null) {
+                throw new HttpClientException("The Eureka response has no instance member");
+            }
+            return instance;
+        }
     }
 }

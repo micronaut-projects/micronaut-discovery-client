@@ -16,6 +16,7 @@
 package io.micronaut.discovery.eureka.databind;
 
 import io.micronaut.discovery.eureka.client.v2.AmazonInfo;
+import io.micronaut.discovery.eureka.client.v2.ApplicationInfo;
 import io.micronaut.discovery.eureka.client.v2.InstanceInfo;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
@@ -63,8 +64,45 @@ class EurekaRootNameTest {
         }
         """;
 
+    /**
+     * An application with one instance as written before 5.3.0 by a mapper with root value wrapping enabled.
+     */
+    private static final String APPLICATION_WRITTEN_BEFORE_53 = """
+        {
+          "application": {
+            "name": "MODULE2",
+            "instances": [
+              {
+                "instanceId": "i-0123456789",
+                "hostName": "localhost",
+                "app": "MODULE2",
+                "ipAddr": "10.0.0.1",
+                "status": "UP",
+                "port": {"$": 8080, "@enabled": true},
+                "dataCenterInfo": {
+                  "@class": "com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo",
+                  "name": "MyOwn"
+                }
+              }
+            ]
+          }
+        }
+        """;
+
     @Inject
     ObjectMapper objectMapper;
+
+    @Test
+    void readsAnApplicationWrappedBefore53() {
+        ApplicationInfo application = objectMapper.readerFor(ApplicationInfo.class)
+            .with(DeserializationFeature.UNWRAP_ROOT_VALUE)
+            .readValue(APPLICATION_WRITTEN_BEFORE_53);
+
+        assertEquals("MODULE2", application.getName());
+        assertEquals(1, application.getInstances().size());
+        assertEquals("i-0123456789", application.getInstances().get(0).getId());
+        assertEquals(8080, application.getInstances().get(0).getPort());
+    }
 
     @Test
     void readsAnInstanceWrappedBefore53() {
