@@ -47,7 +47,7 @@
 
 |`fail-fast`
 |`?fail-fast=false`
-|Whether failures should abort startup immediately.
+|Accepted for compatibility with the other importers, but it has no effect on Consul imports: a required import that still fails after its retries always stops the application from starting. See <<distributedConfigurationConsulRetryingConsulImports, Retrying Consul Imports>>.
 
 |`watch`
 |`?watch=true`
