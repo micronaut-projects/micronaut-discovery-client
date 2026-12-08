@@ -240,6 +240,28 @@ class VaultAuthenticationSpec extends Specification {
         context?.close()
     }
 
+    void 'a token supplier of the application is configured by the imported file that declares the vault import'() {
+        given: 'an imported file that configures the token supplier and declares the vault import'
+        Path jwtFile = tempDir.resolve('gcp-jwt')
+        Files.writeString(jwtFile, MockingVaultAuthController.GCP_JWT + '\n')
+        Path imported = tempDir.resolve('vault-import.properties')
+        Files.writeString(imported, """\
+${ConfiguredVaultTokenSupplier.JWT_FILE}=${jwtFile}
+micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}
+""")
+
+        when:
+        ApplicationContext context = ApplicationContext.builder()
+            .propertySources(PropertySource.of('application', ['micronaut.config.import': "file://${imported}".toString()], -300))
+            .start()
+
+        then:
+        context.getRequiredProperty('auth-secret', String) == 'loaded-with-gcp-client-token'
+
+        cleanup:
+        context?.close()
+    }
+
     void 'the property source of a vault import is named without the credentials of the import URI'() {
         given:
         def importer = new VaultPropertySourceImporter()
