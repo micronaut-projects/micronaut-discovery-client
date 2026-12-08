@@ -79,7 +79,8 @@ public final class SpringCloudConfigRequestHeadersFilter implements HttpClientFi
                 request.getHeaders().set(header.getKey(), header.getValue());
             }
             configuration.getToken().ifPresent(token -> request.getHeaders().set(CONFIG_TOKEN_HEADER, token));
-            configuration.getBearerToken().ifPresent(request::bearerAuth);
+            // set rather than added: a redirect to the same origin already carries the header of the redirected request
+            configuration.getBearerToken().ifPresent(token -> request.getHeaders().set(HttpHeaders.AUTHORIZATION, "Bearer " + token));
         } else {
             // a redirect to another origin: the credentials copied from the redirected request are not sent there
             for (String name : configuration.getHeaders().keySet()) {

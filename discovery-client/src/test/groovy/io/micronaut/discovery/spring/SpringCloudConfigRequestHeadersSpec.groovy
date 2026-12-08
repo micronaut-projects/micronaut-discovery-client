@@ -297,6 +297,25 @@ class SpringCloudConfigRequestHeadersSpec extends Specification {
         redirectingServer?.close()
     }
 
+    void 'a redirect to the same origin sends the bearer authorization once'() {
+        given:
+        EmbeddedServer server = ApplicationContext.run(EmbeddedServer, ['spec.same-origin-redirect': true])
+
+        when:
+        ApplicationContext context = ApplicationContext.run(legacyConfig([
+            'spring.cloud.config.uri'         : server.URL.toString(),
+            'spring.cloud.config.bearer-token': 'oauth-token'
+        ]))
+
+        then: 'the redirected request carries a single authorization value'
+        context.getRequiredProperty('moved.loaded', String) == 'yes'
+        server.applicationContext.getBean(SameOriginRedirectingConfigServer).authorizations == ['Bearer oauth-token']
+
+        cleanup:
+        context?.close()
+        server?.close()
+    }
+
     private Map<String, Object> legacyConfig(Map<String, Object> extra) {
         [
             'micronaut.application.name'     : 'myapp',
@@ -304,6 +323,27 @@ class SpringCloudConfigRequestHeadersSpec extends Specification {
             'spring.cloud.config.enabled'    : true,
             'spring.cloud.config.uri'        : configServer.URL.toString()
         ] + extra
+    }
+
+    @Controller('/')
+    @Requires(property = 'spec.same-origin-redirect')
+    static class SameOriginRedirectingConfigServer {
+        volatile List<String> authorizations
+
+        @Get('/{applicationName}{/profiles}')
+        HttpResponse<?> readValues(String applicationName, @Nullable String profiles) {
+            HttpResponse.redirect(URI.create("/moved/$applicationName/$profiles"))
+        }
+
+        @Get('/moved/{applicationName}/{profiles}')
+        Map<String, Object> moved(String applicationName, String profiles, HttpHeaders headers) {
+            authorizations = headers.getAll(HttpHeaders.AUTHORIZATION)
+            [
+                name           : applicationName,
+                profiles       : [profiles],
+                propertySources: [[name: 'moved', source: ['moved.loaded': 'yes']]]
+            ]
+        }
     }
 
     @Controller('/')
