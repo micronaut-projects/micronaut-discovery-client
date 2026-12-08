@@ -121,6 +121,17 @@ When the watch observes that the instances of a service changed (an instance was
 
 snippet::io.micronaut.discovery.docs.InventoryInstancesListener[tags="imports,class", project-base="test-suite-docs", title="Listening for Changes to the Instances of a Service"]
 
-The load balancers of `@Client` beans look instances up on each request, so they pick up changes as soon as the cache is updated. The watch plays the role of the catalog watch of Spring Cloud Consul and of the `refresh-period` cache of the SmallRye Stork Consul provider. Unlike the latter it learns of changes through blocking queries rather than periodic refreshes.
+The load balancers of `@Client` beans look instances up on each request, so they pick up changes as soon as the cache is updated. With Micronaut Cache, the discovery client also caches the instances it looks up, in the `discovery-client` cache, and keeps serving them until that cache expires; disable it so that requests follow the watch:
+
+.Following the watch with Micronaut Cache
+[configuration]
+----
+micronaut:
+  caches:
+    discovery-client:
+      enabled: false
+----
+
+The watch plays the role of the catalog watch of Spring Cloud Consul and of the `refresh-period` cache of the SmallRye Stork Consul provider. Unlike the latter it learns of changes through blocking queries rather than periodic refreshes.
 
 NOTE: `consul.client.discovery.watch` watches service instances. Watching configuration stored in the Consul KV store is configured separately with `consul.client.watch`, see <<serviceDiscoveryConsulConsulWatch, Consul Watch>>.

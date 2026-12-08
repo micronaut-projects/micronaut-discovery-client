@@ -117,8 +117,14 @@ public final class ConsulServiceInstanceWatcher {
      * @return The instances
      */
     public Publisher<List<ServiceInstance>> getInstances(String serviceId, Supplier<Publisher<List<ServiceInstance>>> directQuery) {
+        // the watch is looked up on each subscription: a lookup subscribed to after the idle eviction of the watch it
+        // would have read starts a new watch rather than serving the last snapshot of the stopped one
+        return Mono.defer(() -> lookup(serviceId, directQuery));
+    }
+
+    private Mono<List<ServiceInstance>> lookup(String serviceId, Supplier<Publisher<List<ServiceInstance>>> directQuery) {
         if (closed) {
-            return directQuery.get();
+            return Mono.from(directQuery.get());
         }
         // refreshing the access time is atomic with the idle eviction of the watch, see ServiceWatch#evictIfIdle, so a
         // lookup either keeps the watch alive or starts a new one
@@ -130,25 +136,22 @@ public final class ConsulServiceInstanceWatcher {
         watch.start();
         if (closed) {
             stop(watch);
-            return directQuery.get();
+            return Mono.from(directQuery.get());
         }
-        // the source is chosen when the lookup is subscribed to, as the watch may have failed since it was requested
-        return Mono.defer(() -> {
-            if (closed || watch.failing) {
-                return Mono.from(directQuery.get());
-            }
-            List<ServiceInstance> instances = watch.instances();
-            if (instances != null) {
-                return Mono.just(instances);
-            }
-            return Mono.fromFuture(watch.firstResult, true)
-                .timeout(initialQueryTimeout)
-                .then(Mono.defer(() -> {
-                    List<ServiceInstance> first = watch.failing ? null : watch.instances();
-                    return first != null ? Mono.just(first) : Mono.from(directQuery.get());
-                }))
-                .onErrorResume(e -> Mono.from(directQuery.get()));
-        });
+        if (watch.failing) {
+            return Mono.from(directQuery.get());
+        }
+        List<ServiceInstance> instances = watch.instances();
+        if (instances != null) {
+            return Mono.just(instances);
+        }
+        return Mono.fromFuture(watch.firstResult, true)
+            .timeout(initialQueryTimeout)
+            .then(Mono.defer(() -> {
+                List<ServiceInstance> first = watch.failing ? null : watch.instances();
+                return first != null ? Mono.just(first) : Mono.from(directQuery.get());
+            }))
+            .onErrorResume(e -> Mono.from(directQuery.get()));
     }
 
     /**
