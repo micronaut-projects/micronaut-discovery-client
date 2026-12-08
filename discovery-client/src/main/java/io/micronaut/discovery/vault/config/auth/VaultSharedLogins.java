@@ -25,6 +25,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 /**
@@ -76,47 +77,58 @@ public final class VaultSharedLogins {
     }
 
     /**
+     * @return The number of shared logins that still hold their login, because it is in progress
+     */
+    static int inProgress() {
+        return (int) LOGINS.values().stream().filter(SharedLogin::isInProgress).count();
+    }
+
+    /**
      * A login, in progress or completed. It is removed when it fails, so that the next caller logs in again. Once it
      * completed only its token and expiry are kept: the login, and with it the supplier and the Vault client it calls,
      * is released.
      */
     private static final class SharedLogin {
         // the login while it is in progress, shared by the callers, cleared once it completed
-        volatile @Nullable Mono<String> inProgress;
+        final AtomicReference<@Nullable Mono<String>> inProgress = new AtomicReference<>();
         // set once the login completed, before inProgress is cleared
-        volatile @Nullable String token;
+        volatile @Nullable String completedToken;
         volatile @Nullable Instant expiresAt;
 
         SharedLogin(Object key, Supplier<Mono<AbstractVaultLoginTokenSupplier.LeasedToken>> login) {
-            this.inProgress = Mono.defer(login)
+            inProgress.set(Mono.defer(login)
                 .doOnNext(this::completed)
                 // replays the token to the callers that took the login while it was in progress. Without an expiry,
                 // which would schedule a task that keeps the login reachable until the lease ends
                 .cache(leased -> CACHED_FOREVER, e -> Duration.ZERO, () -> Duration.ZERO)
                 .map(AbstractVaultLoginTokenSupplier.LeasedToken::token)
-                .doOnError(e -> LOGINS.remove(key, this));
+                .doOnError(e -> LOGINS.remove(key, this)));
         }
 
         /**
          * @return The token, from the login in progress or the completed one
          */
         Mono<String> token() {
-            String completed = token;
+            String completed = completedToken;
             if (completed != null) {
                 return Mono.just(completed);
             }
-            Mono<String> login = inProgress;
+            Mono<String> login = inProgress.get();
             if (login != null) {
                 return login;
             }
             // the login completed since the token was read: it sets the token before clearing the login in progress
-            return Mono.just(Objects.requireNonNull(token));
+            return Mono.just(Objects.requireNonNull(completedToken));
+        }
+
+        boolean isInProgress() {
+            return inProgress.get() != null;
         }
 
         private void completed(AbstractVaultLoginTokenSupplier.LeasedToken leased) {
             expiresAt = expiry(leased.validity());
-            token = leased.token();
-            inProgress = null;
+            completedToken = leased.token();
+            inProgress.set(null);
         }
 
         boolean isExpired() {
