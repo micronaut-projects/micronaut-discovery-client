@@ -445,7 +445,8 @@ public class ConsulConfiguration extends DiscoveryClientConfiguration {
             if (serviceTags != null) {
                 return serviceTags;
             }
-            String tag = tags.get(serviceId);
+            // through the getter, which subclasses may override to supply the tags
+            String tag = getTags().get(serviceId);
             if (tag != null) {
                 return Collections.singletonList(tag);
             }
