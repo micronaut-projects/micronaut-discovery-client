@@ -62,10 +62,8 @@ public abstract class AbstractVaultLoginTokenSupplier implements VaultTokenSuppl
         return Mono.defer(() -> {
             Object sharedKey = getSharedLoginKey();
             if (sharedKey != null) {
-                String token = VaultSharedLogins.get(sharedKey);
-                if (token != null) {
-                    return Mono.just(token);
-                }
+                // shared by key, also while in progress, with the suppliers of the other contexts
+                return VaultSharedLogins.token(sharedKey, this::login);
             }
             Mono<String> current = sharedLogin.get();
             if (current != null) {
@@ -75,11 +73,6 @@ public abstract class AbstractVaultLoginTokenSupplier implements VaultTokenSuppl
             // secret ID. A successful login stays shared and replays its token until its lease ends.
             AtomicReference<Mono<String>> self = new AtomicReference<>();
             Mono<String> login = Mono.defer(this::login)
-                .doOnNext(token -> {
-                    if (sharedKey != null) {
-                        VaultSharedLogins.put(sharedKey, token.token(), token.validity());
-                    }
-                })
                 .cache(LeasedToken::validity, e -> Duration.ZERO, () -> Duration.ZERO)
                 .map(LeasedToken::token)
                 .doOnError(e -> sharedLogin.compareAndSet(self.get(), null));
@@ -178,7 +171,7 @@ public abstract class AbstractVaultLoginTokenSupplier implements VaultTokenSuppl
      * @param token The client token
      * @param validity How long the token can be used
      */
-    private record LeasedToken(String token, Duration validity) {
+    record LeasedToken(String token, Duration validity) {
 
         @Override
         public String toString() {
