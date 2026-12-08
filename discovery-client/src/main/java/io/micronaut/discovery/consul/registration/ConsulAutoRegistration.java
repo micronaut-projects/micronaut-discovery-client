@@ -51,12 +51,12 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Auto registration implementation for consul.
@@ -80,8 +80,8 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     // guarded by recoveryLock
     private boolean deregistered;
     // complete once the registration sent to Consul they track completed, failed or was cancelled, one per registration
-    // in flight, guarded by recoveryLock
-    private final Set<Mono<Void>> pendingRegistrations = new HashSet<>();
+    // in flight, added while holding recoveryLock
+    private final Set<Mono<Void>> pendingRegistrations = ConcurrentHashMap.newKeySet();
 
     /**
      * @param environment            The environment
@@ -234,13 +234,15 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     private <T> Mono<T> tracked(Mono<T> registration) {
         Sinks.Empty<Void> completed = Sinks.empty();
         Mono<Void> pending = completed.asMono();
+        // without the lock: a fail-fast de-registration may wait for this registration while it holds the lock
         Runnable release = () -> {
-            synchronized (recoveryLock) {
-                pendingRegistrations.remove(pending);
-            }
+            pendingRegistrations.remove(pending);
             completed.tryEmitEmpty();
         };
         synchronized (recoveryLock) {
+            // in the same critical section, so that a concurrent de-registration either waits for this registration or
+            // happens before it was cleared, and a re-registration only gets here once it checked it is not de-registered
+            deregistered = false;
             pendingRegistrations.add(pending);
         }
         return registration.doOnTerminate(release).doOnCancel(release);
@@ -249,11 +251,6 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     @Override
     protected void register(ServiceInstance instance) {
         String checkStatus = recoveryCheckStatus.get();
-        if (checkStatus == null) {
-            synchronized (recoveryLock) {
-                deregistered = false;
-            }
-        }
         register(instance, checkStatus != null ? checkStatus : DEFAULT_CHECK_STATUS);
     }
 
