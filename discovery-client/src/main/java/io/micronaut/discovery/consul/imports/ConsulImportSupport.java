@@ -45,16 +45,18 @@ import java.util.Optional;
 @Internal
 final class ConsulImportSupport {
 
-    public Map<String, Object> load(ApplicationContext context, String path, String format, @Nullable String datacenter) {
+    public Map<String, Object> load(ApplicationContext context, String path, String format, @Nullable String datacenter, boolean optional) {
         ConsulClient consulClient = context.getBean(ConsulClient.class);
         List<KeyValue> keyValues;
         try {
             keyValues = Flux.from(consulClient.readValues(path, datacenter, null, null)).blockFirst();
         } catch (HttpClientResponseException e) {
-            if (e.getStatus() != HttpStatus.NOT_FOUND) {
+            // the code is compared, as converting an unknown status to HttpStatus would fail and hide the response
+            if (!optional || e.code() != HttpStatus.NOT_FOUND.getCode()) {
+                // a required import fails, so that its retries run in case the path appears
                 throw e;
             }
-            // the path does not exist: an empty result lets an optional import be skipped
+            // the path does not exist: an empty result lets the optional import be skipped
             return Map.of();
         }
         if (keyValues == null || keyValues.isEmpty()) {

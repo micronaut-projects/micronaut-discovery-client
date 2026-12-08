@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 class ConsulImportRetrySpec extends Specification {
 
-    // the Consul client retries a failing read three times within an import attempt
+    // the Consul client retries a failing read, a 404 included, three times within an import attempt
     private static final int REQUESTS_PER_ATTEMPT = 4
 
     @AutoCleanup
@@ -93,6 +93,23 @@ class ConsulImportRetrySpec extends Specification {
         context?.close()
     }
 
+    void 'a required consul import of a path missing on the first attempt retries until the path appears'() {
+        given: 'Consul answers 404 to every request of the first import attempt'
+        controller.missingFor(REQUESTS_PER_ATTEMPT)
+
+        when:
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': "consul://localhost:${consulServer.port}/config/application?retry-attempts=1&retry-delay=10ms"
+        ])
+
+        then: 'the import is retried, and loads the path once it exists'
+        context.getRequiredProperty('message', String) == 'hello'
+        controller.calls.get() > REQUESTS_PER_ATTEMPT
+
+        cleanup:
+        context?.close()
+    }
+
     void 'consul import URI resolves the host and port placeholders of the migrated defaultZone'() {
         given:
         controller.reset(0)
@@ -128,10 +145,12 @@ class ConsulImportRetrySpec extends Specification {
         volatile int failures
 
         volatile boolean notFound
+        volatile int missingCalls
 
         void reset(int failures) {
             this.failures = failures
             this.notFound = false
+            this.missingCalls = 0
             calls.set(0)
         }
 
@@ -140,10 +159,15 @@ class ConsulImportRetrySpec extends Specification {
             this.notFound = true
         }
 
+        void missingFor(int missingCalls) {
+            reset(0)
+            this.missingCalls = missingCalls
+        }
+
         @Get(uri = '/kv/{+key}', produces = MediaType.APPLICATION_JSON)
         HttpResponse<String> readValues(String key) {
             int call = calls.incrementAndGet()
-            if (notFound) {
+            if (notFound || call <= missingCalls) {
                 return HttpResponse.notFound()
             }
             if (call <= failures) {

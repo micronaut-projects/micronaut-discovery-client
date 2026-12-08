@@ -47,8 +47,8 @@ micronaut:
     name: hello-world
   config:
     import:
-      - "consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/application?retry-attempts=5&retry-delay=2s&retry-multiplier=2.0"
+      - "optional:consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/application?retry-attempts=5&retry-delay=2s&retry-multiplier=2.0"
       - "optional:consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/hello-world?retry-attempts=5&retry-delay=2s&retry-multiplier=2.0"
 ----
 
-Unlike the bootstrap client, an import does not derive the paths from the application name and the active environments. List every path you need, and add the environment-specific paths, such as `config/application,prod`, to the configuration file of that environment.
+Unlike the bootstrap client, an import does not derive the paths from the application name and the active environments. List every path you need, and add the environment-specific paths, such as `config/application,prod`, to the configuration file of that environment. Both imports are `optional:`, as the bootstrap client skips a path that does not exist; drop the prefix from a path the application cannot start without, so that its import fails, after its retries, when the path is missing.
