@@ -37,8 +37,11 @@ import org.reactivestreams.Subscription;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -59,12 +62,13 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
     private final HeartbeatConfiguration heartbeatConfiguration;
     private final ServiceInstanceIdGenerator idGenerator;
     private final AtomicReference<HealthStatus> lastStatus = new AtomicReference<>();
-    // guards deregistered and lastRegistration, so that a re-registration and a de-registration do not interleave
+    // guards deregistered and pendingRegistrations, so that a re-registration and a de-registration do not interleave
     private final Object recoveryLock = new Object();
     // guarded by recoveryLock
     private boolean deregistered;
-    // completes once the last registration sent to Eureka completed, failed or was cancelled, guarded by recoveryLock
-    private Mono<Void> lastRegistration = Mono.empty();
+    // complete once the registration sent to Eureka they track completed, failed or was cancelled, one per registration
+    // in flight, guarded by recoveryLock
+    private final Set<Mono<Void>> pendingRegistrations = new HashSet<>();
 
     /**
      * @param environment            The environment
@@ -184,13 +188,37 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
             synchronized (recoveryLock) {
                 // a heartbeat answered after the shutdown must not register the instance again
                 deregistered = true;
-                pendingRegistration = lastRegistration;
+                pendingRegistration = Mono.when(new ArrayList<>(pendingRegistrations));
             }
             // a registration still in flight would recreate the instance once it is de-registered, so it is awaited first
             Publisher<HttpStatus> deregisterPublisher = pendingRegistration.then(Mono.defer(() ->
                 Mono.from(eurekaClient.deregister(instanceInfo.getApp(), instanceInfo.getId()))));
             performDeregistration(EUREKA_SERVICE_NAME, registration, deregisterPublisher, instanceInfo.getApp());
         }
+    }
+
+    /**
+     * Tracks a registration until it completed, failed or was cancelled, so that a de-registration waits for every
+     * registration in flight, including recoveries that overlap and complete in any order.
+     *
+     * @param registration The registration
+     * @param <T>          The type of the outcome
+     * @return The registration, released before its outcome is delivered: a failed fail-fast registration stops the
+     * server, which de-registers
+     */
+    private <T> Mono<T> tracked(Mono<T> registration) {
+        Sinks.Empty<Void> completed = Sinks.empty();
+        Mono<Void> pending = completed.asMono();
+        Runnable release = () -> {
+            synchronized (recoveryLock) {
+                pendingRegistrations.remove(pending);
+            }
+            completed.tryEmitEmpty();
+        };
+        synchronized (recoveryLock) {
+            pendingRegistrations.add(pending);
+        }
+        return registration.doOnTerminate(release).doOnCancel(release);
     }
 
     @Override
@@ -212,15 +240,10 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
             customizeInstanceInfo(instanceInfo);
             validateApplicationName(instanceInfo.getApp());
 
-            Sinks.Empty<Void> completed = Sinks.empty();
-            Publisher<HttpStatus> registerPublisher = Mono.from(eurekaClient.register(instanceInfo.getApp(), instanceInfo))
-                // released before the outcome is handled: a failed fail-fast registration stops the server, which de-registers
-                .doOnTerminate(completed::tryEmitEmpty)
-                .doOnCancel(completed::tryEmitEmpty);
             synchronized (recoveryLock) {
                 deregistered = false;
-                lastRegistration = completed.asMono();
             }
+            Publisher<HttpStatus> registerPublisher = tracked(Mono.from(eurekaClient.register(instanceInfo.getApp(), instanceInfo)));
             performRegistration(EUREKA_SERVICE_NAME, registration, instance, registerPublisher);
         }
     }

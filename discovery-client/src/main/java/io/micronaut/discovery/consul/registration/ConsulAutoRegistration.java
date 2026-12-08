@@ -51,10 +51,12 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Auto registration implementation for consul.
@@ -77,8 +79,9 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     private final Object recoveryLock = new Object();
     // guarded by recoveryLock
     private boolean deregistered;
-    // completes once the last registration sent to Consul completed, failed or was cancelled, guarded by recoveryLock
-    private Mono<Void> lastRegistration = Mono.empty();
+    // complete once the registration sent to Consul they track completed, failed or was cancelled, one per registration
+    // in flight, guarded by recoveryLock
+    private final Set<Mono<Void>> pendingRegistrations = new HashSet<>();
 
     /**
      * @param environment            The environment
@@ -209,7 +212,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
             synchronized (recoveryLock) {
                 // a recovery triggered by a heartbeat sent before the shutdown must not register the instance again
                 deregistered = true;
-                pendingRegistration = lastRegistration;
+                pendingRegistration = Mono.when(new ArrayList<>(pendingRegistrations));
             }
             // a registration still in flight, such as a recovery Consul has not answered yet or is retried, would
             // recreate the service once it is de-registered, so it is awaited first
@@ -217,6 +220,30 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
             final String discoveryService = "Consul";
             performDeregistration(discoveryService, registration, deregisterPublisher, applicationName);
         }
+    }
+
+    /**
+     * Tracks a registration until it completed, failed or was cancelled, so that a de-registration waits for every
+     * registration in flight, including recoveries that overlap and complete in any order.
+     *
+     * @param registration The registration
+     * @param <T>          The type of the outcome
+     * @return The registration, released before its outcome is delivered: a failed fail-fast registration stops the
+     * server, which de-registers
+     */
+    private <T> Mono<T> tracked(Mono<T> registration) {
+        Sinks.Empty<Void> completed = Sinks.empty();
+        Mono<Void> pending = completed.asMono();
+        Runnable release = () -> {
+            synchronized (recoveryLock) {
+                pendingRegistrations.remove(pending);
+            }
+            completed.tryEmitEmpty();
+        };
+        synchronized (recoveryLock) {
+            pendingRegistrations.add(pending);
+        }
+        return registration.doOnTerminate(release).doOnCancel(release);
     }
 
     @Override
@@ -291,14 +318,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
                     serviceId,
                     meta,
                     createChecks(instance, registration, address, checkStatus));
-                Sinks.Empty<Void> completed = Sinks.empty();
-                Publisher<HttpStatus> registerFlowable = Mono.from(consulClient.register(serviceEntry))
-                    // released before the outcome is handled: a failed fail-fast registration stops the server, which de-registers
-                    .doOnTerminate(completed::tryEmitEmpty)
-                    .doOnCancel(completed::tryEmitEmpty);
-                synchronized (recoveryLock) {
-                    lastRegistration = completed.asMono();
-                }
+                Publisher<HttpStatus> registerFlowable = tracked(Mono.from(consulClient.register(serviceEntry)));
                 performRegistration("Consul", registration, instance, registerFlowable);
             }
         }

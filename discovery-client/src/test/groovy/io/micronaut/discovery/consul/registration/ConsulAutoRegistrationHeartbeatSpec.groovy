@@ -270,9 +270,32 @@ class ConsulAutoRegistrationHeartbeatSpec extends Specification {
         registrations.size() == 1
     }
 
+    void 'a de-registration waits for overlapping re-registrations that Consul answers in reverse order'() {
+        given: 'heartbeats Consul does not acknowledge, and a first re-registration Consul answers after the second'
+        List<String> events = new CopyOnWriteArrayList<>()
+        ConsulAutoRegistration autoRegistration = autoRegistration(Mono.empty(), Mono.error(new IllegalStateException('unexpected lookup')),
+                [Mono.delay(Duration.ofMillis(600)).thenReturn(HttpStatus.OK).doOnSuccess { events << 'registered first' },
+                 Mono.delay(Duration.ofMillis(100)).thenReturn(HttpStatus.OK).doOnSuccess { events << 'registered second' }],
+                events)
+
+        when: 'the instance de-registers while both re-registrations are in flight'
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+        autoRegistration.deregister(instance)
+
+        then: 'the de-registration is sent once Consul answered both, so neither undoes it'
+        new PollingConditions(timeout: 5).eventually {
+            // registrations of the same service may also be sent one after the other, so only the last event is fixed
+            assert events.size() == 3
+            assert events.last() == 'deregister'
+            assert events.toSet() == ['registered first', 'registered second', 'deregister'] as Set
+        }
+        registrations.size() == 2
+    }
+
     private ConsulAutoRegistration autoRegistration(Publisher<HttpStatus> heartbeatResult,
                                                     Publisher<Map<String, ConsulServiceEntry>> services = Mono.error(new IllegalStateException('unexpected lookup')),
-                                                    Publisher<HttpStatus> registerResult = Mono.just(HttpStatus.OK),
+                                                    Object registerResult = Mono.just(HttpStatus.OK),
                                                     List<String> events = []) {
         ConsulClient consulClient = Stub(ConsulClient) {
             pass(*_) >> heartbeatResult
@@ -281,7 +304,7 @@ class ConsulAutoRegistrationHeartbeatSpec extends Specification {
             deregister(_ as String) >> Mono.fromCallable { events << 'deregister'; HttpStatus.OK }
             register(_ as ConsulNewServiceEntry) >> { ConsulNewServiceEntry entry ->
                 registrations << entry
-                registerResult
+                registerResult instanceof List ? registerResult.remove(0) : registerResult
             }
         }
         ConsulAutoRegistration autoRegistration = new ConsulAutoRegistration(

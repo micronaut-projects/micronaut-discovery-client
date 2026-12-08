@@ -136,8 +136,28 @@ class EurekaAutoRegistrationHeartbeatSpec extends Specification {
         registrations == 1
     }
 
+    void 'a de-registration waits for overlapping re-registrations that Eureka answers in reverse order'() {
+        given: 'heartbeats Eureka does not acknowledge, and a first re-registration Eureka answers after the second'
+        List<String> events = new CopyOnWriteArrayList<>()
+        EurekaAutoRegistration autoRegistration = autoRegistration(Mono.empty(),
+                [Mono.delay(Duration.ofMillis(600)).thenReturn(HttpStatus.NO_CONTENT).doOnSuccess { events << 'registered first' },
+                 Mono.delay(Duration.ofMillis(100)).thenReturn(HttpStatus.NO_CONTENT).doOnSuccess { events << 'registered second' }],
+                events)
+
+        when: 'the instance de-registers while both re-registrations are in flight'
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+        autoRegistration.deregister(instance)
+
+        then: 'the de-registration is sent once Eureka answered both, so neither undoes it'
+        new PollingConditions(timeout: 5).eventually {
+            assert events == ['registered second', 'registered first', 'deregister']
+        }
+        registrations == 2
+    }
+
     private EurekaAutoRegistration autoRegistration(Publisher<HttpStatus> heartbeatResult,
-                                                    Publisher<HttpStatus> registerResult = Mono.just(HttpStatus.NO_CONTENT),
+                                                    Object registerResult = Mono.just(HttpStatus.NO_CONTENT),
                                                     List<String> events = []) {
         EurekaClient eurekaClient = Stub(EurekaClient) {
             heartbeat(_, _) >> heartbeatResult
@@ -145,7 +165,7 @@ class EurekaAutoRegistrationHeartbeatSpec extends Specification {
             deregister(_, _) >> Mono.fromCallable { events << 'deregister'; HttpStatus.OK }
             register(_, _ as InstanceInfo) >> {
                 registrations++
-                registerResult
+                registerResult instanceof List ? registerResult.remove(0) : registerResult
             }
         }
         EurekaAutoRegistration autoRegistration = new EurekaAutoRegistration(
