@@ -110,13 +110,15 @@ class SpringCloudConfigImportTest {
         try (EmbeddedServer emptyServer = ApplicationContext.run(EmbeddedServer.class, Map.of(
             SpringCloudConfigStubServer.ENABLED, true, SpringCloudConfigStubServer.EMPTY_REPOSITORY, true))) {
             // the server returns an environment without property sources
+            List<String> requests = emptyServer.getApplicationContext().getBean(SpringCloudConfigStubServer.class).getRequests();
             assertThrows(ConfigurationException.class, () -> run("springcloud://localhost:" + emptyServer.getPort()
                 + "/unknown/default").close());
+            long requestsBeforeOptionalImport = requests.stream().filter("unknown/default"::equals).count();
             try (ApplicationContext context = run("optional:springcloud://localhost:" + emptyServer.getPort() + "/unknown/default")) {
                 assertFalse(context.containsProperty("greeting"));
             }
-            assertTrue(emptyServer.getApplicationContext().getBean(SpringCloudConfigStubServer.class).getRequests()
-                .contains("unknown/default"));
+            // the optional import reads the environment too, rather than being skipped
+            assertTrue(requests.stream().filter("unknown/default"::equals).count() > requestsBeforeOptionalImport);
         }
     }
 
