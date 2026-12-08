@@ -37,7 +37,7 @@ class ConsulImportSupportSpec extends Specification {
         consulClient.readValues('/config/application', null, null, null) >> Flux.just([keyValue('/config/application', '{"message":"hello"}')])
 
         when:
-        support.load(context, '/config/application', 'toml', null)
+        support.load(context, '/config/application', 'toml', null, false)
 
         then:
         ConfigurationException e = thrown()
@@ -53,7 +53,7 @@ class ConsulImportSupportSpec extends Specification {
         ])
 
         when:
-        Map<String, Object> result = support.load(context, '/config/application', RemoteConfigImportOptionBinder.FORMAT_FILE, null)
+        Map<String, Object> result = support.load(context, '/config/application', RemoteConfigImportOptionBinder.FORMAT_FILE, null, false)
 
         then:
         result.isEmpty()
