@@ -104,11 +104,16 @@ public class ConsulHealthIndicator implements HealthIndicator {
                 details.putAll(tuple.getT2());
                 return up(details);
             });
-        }).onErrorResume(throwable -> {
-            HealthResult.Builder builder = HealthResult.builder(ConsulClient.SERVICE_ID, HealthStatus.DOWN);
-            builder.exception(throwable);
-            return Flux.just(builder.build());
-        });
+        })
+            // the Micronaut Reactor HTTP client turns a 404 into an empty result: Consul is down rather than unreported
+            .switchIfEmpty(Mono.fromSupplier(() -> down(new IllegalStateException("Consul returned no leader"))))
+            .onErrorResume(throwable -> Flux.just(down(throwable)));
+    }
+
+    private static HealthResult down(Throwable throwable) {
+        HealthResult.Builder builder = HealthResult.builder(ConsulClient.SERVICE_ID, HealthStatus.DOWN);
+        builder.exception(throwable);
+        return builder.build();
     }
 
     private static HealthResult up(Map<String, Object> details) {

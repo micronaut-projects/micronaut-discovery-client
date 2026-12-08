@@ -138,6 +138,19 @@ class ConsulHealthIndicatorSpec extends Specification {
         !details.containsKey('service')
     }
 
+    void "a leader lookup completing empty reports Consul as down"() {
+        given: 'the Micronaut Reactor HTTP client completes empty when Consul answers 404'
+        def client = [status: { -> Mono.empty() }] as ConsulClient
+
+        when:
+        HealthResult result = Mono.from(indicator(client).result).block()
+
+        then:
+        result.name == 'consul'
+        result.status == HealthStatus.DOWN
+        (result.details as Map).error.toString().contains('Consul returned no leader')
+    }
+
     void "successful lookups answering an empty catalog and no instance report an unregistered service"() {
         given:
         def client = [
