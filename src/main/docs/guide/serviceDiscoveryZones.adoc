@@ -20,7 +20,7 @@ When registering with Consul, the zone is added to the service metadata (`Meta`)
 
 The zone of a discovered link:{micronautapi}discovery/ServiceInstance[ServiceInstance] is returned by `getZone()`:
 
-- For Consul, it is the `zone` key of the service metadata, or else of a `zone=...` tag.
+- For Consul, it is the `zone` key of the service metadata, or else of a `zone=...` tag, or else the `zone` key of the node metadata (`Node.Meta`), which gives the zone of all the services of a node.
 - For Eureka, it is the availability zone of an instance running on AWS (`AmazonInfo`), or else the `zone` key of the instance metadata.
 
 == Preferring Instances in the Same Zone
