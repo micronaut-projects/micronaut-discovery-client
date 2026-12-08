@@ -84,10 +84,15 @@ class ConsulServiceInstanceWatcherSpec extends Specification {
         elapsedMillis < 2000
         !watcher.isWatching('inventory')
 
+        and: 'the failing query is retried'
+        conditions.eventually {
+            assert calls.get() >= 2
+        }
+
         when:
         sleep(1000)
 
-        then: 'the failing query is retried with a backoff'
+        then: 'with a backoff rather than in a tight loop'
         calls.get() <= 5
     }
 
@@ -156,6 +161,96 @@ class ConsulServiceInstanceWatcherSpec extends Specification {
         lookup()*.metadata*.get('zone', String).collect { it.orElse(null) } == ['b']
     }
 
+    void 'a lookup subscribed to after the watch failed queries Consul directly'() {
+        given: 'a lookup requested while the first query is in flight'
+        respond = { healthy(['zone': 'a']) }
+        def pending = watcher.getInstances('inventory', { Mono.just(DIRECT) })
+
+        when: 'the first query succeeds, then a later query fails'
+        conditions.eventually {
+            assert watcher.isWatching('inventory')
+        }
+        respond = { Mono.error(new IOException('Connection refused')) }
+        conditions.eventually {
+            assert !watcher.isWatching('inventory')
+        }
+
+        then: 'the lookup is subscribed to only now, and does not serve the snapshot of the failed watch'
+        Flux.from(pending).blockFirst() == DIRECT
+    }
+
+    void 'a warm watch answered without a body fails instead of announcing that every instance disappeared'() {
+        given:
+        respond = { healthy(['zone': 'a']) }
+
+        expect:
+        lookup()*.host == ['10.0.0.1']
+        conditions.eventually {
+            assert watcher.isWatching('inventory')
+        }
+
+        when: 'Consul answers 200 without a body'
+        respond = { Mono.just(HttpResponse.<List<ConsulHealthEntry>>ok().header(ConsulServiceWatchClient.HEADER_CONSUL_INDEX, String.valueOf(index.incrementAndGet()))) }
+
+        then:
+        conditions.eventually {
+            assert !watcher.isWatching('inventory')
+        }
+        events.isEmpty()
+        lookup() == DIRECT
+    }
+
+    void 'a warm watch answered with an empty list clears its snapshot'() {
+        given:
+        respond = { healthy(['zone': 'a']) }
+
+        expect:
+        lookup()*.host == ['10.0.0.1']
+        conditions.eventually {
+            assert watcher.isWatching('inventory')
+        }
+
+        when: 'every instance is deregistered'
+        respond = { Mono.just(HttpResponse.ok([]).header(ConsulServiceWatchClient.HEADER_CONSUL_INDEX, String.valueOf(index.incrementAndGet()))) }
+
+        then:
+        conditions.eventually {
+            assert events.size() == 1
+        }
+        events[0].instances.isEmpty()
+        watcher.isWatching('inventory')
+        lookup().isEmpty()
+    }
+
+    void 'a change of a node metadata key the service overrides publishes no event'() {
+        given:
+        respond = { healthy(['zone': 'a', 'rack': 'r1'], ['zone': 'service-zone']) }
+
+        expect:
+        lookup()*.metadata*.get('zone', String).collect { it.orElse(null) } == ['service-zone']
+        conditions.eventually {
+            assert calls.get() > 2
+        }
+
+        when: 'only the overridden key changes on the node'
+        respond = { healthy(['zone': 'b', 'rack': 'r1'], ['zone': 'service-zone']) }
+        int before = calls.get()
+        conditions.eventually {
+            assert calls.get() > before + 2
+        }
+
+        then:
+        events.isEmpty()
+
+        when: 'a key the service does not override changes'
+        respond = { healthy(['zone': 'b', 'rack': 'r2'], ['zone': 'service-zone']) }
+
+        then:
+        conditions.eventually {
+            assert events.size() == 1
+        }
+    }
+
     void 'the request timeout of the Consul client is raised to cover the blocking query wait'() {
         given:
         ConsulConfiguration consulConfiguration = new ConsulConfiguration()
@@ -176,9 +271,9 @@ class ConsulServiceInstanceWatcherSpec extends Specification {
         Flux.from(watcher.getInstances('inventory', { Mono.just(DIRECT) })).blockFirst()
     }
 
-    private Mono<HttpResponse<List<ConsulHealthEntry>>> healthy(Map<String, String> nodeMeta) {
+    private Mono<HttpResponse<List<ConsulHealthEntry>>> healthy(Map<String, String> nodeMeta, Map<String, String> serviceMeta = null) {
         ConsulCatalogEntry node = new ConsulCatalogEntry('node-1', '10.0.0.1', 'dc1', null, nodeMeta, null)
-        ConsulServiceEntry service = new ConsulServiceEntry('inventory', null, 8080, [], 'inventory-1', null)
+        ConsulServiceEntry service = new ConsulServiceEntry('inventory', null, 8080, [], 'inventory-1', serviceMeta)
         Mono.just(HttpResponse.ok([new ConsulHealthEntry(node, service, [])])
             .header(ConsulServiceWatchClient.HEADER_CONSUL_INDEX, String.valueOf(index.incrementAndGet())))
     }

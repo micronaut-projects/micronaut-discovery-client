@@ -43,6 +43,7 @@ import reactor.core.scheduler.Schedulers;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -131,7 +132,11 @@ public final class ConsulServiceInstanceWatcher {
             stop(watch);
             return directQuery.get();
         }
-        if (!watch.failing) {
+        // the source is chosen when the lookup is subscribed to, as the watch may have failed since it was requested
+        return Mono.defer(() -> {
+            if (closed || watch.failing) {
+                return Mono.from(directQuery.get());
+            }
             List<ServiceInstance> instances = watch.instances();
             if (instances != null) {
                 return Mono.just(instances);
@@ -139,12 +144,11 @@ public final class ConsulServiceInstanceWatcher {
             return Mono.fromFuture(watch.firstResult, true)
                 .timeout(initialQueryTimeout)
                 .then(Mono.defer(() -> {
-                    List<ServiceInstance> first = watch.instances();
+                    List<ServiceInstance> first = watch.failing ? null : watch.instances();
                     return first != null ? Mono.just(first) : Mono.from(directQuery.get());
                 }))
                 .onErrorResume(e -> Mono.from(directQuery.get()));
-        }
-        return directQuery.get();
+        });
     }
 
     /**
@@ -302,6 +306,11 @@ public final class ConsulServiceInstanceWatcher {
                 return Mono.error(new IllegalStateException(
                     "Consul returned status " + code + " for the instances of service " + serviceId));
             }
+            // a response without a body says nothing about the instances, unlike an empty list
+            if (response.getBody().isEmpty()) {
+                return Mono.error(new IllegalStateException(
+                    "Consul returned no body for the instances of service " + serviceId));
+            }
             return Mono.just(response);
         }
 
@@ -332,7 +341,7 @@ public final class ConsulServiceInstanceWatcher {
             }
             String header = response.getHeaders().get(ConsulServiceWatchClient.HEADER_CONSUL_INDEX);
             index.updateAndGet(current -> nextIndex(current, header));
-            List<ConsulHealthEntry> entries = response.getBody().orElse(Collections.emptyList());
+            List<ConsulHealthEntry> entries = response.getBody().orElseThrow();
             String scheme = consulConfiguration.getDiscovery().getSchemes().getOrDefault(serviceId, "http");
             List<ServiceInstance> newInstances = new ArrayList<>(entries.size());
             Set<InstanceState> newStates = new HashSet<>();
@@ -425,18 +434,16 @@ public final class ConsulServiceInstanceWatcher {
      * @param node    The node name
      * @param address The address of the instance
      * @param port    The port of the instance
-     * @param tags    The tags of the instance
-     * @param nodeMeta The metadata of the node, which the metadata of the instance overrides
- * @param meta    The metadata of the instance
-     * @param checks  The status of each check
+     * @param tags     The tags of the instance
+     * @param metadata The metadata of the instance as {@link ConsulServiceInstance#getMetadata()} exposes it
+     * @param checks   The status of each check
      */
     private record InstanceState(@Nullable String id,
                                  @Nullable String node,
                                  @Nullable String address,
                                  @Nullable Integer port,
                                  @Nullable List<String> tags,
-                                 @Nullable Map<String, String> nodeMeta,
-                                 @Nullable Map<String, String> meta,
+                                 Map<String, String> metadata,
                                  Map<String, String> checks) {
 
         static InstanceState of(ConsulHealthEntry entry) {
@@ -457,10 +464,34 @@ public final class ConsulServiceInstanceWatcher {
                 address,
                 service != null ? service.port() : null,
                 service != null ? service.tags() : null,
-                entry.node() != null ? entry.node().nodeMetadata() : null,
-                service != null ? service.meta() : null,
+                metadata(entry),
                 checks
             );
+        }
+
+        /**
+         * The metadata of an instance with the precedence of {@link ConsulServiceInstance#getMetadata()}: the metadata
+         * of the node, overridden by the {@code key=value} tags, overridden by the metadata of the service. A change
+         * that an override hides is no change for the callers.
+         */
+        private static Map<String, String> metadata(ConsulHealthEntry entry) {
+            Map<String, String> metadata = new HashMap<>();
+            if (entry.node() != null && entry.node().nodeMetadata() != null) {
+                metadata.putAll(entry.node().nodeMetadata());
+            }
+            ConsulServiceEntry service = entry.service();
+            if (service != null && service.tags() != null) {
+                for (String tag : service.tags()) {
+                    int i = tag.indexOf('=');
+                    if (i > -1) {
+                        metadata.put(tag.substring(0, i), tag.substring(i + 1));
+                    }
+                }
+            }
+            if (service != null && service.meta() != null) {
+                metadata.putAll(service.meta());
+            }
+            return metadata;
         }
     }
 }
