@@ -360,7 +360,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
      * @param serviceId The service ID
      * @param checks    The checks of the registration
      * @param register  The registration
-     * @return The registration followed by the deregistration of the dropped checks
+     * @return The tracked registration followed by the deregistration of the dropped checks
      */
     private Publisher<HttpStatus> deregisterDroppedChecks(String serviceId, List<ConsulCheck> checks, Publisher<HttpStatus> register) {
         Set<String> checkIds = new HashSet<>();
@@ -374,8 +374,9 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
         Mono<Void> previous = state.replaceLast(done.asMono());
         // starts once the previous registration of the service and its deregistrations completed, failed or were
         // cancelled. Released before the outcome is delivered: a failed fail-fast registration stops the server, whose
-        // de-registration waits for the registrations queued after it
-        return previous.then(registration)
+        // de-registration waits for the registrations queued after it. It is no longer pending before the next one
+        // starts, which may fail at once and de-register on this thread, waiting for the pending registrations
+        return tracked(previous.then(registration))
             .doOnTerminate(done::tryEmitEmpty)
             .doOnCancel(done::tryEmitEmpty);
     }
@@ -431,7 +432,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
                     serviceId,
                     meta,
                     checks);
-                Publisher<HttpStatus> registerFlowable = tracked(Mono.from(deregisterDroppedChecks(serviceId, checks, consulClient.register(serviceEntry))));
+                Publisher<HttpStatus> registerFlowable = deregisterDroppedChecks(serviceId, checks, consulClient.register(serviceEntry));
                 performRegistration("Consul", registration, instance, registerFlowable);
             }
         }
