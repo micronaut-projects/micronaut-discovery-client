@@ -17,16 +17,20 @@ package io.micronaut.discovery.vault.config.auth;
 
 import io.micronaut.core.annotation.Internal;
 import org.jspecify.annotations.Nullable;
+import reactor.core.publisher.Mono;
 
+import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 /**
- * The Vault tokens obtained by a login, shared until their lease ends by the token suppliers that log in with the same
- * credentials. The configuration imports of the bootstrap and application contexts each create their own supplier,
- * and logging in a second time would fail with single-use credentials such as an AppRole secret ID.
+ * The Vault logins shared, while they are in progress and then until the lease of their token ends, by the token
+ * suppliers that log in with the same credentials. The configuration imports of the bootstrap and application contexts
+ * each create their own supplier, and logging in a second time would fail with single-use credentials such as an
+ * AppRole secret ID.
  *
  * @author graemerocher
  * @since 5.3.0
@@ -34,46 +38,73 @@ import java.util.concurrent.ConcurrentHashMap;
 @Internal
 public final class VaultSharedLogins {
 
-    private static final Map<Object, SharedToken> TOKENS = new ConcurrentHashMap<>();
+    private static final Map<Object, SharedLogin> LOGINS = new ConcurrentHashMap<>();
 
     private VaultSharedLogins() {
     }
 
     /**
-     * Forget all the shared tokens, so that the next suppliers log in again.
+     * Forget all the shared logins, so that the next suppliers log in again.
      */
     public static void clear() {
-        TOKENS.clear();
+        LOGINS.clear();
     }
 
-    static @Nullable String get(Object key) {
-        SharedToken shared = TOKENS.get(key);
-        if (shared == null) {
-            return null;
-        }
-        if (shared.expiresAt() != null && !Instant.now().isBefore(shared.expiresAt())) {
-            TOKENS.remove(key, shared);
-            return null;
-        }
-        return shared.token();
+    /**
+     * Returns the token of the shared login with the given key, logging in if there is none or if its lease ended.
+     * Concurrent callers share the login in progress.
+     *
+     * @param key   The key identifying the Vault server, the auth method and the credentials
+     * @param login Logs in
+     * @return The token
+     */
+    static Mono<String> token(Object key, Supplier<Mono<AbstractVaultLoginTokenSupplier.LeasedToken>> login) {
+        // the logins of other keys are evicted too, so that rotated credentials do not stay in the map
+        LOGINS.values().removeIf(SharedLogin::isExpired);
+        return LOGINS.compute(key, (k, existing) ->
+            existing != null && !existing.isExpired() ? existing : new SharedLogin(k, login)).token;
     }
 
-    static void put(Object key, String token, Duration validity) {
-        Instant expiresAt;
-        try {
-            expiresAt = Instant.now().plus(validity);
-        } catch (ArithmeticException | java.time.DateTimeException _) {
-            // a token that does not expire
-            expiresAt = null;
-        }
-        TOKENS.put(key, new SharedToken(token, expiresAt));
+    /**
+     * @return The number of shared logins
+     */
+    static int size() {
+        return LOGINS.size();
     }
 
-    private record SharedToken(String token, @Nullable Instant expiresAt) {
+    /**
+     * A login, in progress or completed. It is removed when it fails, so that the next caller logs in again.
+     */
+    private static final class SharedLogin {
+        final Mono<String> token;
+        // set once the login completed, guarded by its volatility
+        volatile @Nullable Instant expiresAt;
+
+        SharedLogin(Object key, Supplier<Mono<AbstractVaultLoginTokenSupplier.LeasedToken>> login) {
+            this.token = Mono.defer(login)
+                .doOnNext(leased -> expiresAt = expiry(leased.validity()))
+                .cache(AbstractVaultLoginTokenSupplier.LeasedToken::validity, e -> Duration.ZERO, () -> Duration.ZERO)
+                .map(AbstractVaultLoginTokenSupplier.LeasedToken::token)
+                .doOnError(e -> LOGINS.remove(key, this));
+        }
+
+        boolean isExpired() {
+            Instant expiry = expiresAt;
+            return expiry != null && !Instant.now().isBefore(expiry);
+        }
+
+        private static Instant expiry(Duration validity) {
+            try {
+                return Instant.now().plus(validity);
+            } catch (ArithmeticException | DateTimeException _) {
+                // a token that does not expire
+                return Instant.MAX;
+            }
+        }
 
         @Override
         public String toString() {
-            return "SharedToken[expiresAt=" + expiresAt + "]";
+            return "SharedLogin[expiresAt=" + expiresAt + "]";
         }
     }
 }
