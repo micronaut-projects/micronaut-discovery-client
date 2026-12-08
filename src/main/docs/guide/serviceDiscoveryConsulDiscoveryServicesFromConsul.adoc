@@ -48,7 +48,7 @@ consul:
 |A map of service ID to the tags to query with. Only instances that carry every tag are returned. Each tag is sent as a repeated `tag` query parameter.
 
 |`default-query-tags`
-|The tags to query with for services that have no entry in `query-tags`.
+|The tags to query with for services that have no entry in either `query-tags` or the deprecated `tags` map.
 
 |`tags`
 |Deprecated: a map of service ID to a single tag. Use `query-tags` instead. It is still honored when a service has no entry in `query-tags`.

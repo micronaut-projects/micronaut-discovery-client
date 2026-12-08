@@ -66,8 +66,9 @@ public abstract class AbstractConsulClient implements ConsulClient {
     }
 
     /**
-     * Sets the client of the queries that take several tags, a filter expression or a consistency mode. Without it,
-     * for example for a subclass that is not a bean, those queries fall back to the original methods, see
+     * Sets the client of the queries that take several tags, a filter expression or a consistency mode. Queries
+     * without them still go through the original methods, so that overrides of those keep applying. Without it,
+     * for example for a subclass that is not a bean, every query falls back to the original methods, see
      * {@link ConsulOperations#findHealthyServices(String, Boolean, List, String, String, ConsistencyMode)}.
      *
      * @param queryClient The query client
@@ -131,7 +132,11 @@ public abstract class AbstractConsulClient implements ConsulClient {
         @Nullable String filter,
         @Nullable ConsistencyMode consistencyMode) {
         ConsulQueryClient client = queryClient;
-        if (client == null) {
+        boolean legacyQuery = (filter == null || filter.isEmpty())
+            && isDefault(consistencyMode)
+            && (tags == null || tags.size() <= 1);
+        if (client == null || legacyQuery) {
+            // a query the original method can express goes through it, so that overrides of it keep applying
             return ConsulClient.super.findHealthyServices(service, passing, tags, dc, filter, consistencyMode);
         }
         return client.queryHealthService(
@@ -153,7 +158,8 @@ public abstract class AbstractConsulClient implements ConsulClient {
         @Nullable String separator,
         @Nullable ConsistencyMode consistencyMode) {
         ConsulQueryClient client = queryClient;
-        if (client == null) {
+        if (client == null || isDefault(consistencyMode)) {
+            // a read the original method can express goes through it, so that overrides of it keep applying
             return ConsulClient.super.readValues(key, datacenter, raw, separator, consistencyMode);
         }
         return client.queryKeyValues(
@@ -164,5 +170,9 @@ public abstract class AbstractConsulClient implements ConsulClient {
             ConsistencyMode.consistentFlag(consistencyMode),
             ConsistencyMode.staleFlag(consistencyMode)
         );
+    }
+
+    private static boolean isDefault(@Nullable ConsistencyMode consistencyMode) {
+        return consistencyMode == null || consistencyMode == ConsistencyMode.DEFAULT;
     }
 }
