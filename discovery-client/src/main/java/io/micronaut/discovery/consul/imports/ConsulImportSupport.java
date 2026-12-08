@@ -59,6 +59,11 @@ final class ConsulImportSupport {
             // the path does not exist: an empty result lets the optional import be skipped
             return Map.of();
         }
+        if (keyValues == null && !optional) {
+            // the Micronaut Reactor HTTP client completes a 404 response empty: a required import fails, as with a
+            // 404 error, so that its retries run in case the path appears
+            throw new ConfigurationException("No Consul key-value pairs found at path [" + path + "]");
+        }
         if (keyValues == null || keyValues.isEmpty()) {
             return Map.of();
         }
