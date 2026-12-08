@@ -114,7 +114,7 @@ public class SpringCloudConfigHealthIndicator implements HealthIndicator {
             // the configuration loader rejects these settings, so the server must not be reported as UP with them
             SpringCloudConfigRequestHeadersFilter.validateAuthorization(configuration);
         } catch (ConfigurationException e) {
-            return Mono.just(HealthResult.builder(NAME, HealthStatus.DOWN).details(details).exception(e).build());
+            return Mono.just(down(details, e));
         }
         return Mono.from(read(applicationName, profiles, label))
             .map(response -> up(details, response))
@@ -124,9 +124,20 @@ public class SpringCloudConfigHealthIndicator implements HealthIndicator {
                 notFound.put("error", "The config server returned no environment");
                 return HealthResult.builder(NAME, HealthStatus.DOWN).details(notFound).build();
             }))
-            .onErrorResume(throwable -> Mono.just(HealthResult.builder(NAME, HealthStatus.DOWN)
-                .exception(throwable)
-                .build()));
+            .onErrorResume(throwable -> Mono.just(down(details, throwable)));
+    }
+
+    /**
+     * The builder's {@code exception} replaces the details, so the error is added to the request details instead.
+     *
+     * @param requestDetails The details of the request
+     * @param error          The error
+     * @return The DOWN result
+     */
+    private static HealthResult down(Map<String, Object> requestDetails, Throwable error) {
+        Map<String, Object> details = new LinkedHashMap<>(requestDetails);
+        details.put("error", error.getClass().getName() + ": " + error.getMessage());
+        return HealthResult.builder(NAME, HealthStatus.DOWN).details(details).build();
     }
 
     private Publisher<ConfigServerResponse> read(String applicationName, String profiles, @Nullable String label) {
