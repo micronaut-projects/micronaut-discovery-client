@@ -20,6 +20,8 @@ import io.micronaut.context.exceptions.ConfigurationException
 import io.micronaut.discovery.consul.client.v1.ConsulClient
 import io.micronaut.discovery.consul.client.v1.KeyValue
 import io.micronaut.discovery.imports.RemoteConfigImportOptionBinder
+import io.micronaut.http.HttpResponse
+import io.micronaut.http.client.exceptions.HttpClientResponseException
 import reactor.core.publisher.Flux
 import spock.lang.Specification
 
@@ -57,6 +59,49 @@ class ConsulImportSupportSpec extends Specification {
 
         then:
         result.isEmpty()
+    }
+
+    void 'a path the client answers with an empty result fails a required import and skips an optional one'() {
+        given: 'the Micronaut Reactor HTTP client completes empty when Consul answers 404'
+        context.getBean(ConsulClient) >> consulClient
+        consulClient.readValues('/config/missing', null, null, null) >> Flux.empty()
+
+        expect:
+        support.load(context, '/config/missing', RemoteConfigImportOptionBinder.FORMAT_NATIVE, null, true).isEmpty()
+
+        when:
+        support.load(context, '/config/missing', RemoteConfigImportOptionBinder.FORMAT_NATIVE, null, false)
+
+        then:
+        ConfigurationException e = thrown()
+        e.message == 'No Consul key-value pairs found at path [/config/missing]'
+    }
+
+    void 'an import fails on #description'() {
+        given:
+        context.getBean(ConsulClient) >> consulClient
+        consulClient.readValues('/config/application', null, null, null) >> Flux.error(error)
+
+        when:
+        support.load(context, '/config/application', RemoteConfigImportOptionBinder.FORMAT_NATIVE, null, optional)
+
+        then:
+        HttpClientResponseException e = thrown()
+        e.is(error)
+
+        where:
+        description                       | optional | error
+        'a 404 when it is required'       | false    | new HttpClientResponseException('Not Found', HttpResponse.notFound())
+        'a server error when optional'    | true     | new HttpClientResponseException('Internal Server Error', HttpResponse.serverError())
+    }
+
+    void 'a 404 of an optional import is skipped'() {
+        given:
+        context.getBean(ConsulClient) >> consulClient
+        consulClient.readValues('/config/application', null, null, null) >> Flux.error(new HttpClientResponseException('Not Found', HttpResponse.notFound()))
+
+        expect:
+        support.load(context, '/config/application', RemoteConfigImportOptionBinder.FORMAT_NATIVE, null, true).isEmpty()
     }
 
     void 'resolveWatchPath only returns path for native non-empty imports'() {
