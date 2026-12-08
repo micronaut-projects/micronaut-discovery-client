@@ -16,6 +16,10 @@
 package io.micronaut.discovery.consul.registration
 
 import io.micronaut.context.ApplicationContext
+import io.micronaut.core.convert.value.ConvertibleValues
+import io.micronaut.runtime.ApplicationConfiguration
+import io.micronaut.runtime.server.EmbeddedServer
+import io.micronaut.discovery.EmbeddedServerInstance
 import io.micronaut.discovery.ServiceInstance
 import io.micronaut.discovery.ServiceInstanceIdGenerator
 import io.micronaut.discovery.consul.ConsulConfiguration
@@ -271,26 +275,69 @@ class ConsulAutoRegistrationHeartbeatSpec extends Specification {
     }
 
     void 'a de-registration waits for overlapping re-registrations that Consul answers in reverse order'() {
-        given: 'heartbeats Consul does not acknowledge, and a first re-registration Consul answers after the second'
+        given: 'heartbeats Consul does not acknowledge, and re-registrations Consul answers when the test says so'
         List<String> events = new CopyOnWriteArrayList<>()
+        Sinks.One<HttpStatus> first = Sinks.one()
+        Sinks.One<HttpStatus> second = Sinks.one()
         ConsulAutoRegistration autoRegistration = autoRegistration(Mono.empty(), Mono.error(new IllegalStateException('unexpected lookup')),
-                [Mono.delay(Duration.ofMillis(600)).thenReturn(HttpStatus.OK).doOnSuccess { events << 'registered first' },
-                 Mono.delay(Duration.ofMillis(100)).thenReturn(HttpStatus.OK).doOnSuccess { events << 'registered second' }],
+                [first.asMono().doOnSuccess { events << 'registered first' },
+                 second.asMono().doOnSuccess { events << 'registered second' }],
                 events)
 
         when: 'the instance de-registers while both re-registrations are in flight'
         autoRegistration.pulsate(instance, HealthStatus.UP)
         autoRegistration.pulsate(instance, HealthStatus.UP)
-        autoRegistration.deregister(instance)
+        // a fail-fast de-registration blocks until it was sent
+        Thread deregistering = daemon { autoRegistration.deregister(instance) }
+        awaitBlockedOrDone(deregistering)
 
-        then: 'the de-registration is sent once Consul answered both, so neither undoes it'
+        and: 'Consul answers the second re-registration'
+        second.tryEmitValue(HttpStatus.OK)
+
+        then: 'the de-registration still waits for the first'
+        !events.contains('deregister')
+
+        when: 'Consul answers the first re-registration'
+        first.tryEmitValue(HttpStatus.OK)
+
+        then: 'the de-registration is sent once, after both, so neither undoes it'
         new PollingConditions(timeout: 5).eventually {
-            // registrations of the same service may also be sent one after the other, so only the last event is fixed
-            assert events.size() == 3
+            assert events.count('deregister') == 1
             assert events.last() == 'deregister'
             assert events.toSet() == ['registered first', 'registered second', 'deregister'] as Set
+            assert !deregistering.alive
         }
         registrations.size() == 2
+    }
+
+    void 'a fail-fast shutdown during a re-registration waits for another re-registration in flight'() {
+        given: 'a first re-registration Consul answers when the test says so, and a second one that fails'
+        assert context.getBean(ConsulConfiguration).registration.failFast
+        List<String> events = new CopyOnWriteArrayList<>()
+        Sinks.One<HttpStatus> first = Sinks.one()
+        ConsulAutoRegistration registration
+        ServiceInstance server = embeddedServerInstance { registration.deregister(it) }
+        registration = autoRegistration(Mono.empty(), Mono.error(new IllegalStateException('unexpected lookup')),
+                [first.asMono().doOnSuccess { events << 'registered first' },
+                 Mono.error(serverError('unavailable'))],
+                events)
+
+        when: 'the first re-registration is in flight'
+        registration.pulsate(server, HealthStatus.UP)
+
+        and: 'the second fails, so the server stops and de-registers while the first is in flight'
+        Thread stopping = daemon { registration.pulsate(server, HealthStatus.UP) }
+        awaitBlockedOrDone(stopping)
+
+        and: 'Consul answers the first re-registration'
+        Thread answering = daemon { first.tryEmitValue(HttpStatus.OK) }
+
+        then: 'the shutdown does not hang, and de-registers once the first re-registration was answered'
+        new PollingConditions(timeout: 5).eventually {
+            assert events == ['registered first', 'deregister']
+            assert !stopping.alive
+            assert !answering.alive
+        }
     }
 
     private ConsulAutoRegistration autoRegistration(Publisher<HttpStatus> heartbeatResult,
@@ -323,5 +370,36 @@ class ConsulAutoRegistrationHeartbeatSpec extends Specification {
 
     private static HttpClientResponseException serverError(String body) {
         new HttpClientResponseException('Internal Server Error', HttpResponse.serverError().body(body))
+    }
+
+    private ServiceInstance embeddedServerInstance(Closure<?> onStop) {
+        EmbeddedServerInstance serverInstance
+        EmbeddedServer server = Stub(EmbeddedServer) {
+            getApplicationConfiguration() >> context.getBean(ApplicationConfiguration)
+            stop() >> { onStop.call(serverInstance); null }
+        }
+        serverInstance = Stub(EmbeddedServerInstance) {
+            getId() >> SERVICE_NAME
+            getURI() >> new URI('http://localhost:8080')
+            getHost() >> 'localhost'
+            getPort() >> 8080
+            getMetadata() >> ConvertibleValues.EMPTY
+            getEmbeddedServer() >> server
+        }
+        serverInstance
+    }
+
+    private static Thread daemon(Closure<?> body) {
+        Thread thread = new Thread(body)
+        thread.daemon = true
+        thread.start()
+        thread
+    }
+
+    // waits until the thread is parked, as by a blocking de-registration, or finished
+    private static void awaitBlockedOrDone(Thread thread) {
+        new PollingConditions(timeout: 5).eventually {
+            assert thread.state == Thread.State.WAITING || !thread.alive
+        }
     }
 }

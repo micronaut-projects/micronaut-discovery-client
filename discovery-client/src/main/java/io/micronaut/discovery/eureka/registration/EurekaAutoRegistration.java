@@ -38,10 +38,10 @@ import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -62,13 +62,13 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
     private final HeartbeatConfiguration heartbeatConfiguration;
     private final ServiceInstanceIdGenerator idGenerator;
     private final AtomicReference<HealthStatus> lastStatus = new AtomicReference<>();
-    // guards deregistered and pendingRegistrations, so that a re-registration and a de-registration do not interleave
+    // guards deregistered and the additions to pendingRegistrations, so that a re-registration and a de-registration do not interleave
     private final Object recoveryLock = new Object();
     // guarded by recoveryLock
     private boolean deregistered;
     // complete once the registration sent to Eureka they track completed, failed or was cancelled, one per registration
-    // in flight, guarded by recoveryLock
-    private final Set<Mono<Void>> pendingRegistrations = new HashSet<>();
+    // in flight, added while holding recoveryLock
+    private final Set<Mono<Void>> pendingRegistrations = ConcurrentHashMap.newKeySet();
 
     /**
      * @param environment            The environment
@@ -209,13 +209,15 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
     private <T> Mono<T> tracked(Mono<T> registration) {
         Sinks.Empty<Void> completed = Sinks.empty();
         Mono<Void> pending = completed.asMono();
+        // without the lock: a fail-fast de-registration may wait for this registration while it holds the lock
         Runnable release = () -> {
-            synchronized (recoveryLock) {
-                pendingRegistrations.remove(pending);
-            }
+            pendingRegistrations.remove(pending);
             completed.tryEmitEmpty();
         };
         synchronized (recoveryLock) {
+            // in the same critical section, so that a concurrent de-registration either waits for this registration or
+            // happens before it was cleared, and a re-registration only gets here once it checked it is not de-registered
+            deregistered = false;
             pendingRegistrations.add(pending);
         }
         return registration.doOnTerminate(release).doOnCancel(release);
@@ -240,9 +242,6 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
             customizeInstanceInfo(instanceInfo);
             validateApplicationName(instanceInfo.getApp());
 
-            synchronized (recoveryLock) {
-                deregistered = false;
-            }
             Publisher<HttpStatus> registerPublisher = tracked(Mono.from(eurekaClient.register(instanceInfo.getApp(), instanceInfo)));
             performRegistration(EUREKA_SERVICE_NAME, registration, instance, registerPublisher);
         }
