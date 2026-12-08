@@ -125,7 +125,7 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
         events.any { it.level == Level.WARN && it.formattedMessage.contains('did not acknowledge the status DOWN') }
 
         and: 'the status is reported again with the next heartbeat'
-        autoRegistration.@lastStatus.get() == null
+        autoRegistration.@currentReport.get() == null
     }
 
     void 'a status update failing with a server error does not re-register the instance'() {
@@ -136,7 +136,7 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
         1 * eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.DOWN) >> Mono.error(new HttpClientResponseException('Internal Server Error', HttpResponse.serverError()))
         0 * eurekaClient.register(*_)
         events.any { it.level == Level.ERROR && it.formattedMessage.startsWith('Error reporting state to Eureka: ') }
-        autoRegistration.@lastStatus.get() == HealthStatus.DOWN
+        autoRegistration.@currentReport.get().status() == HealthStatus.DOWN
     }
 
     void 'a heartbeat failing with a server error does not re-register the instance'() {
@@ -195,7 +195,7 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
 
         then: 'the instance is not registered with the stale DOWN status'
         0 * eurekaClient.register(*_)
-        autoRegistration.@lastStatus.get() == HealthStatus.UP
+        autoRegistration.@currentReport.get().status() == HealthStatus.UP
     }
 
     void 'a late heartbeat superseded by a DOWN report does not re-register the instance as UP'() {
@@ -213,7 +213,7 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
 
         then: 'the instance is not registered as UP'
         0 * eurekaClient.register(*_)
-        autoRegistration.@lastStatus.get() == HealthStatus.DOWN
+        autoRegistration.@currentReport.get().status() == HealthStatus.DOWN
     }
 
     void 'a late status update followed by an equal DOWN status still re-registers the instance'() {
@@ -232,6 +232,23 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
         then: 'only the first DOWN status is sent and the instance is re-registered as DOWN'
         1 * eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.DOWN) >> downReport.asMono()
         1 * eurekaClient.register('test-app', { InstanceInfo info -> info.status == InstanceInfo.Status.DOWN }) >> Mono.just(HttpStatus.NO_CONTENT)
+    }
+
+    void 'a late status update of a report whose recovery is done does not register the instance again'() {
+        given:
+        Sinks.One<HttpStatus> firstUpdate = Sinks.one()
+        eurekaClient.heartbeat('test-app', 'test-instance') >>> [Mono.empty(), Mono.just(HttpStatus.OK)]
+        eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.UP) >>> [firstUpdate.asMono(), Mono.just(HttpStatus.OK)]
+
+        when: 'Eureka does not acknowledge the first UP heartbeat, then acknowledges the second UP pulse'
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+
+        and: 'Eureka answers the status update of the first pulse with a 404'
+        firstUpdate.tryEmitError(new HttpClientResponseException('Not Found', HttpResponse.notFound()))
+
+        then: 'the instance is registered once, by the recovery of the first pulse'
+        1 * eurekaClient.register('test-app', _) >> Mono.just(HttpStatus.NO_CONTENT)
     }
 
     void 'a re-registration copies metadata containing a null value'() {
