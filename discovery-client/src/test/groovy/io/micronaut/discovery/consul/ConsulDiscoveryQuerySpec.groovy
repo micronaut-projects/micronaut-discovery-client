@@ -21,12 +21,16 @@ import io.micronaut.discovery.config.ConfigurationClient
 import io.micronaut.discovery.ServiceInstance
 import io.micronaut.discovery.consul.client.v1.ConsistencyMode
 import io.micronaut.discovery.consul.client.v1.ConsulClient
+import io.micronaut.discovery.consul.client.v1.ConsulHealthEntry
 import io.micronaut.discovery.consul.client.v1.ConsulNewServiceEntry
+import io.micronaut.discovery.consul.client.v1.ConsulQueryClient
+import io.micronaut.discovery.consul.client.v1.KeyValue
 import io.micronaut.discovery.consul.config.ConsulConfigurationClient
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Get
 import io.micronaut.runtime.server.EmbeddedServer
+import org.reactivestreams.Publisher
 import reactor.core.publisher.Flux
 import spock.lang.AutoCleanup
 import spock.lang.Shared
@@ -251,6 +255,40 @@ class ConsulDiscoveryQuerySpec extends Specification {
 
         then: 'the instances are found with the original query'
         instances*.port == [8080]
+    }
+
+    void 'queries the original methods can express go through their overrides when a query client is set'() {
+        given: 'a subclass overriding the original methods, with a query client injected'
+        MockConsulServer server = new MockConsulServer(null)
+        Flux.from(server.register(new ConsulNewServiceEntry('inventory', 'localhost', 8080, ['Primary'], null, null, null))).blockFirst()
+        List<String> overridden = new CopyOnWriteArrayList<>()
+        LegacyConsulClient client = new LegacyConsulClient(server) {
+            @Override
+            Publisher<List<ConsulHealthEntry>> findHealthyServices(String service, Boolean passing, String tag, String dc) {
+                overridden << "health:$service:$tag".toString()
+                return super.findHealthyServices(service, passing, tag, dc)
+            }
+
+            @Override
+            Publisher<List<KeyValue>> readValues(String key, String datacenter, Boolean raw, String separator) {
+                overridden << "kv:$key".toString()
+                return super.readValues(key, datacenter, raw, separator)
+            }
+        }
+        ConsulQueryClient queryClient = Mock()
+        client.queryClient = queryClient
+        ConsulConfiguration configuration = new ConsulConfiguration()
+        configuration.discovery.tags = [inventory: 'Primary']
+        client.consulConfiguration = configuration
+
+        when:
+        List<ServiceInstance> instances = Flux.from(client.getInstances('inventory')).blockFirst()
+        Flux.from(client.readValues('config', null, null, null, ConsistencyMode.DEFAULT)).blockFirst()
+
+        then: 'the overrides answer and the query client is not used'
+        instances*.port == [8080]
+        overridden == ['health:inventory:Primary', 'kv:config']
+        0 * queryClient._
     }
 
     @Controller('/v1')
