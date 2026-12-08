@@ -66,6 +66,8 @@ public class EurekaStubServer {
     private final List<String> heartbeats = new CopyOnWriteArrayList<>();
     private final AtomicInteger failures = new AtomicInteger();
     private volatile String applicationsBody;
+    private volatile String applicationBody;
+    private volatile String instanceBody;
 
     public EurekaStubServer(JsonMapper jsonMapper) {
         this.jsonMapper = jsonMapper;
@@ -170,6 +172,21 @@ public class EurekaStubServer {
         this.applicationsBody = body;
     }
 
+    /**
+     * @param body The body to answer {@code GET /eureka/apps/{appId}} with instead of the registered application, or {@code null}
+     */
+    public void setApplicationBody(String body) {
+        this.applicationBody = body;
+    }
+
+    /**
+     * @param body The body to answer {@code GET /eureka/apps/{appId}/{instanceId}} with instead of the registered instance,
+     *             or {@code null}
+     */
+    public void setInstanceBody(String body) {
+        this.instanceBody = body;
+    }
+
     @Get(uri = "/apps", produces = MediaType.APPLICATION_JSON)
     String applications() throws IOException {
         String body = applicationsBody;
@@ -192,6 +209,10 @@ public class EurekaStubServer {
 
     @Get(uri = "/apps/{appId}", produces = MediaType.APPLICATION_JSON)
     HttpResponse<String> application(String appId) throws IOException {
+        String body = applicationBody;
+        if (body != null) {
+            return HttpResponse.ok(body);
+        }
         String app = appId.toUpperCase(Locale.ROOT);
         if (!applications.containsKey(app)) {
             return HttpResponse.notFound();
@@ -201,6 +222,10 @@ public class EurekaStubServer {
 
     @Get(uri = "/apps/{appId}/{instanceId}", produces = MediaType.APPLICATION_JSON)
     HttpResponse<String> instance(String appId, String instanceId) throws IOException {
+        String body = instanceBody;
+        if (body != null) {
+            return HttpResponse.ok(body);
+        }
         Map<String, JsonNode> instance = getInstances(appId).get(instanceId);
         if (instance == null) {
             return HttpResponse.notFound();

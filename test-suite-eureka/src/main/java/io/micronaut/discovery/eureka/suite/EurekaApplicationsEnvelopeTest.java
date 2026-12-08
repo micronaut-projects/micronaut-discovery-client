@@ -35,7 +35,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Checks that the client requires the {@code applications} member of registry responses.
+ * Checks that the client requires the {@code applications}, {@code application} and {@code instance} members of
+ * registry responses.
  */
 @Timeout(60)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -78,6 +79,31 @@ class EurekaApplicationsEnvelopeTest {
 
         assertThrows(HttpClientException.class, () -> Mono.from(client.getApplicationInfos()).block(TIMEOUT));
         assertThrows(HttpClientException.class, () -> Mono.from(client.getServiceIds()).block(TIMEOUT));
+    }
+
+    @Test
+    void aResponseWithoutTheApplicationMemberFails() {
+        stub.setApplicationBody("{}");
+        try {
+            HttpClientException e = assertThrows(HttpClientException.class,
+                () -> Mono.from(client.getApplicationInfo("module1")).block(TIMEOUT));
+            assertEquals("The Eureka response has no application member", e.getMessage());
+            assertThrows(HttpClientException.class, () -> Mono.from(client.getInstances("module1")).block(TIMEOUT));
+        } finally {
+            stub.setApplicationBody(null);
+        }
+    }
+
+    @Test
+    void aResponseWithoutTheInstanceMemberFails() {
+        stub.setInstanceBody("{}");
+        try {
+            HttpClientException e = assertThrows(HttpClientException.class,
+                () -> Mono.from(client.getInstanceInfo("module1", "instance1")).block(TIMEOUT));
+            assertEquals("The Eureka response has no instance member", e.getMessage());
+        } finally {
+            stub.setInstanceBody(null);
+        }
     }
 
     @Test
