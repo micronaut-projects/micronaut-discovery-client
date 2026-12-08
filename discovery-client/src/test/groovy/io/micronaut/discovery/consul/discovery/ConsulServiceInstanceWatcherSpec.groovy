@@ -23,6 +23,7 @@ import io.micronaut.discovery.consul.client.v1.ConsulHealthEntry
 import io.micronaut.discovery.consul.client.v1.ConsulServiceEntry
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpStatus
+import org.reactivestreams.Publisher
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import spock.lang.Specification
@@ -51,8 +52,13 @@ class ConsulServiceInstanceWatcherSpec extends Specification {
     ConsulServiceInstanceWatcher watcher
 
     def setup() {
+        watcher = createWatcher(null)
+    }
+
+    private ConsulServiceInstanceWatcher createWatcher(Duration idleTimeout) {
         ConsulConfiguration consulConfiguration = new ConsulConfiguration()
         ConsulServiceWatchConfiguration watchConfiguration = new ConsulServiceWatchConfiguration(consulConfiguration)
+        watchConfiguration.idleTimeout = idleTimeout
         watchConfiguration.wait = Duration.ofSeconds(1)
         watchConfiguration.retryDelay = Duration.ofMillis(200)
         watchConfiguration.maxRetryDelay = Duration.ofSeconds(1)
@@ -62,7 +68,7 @@ class ConsulServiceInstanceWatcherSpec extends Specification {
             respond.call()
         } as ConsulServiceWatchClient
         ApplicationEventPublisher<ServiceInstancesChangedEvent> publisher = { event -> events << event } as ApplicationEventPublisher
-        watcher = new ConsulServiceInstanceWatcher(client, consulConfiguration, watchConfiguration, publisher, executor)
+        new ConsulServiceInstanceWatcher(client, consulConfiguration, watchConfiguration, publisher, executor)
     }
 
     def cleanup() {
@@ -162,11 +168,12 @@ class ConsulServiceInstanceWatcherSpec extends Specification {
     }
 
     void 'a lookup subscribed to after the watch failed queries Consul directly'() {
-        given: 'a lookup requested while the first query is in flight'
+        given: 'a lookup, whose first subscription starts the watch'
         respond = { healthy(['zone': 'a']) }
         def pending = watcher.getInstances('inventory', { Mono.just(DIRECT) })
+        assert Flux.from(pending).blockFirst()*.host == ['10.0.0.1']
 
-        when: 'the first query succeeds, then a later query fails'
+        when: 'a later query fails'
         conditions.eventually {
             assert watcher.isWatching('inventory')
         }
@@ -175,7 +182,7 @@ class ConsulServiceInstanceWatcherSpec extends Specification {
             assert !watcher.isWatching('inventory')
         }
 
-        then: 'the lookup is subscribed to only now, and does not serve the snapshot of the failed watch'
+        then: 'the lookup subscribed to again does not serve the snapshot of the failed watch'
         Flux.from(pending).blockFirst() == DIRECT
     }
 
@@ -220,6 +227,26 @@ class ConsulServiceInstanceWatcherSpec extends Specification {
         events[0].instances.isEmpty()
         watcher.isWatching('inventory')
         lookup().isEmpty()
+    }
+
+    void 'a lookup subscribed to after the idle eviction of its watch does not serve the evicted snapshot'() {
+        given:
+        watcher.close()
+        watcher = createWatcher(Duration.ofMillis(300))
+        respond = { healthy(['zone': 'a']) }
+        Publisher<List<ServiceInstance>> lookup = watcher.getInstances('inventory', { Mono.just(DIRECT) })
+
+        expect:
+        Flux.from(lookup).blockFirst()*.host == ['10.0.0.1']
+
+        when: 'the watch is evicted, then every instance is deregistered'
+        conditions.eventually {
+            assert !watcher.watchedServiceIds.contains('inventory')
+        }
+        respond = { Mono.just(HttpResponse.ok([]).header(ConsulServiceWatchClient.HEADER_CONSUL_INDEX, String.valueOf(index.incrementAndGet()))) }
+
+        then: 'subscribing to the same lookup again reads the current instances'
+        Flux.from(lookup).blockFirst().isEmpty()
     }
 
     void 'a change of a node metadata key the service overrides publishes no event'() {
