@@ -373,8 +373,11 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
         Sinks.Empty<Void> done = Sinks.empty();
         Mono<Void> previous = state.replaceLast(done.asMono());
         // starts once the previous registration of the service and its deregistrations completed, failed or were
-        // cancelled
-        return previous.then(registration).doFinally(signal -> done.tryEmitEmpty());
+        // cancelled. Released before the outcome is delivered: a failed fail-fast registration stops the server, whose
+        // de-registration waits for the registrations queued after it
+        return previous.then(registration)
+            .doOnTerminate(done::tryEmitEmpty)
+            .doOnCancel(done::tryEmitEmpty);
     }
 
     private Mono<Void> deregisterDropped(String serviceId, ServiceChecks state, Set<String> checkIds) {
@@ -387,7 +390,7 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
             .concatMap(checkId -> Mono.from(client.deregisterCheck(checkId))
                 .then(Mono.fromRunnable(() -> deregistered(serviceId, state, checkId)))
                 .onErrorResume(e -> {
-                    if (e instanceof HttpClientResponseException hcre && hcre.getStatus() == HttpStatus.NOT_FOUND) {
+                    if (e instanceof HttpClientResponseException hcre && hcre.code() == HttpStatus.NOT_FOUND.getCode()) {
                         // already removed
                         deregistered(serviceId, state, checkId);
                     } else {
