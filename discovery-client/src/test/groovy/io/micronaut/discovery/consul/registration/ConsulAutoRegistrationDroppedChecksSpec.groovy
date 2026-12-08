@@ -16,6 +16,7 @@
 package io.micronaut.discovery.consul.registration
 
 import io.micronaut.context.ApplicationContext
+import io.micronaut.discovery.EmbeddedServerInstance
 import io.micronaut.discovery.ServiceInstance
 import io.micronaut.discovery.ServiceInstanceIdGenerator
 import io.micronaut.discovery.consul.ConsulConfiguration
@@ -26,6 +27,7 @@ import io.micronaut.health.HeartbeatConfiguration
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.client.exceptions.HttpClientResponseException
+import io.micronaut.runtime.server.EmbeddedServer
 import org.reactivestreams.Publisher
 import reactor.core.publisher.Mono
 import reactor.core.publisher.Sinks
@@ -153,12 +155,83 @@ class ConsulAutoRegistrationDroppedChecksSpec extends Specification {
         }
     }
 
+    void 'a dropped check whose deregistration fails with a nonstandard status stays to deregister and the next one is deregistered'() {
+        given:
+        ConsulAutoRegistration autoRegistration = autoRegistration()
+        extraChecks = ['first', 'second']
+        deregisterResults = [Mono.error(nonstandardError()), Mono.just(HttpStatus.OK)]
+
+        when:
+        autoRegistration.register(instance)
+        extraChecks = []
+        autoRegistration.register(instance)
+        autoRegistration.register(instance)
+
+        then: 'only the check whose deregistration failed is deregistered again'
+        conditions.eventually {
+            assert events == ["register [${defaultCheck()}, first, second]".toString(),
+                              "register [${defaultCheck()}]".toString(),
+                              'deregister first',
+                              'deregister second',
+                              "register [${defaultCheck()}]".toString(),
+                              'deregister first']
+        }
+    }
+
+    void 'a failed fail-fast registration stops the server while another registration is queued'() {
+        given:
+        Sinks.One<HttpStatus> first = Sinks.one()
+        registerResults = [first.asMono(), Mono.just(HttpStatus.OK)]
+        ConsulAutoRegistration autoRegistration = autoRegistration()
+        Thread stopping = null
+        EmbeddedServer server = Stub(EmbeddedServer) {
+            stop() >> {
+                stopping = Thread.currentThread()
+                autoRegistration.deregister(instance)
+                events << 'stopped'
+                return delegate
+            }
+        }
+        ServiceInstance embedded = new EmbeddedServerInstance() {
+            @Override
+            String getId() { instance.id }
+
+            @Override
+            URI getURI() { instance.URI }
+
+            @Override
+            EmbeddedServer getEmbeddedServer() { server }
+        }
+
+        when: 'the first registration fails once the second is queued behind it'
+        autoRegistration.register(embedded)
+        autoRegistration.register(embedded)
+        Thread failing = new Thread({ first.tryEmitError(serverError()) })
+        failing.daemon = true
+        failing.start()
+        failing.join(5000)
+
+        then: 'the queued registration runs, then the service is de-registered and the server stopped'
+        !failing.alive
+        events == ["register [${defaultCheck()}]".toString(),
+                   "register [${defaultCheck()}]".toString(),
+                   "deregister service ${serviceId()}".toString(),
+                   'stopped']
+        stopping == failing
+    }
+
     private ConsulAutoRegistration autoRegistration(Closure customize = null) {
         ConsulClient consulClient = Stub(ConsulClient) {
             register(_ as ConsulNewServiceEntry) >> { ConsulNewServiceEntry entry ->
                 Mono.defer {
                     events << "register ${entry.checks()*.id}".toString()
                     next(registerResults)
+                }
+            }
+            deregister(_ as String) >> { String serviceId ->
+                Mono.defer {
+                    events << "deregister service ${serviceId}".toString()
+                    Mono.just(HttpStatus.OK)
                 }
             }
         }
@@ -205,6 +278,10 @@ class ConsulAutoRegistrationDroppedChecksSpec extends Specification {
 
     private String serviceId() {
         context.getBean(ServiceInstanceIdGenerator).generateId(context.environment, instance)
+    }
+
+    private static HttpClientResponseException nonstandardError() {
+        new HttpClientResponseException('Proxy Error', HttpResponse.serverError().status(599, 'Proxy Error'))
     }
 
     private static HttpClientResponseException serverError() {
