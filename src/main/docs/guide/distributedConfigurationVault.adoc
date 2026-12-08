@@ -266,8 +266,10 @@ To read configuration from a https://developer.hashicorp.com/vault/docs/enterpri
 ----
 micronaut:
   config:
-    import: "vault://vault.example.com:8200/application?secure=true&namespace=team-a"
+    import: "vault://${VAULT_TOKEN}@vault.example.com:8200/application?secure=true&namespace=team-a"
 ----
+
+The token is read from the `VAULT_TOKEN` environment variable, as with the default token authentication of any import.
 
 An import only uses the settings of its declaration, so `vault.client.namespace` does not apply to it. With the legacy bootstrap configuration (`micronaut.config-client.enabled: true`), set `vault.client.namespace` instead:
 
