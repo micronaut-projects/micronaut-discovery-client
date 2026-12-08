@@ -32,6 +32,7 @@ import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -111,6 +112,12 @@ class EurekaJsonTest {
         assertEquals("MODULE1", application.getName());
         assertEquals(1, application.getInstances().size());
         assertInstance(application.getInstances().get(0));
+
+        // the legacy member is only read: the application is written back with the member of the Eureka server
+        Map<?, ?> written = jsonMapper.readValue(jsonMapper.writeValueAsString(application), Map.class);
+        List<?> instances = assertInstanceOf(List.class, written.get("instance"));
+        assertEquals(1, instances.size());
+        assertFalse(written.containsKey("instances"));
     }
 
     @Test
