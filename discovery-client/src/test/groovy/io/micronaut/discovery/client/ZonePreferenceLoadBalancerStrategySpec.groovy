@@ -23,7 +23,7 @@ class ZonePreferenceLoadBalancerStrategySpec extends Specification {
         def strategy = strategy('zone-a')
 
         expect:
-        (1..6).collect { strategy.select([B1, A1, NONE, A2], null) }.toSet() == [A1, A2] as Set
+        roundRobin((1..6).collect { strategy.select([B1, A1, NONE, A2], null) }, [A1, A2])
     }
 
     void "the zone is compared regardless of case"() {
@@ -36,7 +36,7 @@ class ZonePreferenceLoadBalancerStrategySpec extends Specification {
         def strategy = strategy('zone-c')
 
         expect:
-        (1..6).collect { strategy.select([A1, B1, NONE], null) }.toSet() == [A1, B1, NONE] as Set
+        roundRobin((1..6).collect { strategy.select([A1, B1, NONE], null) }, [A1, B1, NONE])
     }
 
     void "all instances are used when the application has no zone"() {
@@ -44,7 +44,7 @@ class ZonePreferenceLoadBalancerStrategySpec extends Specification {
         def strategy = strategy(null)
 
         expect:
-        (1..6).collect { strategy.select([A1, B1], null) }.toSet() == [A1, B1] as Set
+        roundRobin((1..6).collect { strategy.select([A1, B1], null) }, [A1, B1])
     }
 
     void "the strategy is selected by name for a service"() {
@@ -61,6 +61,16 @@ class ZonePreferenceLoadBalancerStrategySpec extends Specification {
 
         cleanup:
         context.close()
+    }
+
+    /**
+     * Whether the selections cycle through the expected instances: each of them once in every run of consecutive
+     * selections as long as the instances, in the same order each time.
+     */
+    private static boolean roundRobin(List<ServiceInstance> selections, List<ServiceInstance> expected) {
+        int n = expected.size()
+        return selections.take(n) as Set == expected as Set &&
+            (n..<selections.size()).every { selections[it] == selections[it - n] }
     }
 
     private static ZonePreferenceLoadBalancerStrategy strategy(String zone) {
