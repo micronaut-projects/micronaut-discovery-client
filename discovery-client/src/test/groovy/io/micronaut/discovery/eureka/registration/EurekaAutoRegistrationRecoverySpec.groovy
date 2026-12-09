@@ -251,6 +251,38 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
         1 * eurekaClient.register('test-app', _) >> Mono.just(HttpStatus.NO_CONTENT)
     }
 
+    void 'a report a recovery claims while an equal pulse selects it is not claimed again'() {
+        given: 'a status whose comparison, once armed, runs a recovery of the pending report: as a 404 answered between the read and the publication of the report by an equal pulse'
+        boolean armed = false
+        boolean claimed = false
+        HealthStatus up = new HealthStatus('UP') {
+            @Override
+            boolean equals(Object other) {
+                if (armed && !claimed) {
+                    claimed = true
+                    autoRegistration.reRegister(instance, autoRegistration.@currentReport.get())
+                }
+                // by name: the equality of HealthStatus also compares the classes
+                other instanceof HealthStatus && ((HealthStatus) other).name.equals(name)
+            }
+        }
+
+        and: 'a first UP pulse whose status update Eureka has not answered yet'
+        Sinks.One<HttpStatus> firstUpdate = Sinks.one()
+        eurekaClient.heartbeat('test-app', 'test-instance') >> Mono.just(HttpStatus.OK)
+        eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.UP) >>> [firstUpdate.asMono(), Mono.just(HttpStatus.OK)]
+        autoRegistration.pulsate(instance, up)
+        armed = true
+
+        when: 'an equal UP pulse runs, then Eureka answers the first status update with a 404'
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+        firstUpdate.tryEmitError(new HttpClientResponseException('Not Found', HttpResponse.notFound()))
+
+        then: 'the instance is registered once, by the recovery that claimed the report'
+        claimed
+        1 * eurekaClient.register('test-app', _) >> Mono.just(HttpStatus.NO_CONTENT)
+    }
+
     void 'a re-registration copies metadata containing a null value'() {
         given:
         Map<String, String> metadata = new HashMap<>()
