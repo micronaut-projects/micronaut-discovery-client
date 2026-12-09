@@ -100,10 +100,14 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
         if (heartbeatConfiguration.isEnabled() && registration != null && registered.get()) {
             InstanceInfo instanceInfo = registration.getInstanceInfo();
             // record the report before sending it, so that a recovery can tell whether a newer report superseded it. An
-            // equal status sends no status update, so the pending report stays current
-            final Report previous = currentReport.get();
-            final Report report = previous != null && previous.status().equals(status) ? previous : new Report(status);
-            currentReport.set(report);
+            // equal status sends no status update, so the pending report stays current. Selected and published
+            // atomically: a report a recovery claimed in the meantime is not restored, as it could be claimed again
+            final Report[] replaced = new Report[1];
+            final Report report = currentReport.updateAndGet(current -> {
+                replaced[0] = current;
+                return current != null && current.status().equals(status) ? current : new Report(status);
+            });
+            final Report previous = replaced[0];
             if (status.equals(HealthStatus.UP)) {
                 Mono<HttpStatus> heartbeatPublisher = Mono.from(eurekaClient.heartbeat(instanceInfo.getApp(), instanceInfo.getId()));
                 heartbeatPublisher.hasElement().subscribe(reported -> {
