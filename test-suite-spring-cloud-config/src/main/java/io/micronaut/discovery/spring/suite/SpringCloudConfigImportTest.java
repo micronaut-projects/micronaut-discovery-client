@@ -124,10 +124,13 @@ class SpringCloudConfigImportTest {
 
     @Test
     void optionalImportOfUnknownLabel() {
+        long requestsBefore = stub.getRequests().stream().filter("myapp/default/missing"::equals).count();
         try (ApplicationContext context = run("optional:springcloud://localhost:" + configServer.getPort()
             + "/myapp/default?label=missing&retry-attempts=1")) {
             assertFalse(context.containsProperty("greeting"));
         }
+        // the server answered 404 for the label the import sent, not for another one
+        assertTrue(stub.getRequests().stream().filter("myapp/default/missing"::equals).count() > requestsBefore);
     }
 
     private static ApplicationContext run(String location) {
