@@ -268,7 +268,7 @@ class ConsulPropertySourceImporterSpec extends Specification {
         !causes(e).any { it instanceof java.net.ConnectException || it.class.simpleName.contains('Connect') }
     }
 
-    void 'consul importer with secure true loads a value at startup from a TLS Consul agent with a trusted certificate'() {
+    void 'consul importer with secure true loads a value at startup from a TLS Consul agent with a trusted certificate and watches it over TLS'() {
         given: 'a Consul agent served over TLS with a test certificate that the JVM trusts'
         Path certDir = Files.createTempDirectory('consul-import-tls')
         Path keyStore = certDir.resolve('consul-server.p12')
@@ -299,11 +299,29 @@ class ConsulPropertySourceImporterSpec extends Specification {
 
         when:
         ApplicationContext context = ApplicationContext.run([
-            'micronaut.config.import': "consul://localhost:${tlsConsul.port}/config/tls-import?secure=true".toString()
+            'micronaut.application.name'                   : 'tls-watch',
+            'micronaut.config.import'                      : "consul://localhost:${tlsConsul.port}/config/tls-import?secure=true&watch=true".toString(),
+            'consul.client.read-timeout'                   : '5s',
+            'consul.client.blocking-queries.delay-duration': '10ms'
         ], Environment.TEST)
 
         then:
         context.getRequiredProperty('message', String) == 'over-tls'
+        long watcherTimeout = System.currentTimeMillis() + 5000
+        while (!context.getBean(Watcher).isWatching() && System.currentTimeMillis() < watcherTimeout) {
+            Thread.sleep(25)
+        }
+        context.getBean(Watcher).isWatching()
+
+        when: 'the value changes after startup'
+        Flux.from(tlsConsul.applicationContext.getBean(MockConsulServer).putValue('config/tls-import/message', 'updated-over-tls')).blockFirst()
+        long timeout = System.currentTimeMillis() + 5000
+        while (context.getProperty('message', String).orElse('') != 'updated-over-tls' && System.currentTimeMillis() < timeout) {
+            Thread.sleep(100)
+        }
+
+        then: 'the watcher reads it over TLS'
+        context.getRequiredProperty('message', String) == 'updated-over-tls'
 
         cleanup:
         previous.each { key, value -> value == null ? System.clearProperty(key) : System.setProperty(key, value) }
