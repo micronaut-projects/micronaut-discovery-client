@@ -337,9 +337,6 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
                 if (path.startsWith("//")) {
                     path = path.substring(2);
                 }
-                if (prefix.equals(ClassPathResourceLoader.PREFIX) && path.startsWith("/")) {
-                    path = path.substring(1);
-                }
                 return Optional.of(prefix + path);
             }
         }
