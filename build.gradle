@@ -4,5 +4,9 @@ plugins {
 
 repositories {
     mavenLocal()
+    maven {
+        name = providers.gradleProperty('mavenCentralMirrorName').get()
+        url = uri(providers.gradleProperty('mavenCentralMirrorUrl').get())
+    }
     mavenCentral()
 }
