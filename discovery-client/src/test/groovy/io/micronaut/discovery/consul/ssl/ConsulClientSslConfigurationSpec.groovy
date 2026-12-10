@@ -444,6 +444,49 @@ class ConsulClientSslConfigurationSpec extends Specification {
         writer.close()
     }
 
+    void 'an optional classpath import listed in the configuration reads Consul over HTTPS with the trust store of the imported resource'() {
+        given: 'a value written through a client that trusts the agent'
+        ApplicationContext writer = ApplicationContext.run([
+            'consul.client.host'                    : 'localhost',
+            'consul.client.port'                    : consulServer.port,
+            'consul.client.secure'                  : true,
+            'consul.client.ssl.trust-store.path'    : "file:${trustStore}".toString(),
+            'consul.client.ssl.trust-store.password': PASSWORD,
+            'consul.client.ssl.trust-store.type'    : 'PKCS12'
+        ])
+        Flux.from(writer.getBean(ConsulClient).putValue('config/classpath-import/import.nested', 'from-classpath')).blockFirst()
+
+        and: 'a classpath resource declaring both the trust store and the Consul import'
+        Path classpathDir = Files.createDirectories(certDir.resolve('classpath'))
+        Files.writeString(classpathDir.resolve('classpath-import.yml'), """\
+            consul:
+              client:
+                ssl:
+                  trust-store:
+                    path: "file:${trustStore}"
+                    password: "${PASSWORD}"
+                    type: PKCS12
+            micronaut:
+              config:
+                import: "consul://localhost:${consulServer.port}/config/classpath-import?secure=true"
+            """.stripIndent())
+        URLClassLoader classLoader = new URLClassLoader([classpathDir.toUri().toURL()] as URL[], getClass().classLoader)
+
+        when: 'the application configuration lists an optional import of that resource'
+        ApplicationContext context = ApplicationContext.builder(Environment.TEST)
+            .classLoader(classLoader)
+            .propertySources(PropertySource.of('application', ['micronaut.config.import': ['optional:classpath://classpath-import.yml']], -300))
+            .start()
+
+        then:
+        context.getRequiredProperty('import.nested', String) == 'from-classpath'
+
+        cleanup:
+        context?.close()
+        writer.close()
+        classLoader.close()
+    }
+
     void 'the consul:// import binds consul.client.ssl settings set as environment variables and keeps the precedence of the sources'() {
         given:
         EmbeddedServer plainConsul = ApplicationContext.run(EmbeddedServer, [(MockConsulServer.ENABLED): true])
