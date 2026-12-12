@@ -422,6 +422,14 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
             if (StringUtils.isNotEmpty(applicationName)) {
                 String address = address(instance, registration);
                 Map<String, String> meta = new HashMap<>(registration.getMeta());
+                if (instance instanceof EmbeddedServerInstance embeddedServerInstance) {
+                    // the zone tag predates the service metadata, which is where Spring Cloud Consul looks for it; a zone
+                    // configured in the registration metadata wins, as discovery clients read it from there before.
+                    // A zone in the instance metadata is tagged after the instance zone, so it is the zone of the tags
+                    embeddedServerInstance.getMetadata().get(ServiceInstance.ZONE, String.class)
+                        .or(() -> embeddedServerInstance.getEmbeddedServer().getApplicationConfiguration().getInstance().getZone())
+                        .ifPresent(zone -> meta.putIfAbsent(ServiceInstance.ZONE, zone));
+                }
                 String serviceId = idGenerator.generateId(environment, instance);
                 List<ConsulCheck> checks = createChecks(instance, registration, address, serviceId, checkStatus);
                 ConsulNewServiceEntry serviceEntry = new ConsulNewServiceEntry(
