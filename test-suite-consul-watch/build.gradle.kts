@@ -1,6 +1,6 @@
 plugins {
     id("io.micronaut.build.internal.discovery-client-base")
-    id("io.micronaut.minimal.library") version "5.0.2"
+    id("io.micronaut.minimal.library") version "5.1.0"
 }
 
 dependencies {
