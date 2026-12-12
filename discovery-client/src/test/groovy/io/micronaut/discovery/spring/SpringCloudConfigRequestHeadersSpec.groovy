@@ -1,0 +1,365 @@
+/*
+ * Copyright 2017-2026 original authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.micronaut.discovery.spring
+
+import io.micronaut.context.ApplicationContext
+import io.micronaut.context.env.Environment
+import io.micronaut.context.env.PropertySource
+import io.micronaut.context.env.PropertySourceImporter
+import io.micronaut.context.exceptions.ConfigurationException
+import io.micronaut.core.util.ConnectionString
+import io.micronaut.discovery.spring.imports.SpringCloudPropertySourceImporter
+import io.micronaut.context.annotation.Requires
+import io.micronaut.context.annotation.Value
+import io.micronaut.discovery.spring.config.SpringCloudClientConfiguration
+import io.micronaut.discovery.spring.config.client.SpringCloudConfigClient
+import io.micronaut.http.HttpHeaders
+import io.micronaut.http.HttpResponse
+import io.micronaut.http.annotation.Controller
+import io.micronaut.http.annotation.Get
+import org.jspecify.annotations.Nullable
+import reactor.core.publisher.Mono
+import io.micronaut.runtime.server.EmbeddedServer
+import spock.lang.AutoCleanup
+import spock.lang.Shared
+import spock.lang.Specification
+import spock.util.environment.RestoreSystemProperties
+
+import java.nio.charset.StandardCharsets
+
+/**
+ * Verifies custom headers, the {@code X-Config-Token} header and bearer authorization
+ * are sent to the Spring Cloud Config Server by both the legacy client and the {@code springcloud://} importer.
+ */
+@RestoreSystemProperties
+class SpringCloudConfigRequestHeadersSpec extends Specification {
+
+    private static final String BASIC_USER_SECURED = 'Basic ' + Base64.encoder.encodeToString('user:secured'.getBytes(StandardCharsets.UTF_8))
+
+    @Shared
+    @AutoCleanup
+    EmbeddedServer configServer = ApplicationContext.run(EmbeddedServer, [(MockSpringCloudConfigHeaderEchoServer.ENABLED): true])
+
+    void setup() {
+        System.setProperty(Environment.BOOTSTRAP_CONTEXT_PROPERTY, 'true')
+    }
+
+    void 'legacy client sends configured headers, config token and bearer token'() {
+        when:
+        ApplicationContext context = ApplicationContext.run(legacyConfig([
+            'spring.cloud.config.headers.X-Foo': 'foo',
+            'spring.cloud.config.headers.X-Bar': 'bar',
+            'spring.cloud.config.token': 'vault-token',
+            'spring.cloud.config.bearer-token': 'oauth-token'
+        ]))
+
+        then:
+        context.getRequiredProperty('echo.application', String) == 'myapp'
+        context.getRequiredProperty('echo.x-foo', String) == 'foo'
+        context.getRequiredProperty('echo.x-bar', String) == 'bar'
+        context.getRequiredProperty('echo.x-config-token', String) == 'vault-token'
+        context.getRequiredProperty('echo.authorization', String) == 'Bearer oauth-token'
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'legacy client sends configured headers together with basic authorization'() {
+        when:
+        ApplicationContext context = ApplicationContext.run(legacyConfig([
+            'spring.cloud.config.label': 'main',
+            'spring.cloud.config.headers.X-Foo': 'foo',
+            'spring.cloud.config.username': 'user',
+            'spring.cloud.config.password': 'secured'
+        ]))
+
+        then:
+        context.getRequiredProperty('echo.x-foo', String) == 'foo'
+        context.getRequiredProperty('echo.authorization', String) == BASIC_USER_SECURED
+        !context.containsProperty('echo.x-config-token')
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'legacy client sends an authorization header configured through headers'() {
+        when:
+        ApplicationContext context = ApplicationContext.run(legacyConfig([
+            'spring.cloud.config.headers.Authorization': 'Custom abc'
+        ]))
+
+        then:
+        context.getRequiredProperty('echo.authorization', String) == 'Custom abc'
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'legacy client rejects ambiguous authorization configuration: #description'() {
+        when:
+        ApplicationContext.run(legacyConfig(config))
+
+        then:
+        ConfigurationException e = thrown()
+        e.message.contains('Only one of')
+        e.message.contains('spring.cloud.config.bearer-token')
+
+        where:
+        description                       | config
+        'basic auth and bearer token'     | ['spring.cloud.config.username': 'user', 'spring.cloud.config.password': 'secured', 'spring.cloud.config.bearer-token': 'oauth-token']
+        'basic auth and header'           | ['spring.cloud.config.username': 'user', 'spring.cloud.config.password': 'secured', 'spring.cloud.config.headers.Authorization': 'Bearer x']
+        'bearer token and header'         | ['spring.cloud.config.bearer-token': 'oauth-token', 'spring.cloud.config.headers.authorization': 'Bearer x']
+    }
+
+    void 'springcloud importer sends headers, config token and bearer token from URI options'() {
+        when:
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': "springcloud://localhost:${configServer.port}/myapp/default?token=vault-token&bearer-token=oauth-token&header.X-Foo=foo&header.X-Bar=bar"
+        ])
+
+        then:
+        context.getRequiredProperty('echo.application', String) == 'myapp'
+        context.getRequiredProperty('echo.x-foo', String) == 'foo'
+        context.getRequiredProperty('echo.x-bar', String) == 'bar'
+        context.getRequiredProperty('echo.x-config-token', String) == 'vault-token'
+        context.getRequiredProperty('echo.authorization', String) == 'Bearer oauth-token'
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'springcloud importer sends headers together with user-info basic authorization'() {
+        when:
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': "springcloud://user:secured@localhost:${configServer.port}/myapp/default?label=main&header.X-Foo=foo"
+        ])
+
+        then:
+        context.getRequiredProperty('echo.x-foo', String) == 'foo'
+        context.getRequiredProperty('echo.authorization', String) == BASIC_USER_SECURED
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'springcloud importer supports headers and tokens in structured import declarations'() {
+        when:
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': [[
+                provider    : 'springcloud',
+                uri         : configServer.URL.toString(),
+                application : 'myapp',
+                profiles    : 'default',
+                token       : 'vault-token',
+                'bearer-token': 'oauth-token',
+                headers     : ['X-Foo': 'foo']
+            ]]
+        ])
+
+        then:
+        context.getRequiredProperty('echo.x-foo', String) == 'foo'
+        context.getRequiredProperty('echo.x-config-token', String) == 'vault-token'
+        context.getRequiredProperty('echo.authorization', String) == 'Bearer oauth-token'
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'springcloud importer rejects basic authorization combined with a bearer token'() {
+        when:
+        ApplicationContext.run([
+            'micronaut.config.import': "springcloud://user:secured@localhost:${configServer.port}/myapp/default?bearer-token=oauth-token"
+        ])
+
+        then:
+        ConfigurationException e = thrown()
+        e.message.contains('Only one of')
+    }
+
+    void 'legacy client sends header names containing dots as configured'() {
+        when:
+        ApplicationContext context = ApplicationContext.run(legacyConfig([
+            'spring.cloud.config.headers.X.Tenant': 'acme'
+        ]))
+
+        then:
+        context.getBean(SpringCloudClientConfiguration).headers == ['X.Tenant': 'acme']
+        context.getRequiredProperty('echo.x.tenant', String) == 'acme'
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'springcloud importer sends the headers of an indexed import declaration'() {
+        when:
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import[0].provider'        : 'springcloud',
+            'micronaut.config.import[0].uri'             : configServer.URL.toString(),
+            'micronaut.config.import[0].application'     : 'myapp',
+            'micronaut.config.import[0].profiles'        : 'default',
+            'micronaut.config.import[0].headers.X-Tenant': 'acme'
+        ])
+
+        then:
+        context.getRequiredProperty('echo.x-tenant', String) == 'acme'
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'the springcloud import property source is named without the credentials of the import URI'() {
+        given:
+        def importer = new SpringCloudPropertySourceImporter()
+        def connectionString = ConnectionString.parse("springcloud://user:secured@localhost:${configServer.port}/myapp/default?token=vault-token&header.X-Foo=foo&label=main")
+        def declaration = importer.newImportDeclaration(connectionString)
+        ApplicationContext application = ApplicationContext.builder().bootstrapEnvironment(false).build()
+        def importContext = [
+            environment      : { -> application.environment },
+            connectionString : { -> connectionString },
+            importDeclaration: { -> declaration },
+            parentOrigin     : { -> null }
+        ] as PropertySourceImporter.ImportContext
+
+        when:
+        PropertySource source = importer.importPropertySource(importContext).orElseThrow()
+
+        then:
+        source.get('echo.x-config-token') == 'vault-token'
+        source.name == "springcloud://localhost:${configServer.port}/myapp/default?header.X-Foo=******&label=main&token=******".toString()
+        !source.name.contains('secured')
+
+        cleanup:
+        importer.close()
+    }
+
+    void 'a direct client call rejects ambiguous authorization configuration'() {
+        given:
+        System.setProperty(Environment.BOOTSTRAP_CONTEXT_PROPERTY, 'false')
+        ApplicationContext context = ApplicationContext.run(legacyConfig([
+            'micronaut.config-client.enabled'   : false,
+            'spring.cloud.config.username'      : 'user',
+            'spring.cloud.config.password'      : 'secured',
+            'spring.cloud.config.bearer-token'  : 'oauth-token'
+        ]))
+        SpringCloudConfigClient client = context.getBean(SpringCloudConfigClient)
+
+        when:
+        Mono.from(client.readValues('myapp', 'default')).block()
+
+        then:
+        ConfigurationException e = thrown()
+        e.message.contains('Only one of')
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'credentials are not sent to another origin the config server redirects to'() {
+        given:
+        EmbeddedServer redirectingServer = ApplicationContext.run(EmbeddedServer, [
+            'spec.redirect-target': configServer.URL.toString()
+        ])
+
+        when:
+        ApplicationContext context = ApplicationContext.run(legacyConfig([
+            'spring.cloud.config.uri'          : redirectingServer.URL.toString(),
+            'spring.cloud.config.headers.X-Foo': 'foo',
+            'spring.cloud.config.token'        : 'vault-token',
+            'spring.cloud.config.bearer-token' : 'oauth-token'
+        ]))
+
+        then: 'the redirected request reaches the other origin without the credentials'
+        context.getRequiredProperty('echo.application', String) == 'myapp'
+        !context.containsProperty('echo.x-foo')
+        !context.containsProperty('echo.x-config-token')
+        !context.containsProperty('echo.authorization')
+
+        and: 'the configured server received them'
+        redirectingServer.applicationContext.getBean(RedirectingConfigServer).received == [
+            'X-Foo': 'foo', 'X-Config-Token': 'vault-token', 'Authorization': 'Bearer oauth-token'
+        ]
+
+        cleanup:
+        context?.close()
+        redirectingServer?.close()
+    }
+
+    void 'a redirect to the same origin sends the bearer authorization once'() {
+        given:
+        EmbeddedServer server = ApplicationContext.run(EmbeddedServer, ['spec.same-origin-redirect': true])
+
+        when:
+        ApplicationContext context = ApplicationContext.run(legacyConfig([
+            'spring.cloud.config.uri'         : server.URL.toString(),
+            'spring.cloud.config.bearer-token': 'oauth-token'
+        ]))
+
+        then: 'the redirected request carries a single authorization value'
+        context.getRequiredProperty('moved.loaded', String) == 'yes'
+        server.applicationContext.getBean(SameOriginRedirectingConfigServer).authorizations == ['Bearer oauth-token']
+
+        cleanup:
+        context?.close()
+        server?.close()
+    }
+
+    private Map<String, Object> legacyConfig(Map<String, Object> extra) {
+        [
+            'micronaut.application.name'     : 'myapp',
+            'micronaut.config-client.enabled': true,
+            'spring.cloud.config.enabled'    : true,
+            'spring.cloud.config.uri'        : configServer.URL.toString()
+        ] + extra
+    }
+
+    @Controller('/')
+    @Requires(property = 'spec.same-origin-redirect')
+    static class SameOriginRedirectingConfigServer {
+        volatile List<String> authorizations
+
+        @Get('/{applicationName}{/profiles}')
+        HttpResponse<?> readValues(String applicationName, @Nullable String profiles) {
+            HttpResponse.redirect(URI.create("/moved/$applicationName/$profiles"))
+        }
+
+        @Get('/moved/{applicationName}/{profiles}')
+        Map<String, Object> moved(String applicationName, String profiles, HttpHeaders headers) {
+            authorizations = headers.getAll(HttpHeaders.AUTHORIZATION)
+            [
+                name           : applicationName,
+                profiles       : [profiles],
+                propertySources: [[name: 'moved', source: ['moved.loaded': 'yes']]]
+            ]
+        }
+    }
+
+    @Controller('/')
+    @Requires(property = 'spec.redirect-target')
+    static class RedirectingConfigServer {
+        final String target
+        volatile Map<String, String> received
+
+        RedirectingConfigServer(@Value('${spec.redirect-target}') String target) {
+            this.target = target
+        }
+
+        @Get('/{applicationName}{/profiles}')
+        HttpResponse<?> readValues(String applicationName, @Nullable String profiles, HttpHeaders headers) {
+            received = ['X-Foo', 'X-Config-Token', 'Authorization'].collectEntries { [(it): headers.get(it)] }
+            HttpResponse.redirect(URI.create(target.replaceAll('/$', '') + "/$applicationName/$profiles"))
+        }
+    }
+}

@@ -31,9 +31,11 @@ import io.micronaut.context.env.EnvironmentPropertySource;
 import io.micronaut.core.util.StringUtils;
 import org.jspecify.annotations.Nullable;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Property source importer for explicit Spring Cloud Config Server paths.
@@ -43,6 +45,10 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
 
     private static final String PROVIDER = "springcloud";
     private static final String LABEL = "spring.cloud.config.label";
+    private static final String HEADERS_PREFIX = SpringCloudClientConfiguration.PREFIX + ".headers.";
+    private static final String HEADERS_KEY_PREFIX = "headers.";
+    private static final String HEADER_OPTION_PREFIX = "header.";
+    private static final Set<String> SENSITIVE_OPTIONS = Set.of("password", "token", "bearer-token");
     private static final int DEFAULT_PORT = 8888;
 
     private final RemoteConfigImportOptionBinder optionBinder = new RemoteConfigImportOptionBinder();
@@ -84,6 +90,20 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
         values.get("label", String.class).ifPresent(v -> properties.put(LABEL, v));
         values.get("username", String.class).ifPresent(v -> properties.put("spring.cloud.config.username", v));
         values.get("password", String.class).ifPresent(v -> properties.put("spring.cloud.config.password", v));
+        values.get("token", String.class).ifPresent(v -> properties.put(SpringCloudClientConfiguration.PREFIX + ".token", v));
+        values.get("bearer-token", String.class).ifPresent(v -> properties.put(SpringCloudClientConfiguration.PREFIX + ".bearer-token", v));
+        values.get("headers", Map.class).ifPresent(headers -> headers.forEach((name, value) -> {
+            if (name != null && value != null) {
+                properties.put(HEADERS_PREFIX + name, value.toString());
+            }
+        }));
+        // an indexed declaration such as micronaut.config.import[0].headers.X-Tenant has flat header keys
+        for (String name : values.names()) {
+            if (name.startsWith(HEADERS_KEY_PREFIX) && name.length() > HEADERS_KEY_PREFIX.length()) {
+                values.get(name, String.class).ifPresent(value ->
+                    properties.put(HEADERS_PREFIX + name.substring(HEADERS_KEY_PREFIX.length()), value));
+            }
+        }
         values.get("fail-fast", Boolean.class).ifPresent(v -> properties.put("spring.cloud.config.fail-fast", v));
         values.get("read-timeout", String.class).ifPresent(v -> properties.put("micronaut.http.services.springcloudconfig.read-timeout", v));
         values.get("connect-timeout", String.class).ifPresent(v -> properties.put("micronaut.http.services.springcloudconfig.connect-timeout", v));
@@ -103,7 +123,12 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
         if (imported.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(PropertySource.of(context.getCanonicalLocation(), imported, EnvironmentPropertySource.POSITION + 100));
+        // the canonical location contains the credentials given in the import URI
+        ConnectionString connectionString = declaration.connectionString();
+        String propertySourceName = connectionString != null
+            ? RemoteConfigImportOptionBinder.redactedLocation(connectionString, sensitiveOptions(connectionString))
+            : PROVIDER + "://" + applicationName + '/' + profiles;
+        return Optional.of(PropertySource.of(propertySourceName, imported, EnvironmentPropertySource.POSITION + 100));
     }
 
     @Override
@@ -120,6 +145,20 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
         properties.put(SpringCloudClientConfiguration.PREFIX + ".uri", buildUri(connectionString));
         properties.putAll(optionBinder.bind(connectionString));
         return properties;
+    }
+
+    /**
+     * @param connectionString The import connection string
+     * @return The options whose values are credentials: the password, the tokens and the headers
+     */
+    private static Set<String> sensitiveOptions(ConnectionString connectionString) {
+        Set<String> sensitive = new HashSet<>(SENSITIVE_OPTIONS);
+        for (String option : connectionString.options().keySet()) {
+            if (option.startsWith(HEADER_OPTION_PREFIX)) {
+                sensitive.add(option);
+            }
+        }
+        return sensitive;
     }
 
     private @Nullable String label(Map<String, Object> properties) {
