@@ -42,7 +42,7 @@ Actions provides: ``RISK_TIER_STATE`` names a directory whose ``state.json`` kee
 state directory's ``labels.json``, so that the same account's other labels count as a person's; labels the Actions
 bot set still count), and
 ``RISK_TIER_RESULT`` a file the subcommand writes its result to, as JSON with a check run ``conclusion``, ``title``
-and ``summary``.
+and ``summary``. The conclusion ``pending`` asks the caller to leave the check in progress instead of completing it.
 
 Some facts always make a pull request T2, whatever Jev answers: a changed file that matches a T2 path, a T2 label such
 as ``type: breaking``, or "API or behaviour change: yes" in the pull request body. The other path rules only give Jev a
@@ -150,8 +150,8 @@ def remember_labels(names):
 
 def report(text, conclusion="success", title=None):
     """Prints a subcommand's summary, adds it to the Actions step summary, and, when RISK_TIER_RESULT names a file,
-    writes it there as JSON with its check run conclusion (success, failure or neutral) and title, for a caller that
-    reports the result as a check run itself, such as the Cliponaut app."""
+    writes it there as JSON with its check run conclusion (success, failure, neutral, or pending for a check left in
+    progress) and title, for a caller that reports the result as a check run itself, such as the Cliponaut app."""
     print(text)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary_file:
@@ -1898,8 +1898,10 @@ def run_review(args):
     rules = load_rules(args.rules, args.repository_rules)
     passed, reasons, text = review_pull_request(github, rules, event["pull_request"]["number"], args.request)
     enforced = review_rules(rules)["enforce"]
-    report(text, "failure" if not passed and enforced else "success",
-           "Review policy " + ("met" if passed else "not met yet"))
+    # An unmet policy is a wait, not a failure: the app leaves the check in progress, which blocks the merge as a
+    # required check without reading as broken CI. The exit code still fails, for callers that only read it.
+    report(text, "pending" if not passed and enforced else "success",
+           "Review policy " + ("met" if passed else "not met yet") + (f": {reasons[0]}" if reasons and not passed else ""))
     if not passed and enforced:
         print(f"::error title=Review policy not met::{'; '.join(reasons)}")
         return 1
