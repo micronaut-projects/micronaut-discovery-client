@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicReference;
 
 import io.micronaut.scheduling.TaskExecutors;
 import jakarta.inject.Named;
@@ -36,6 +37,7 @@ import io.micronaut.context.env.Environment;
 import io.micronaut.context.env.PropertySource;
 import io.micronaut.context.event.ApplicationEventPublisher;
 import io.micronaut.core.annotation.Internal;
+import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.util.CollectionUtils;
 import io.micronaut.discovery.consul.client.v1.ConsulClient;
 import io.micronaut.runtime.context.scope.refresh.RefreshEvent;
@@ -58,6 +60,7 @@ public class PropertiesChangeHandler {
     private final Map<String, String> propertySourceNames = new ConcurrentHashMap<>();
     private final WatchConfiguration watchConfiguration;
     private final ExecutorService executorService;
+    private final AtomicReference<RefreshScope> refreshScope = new AtomicReference<>(task -> task);
 
     PropertiesChangeHandler(final Environment environment,
                             final ApplicationEventPublisher<RefreshEvent> eventPublisher, WatchConfiguration watchConfiguration,
@@ -78,6 +81,21 @@ public class PropertiesChangeHandler {
     void handleChanges(final String kvPath,
                        final Map<String, Object> previous,
                        final Map<String, Object> next) {
+        handleChanges(kvPath, previous, next, () -> { });
+    }
+
+    /**
+     * Update Micronaut context with properties changes, then notify them.
+     *
+     * @param kvPath           KV path corresponding to the PropertySource updated
+     * @param previous         Previous values of the PropertySource
+     * @param next             New values of the PropertySource
+     * @param onRefreshFailure Called if the refresh of an imported configuration fails, so it can be retried
+     */
+    void handleChanges(final String kvPath,
+                       final Map<String, Object> previous,
+                       final Map<String, Object> next,
+                       final Runnable onRefreshFailure) {
         try {
             final var copyNext = new LinkedHashMap<>(next);
             final var differences = new HashMap<String, Object>();
@@ -102,12 +120,8 @@ public class PropertiesChangeHandler {
                 LOG.debug("No properties differences found for update of kvPath={}", kvPath);
             } else {
                 updatePropertySources(kvPath, next);
-                List<String> importedPaths = watchConfiguration.getImportedPaths().orElse(List.of());
-                if (importedPaths.stream().anyMatch(s -> s.equals(kvPath))) {
-                    executorService.execute(() -> {
-                        Map<String, Object> diff = environment.refreshAndDiff();
-                        publishDifferences(diff);
-                    });
+                if (isImportedPath(kvPath)) {
+                    refreshImports(onRefreshFailure);
                 } else {
                     publishDifferences(differences);
                 }
@@ -116,6 +130,71 @@ public class PropertiesChangeHandler {
         } catch (final Exception e) {
             LOG.error("Unable to apply configuration changes", e);
         }
+    }
+
+    /**
+     * Reconciles the first value read for a KV path after an outage, or once the path exists, with the configuration
+     * loaded at startup, which may be stale.
+     *
+     * @param kvPath           KV path corresponding to the PropertySource
+     * @param next             Values read for the KV path
+     * @param onRefreshFailure Called if the refresh of an imported configuration fails, so it can be retried
+     * @return {@code true} if a configuration had been loaded for the KV path, {@code false} otherwise
+     */
+    boolean reconcile(final String kvPath, final Map<String, Object> next, final Runnable onRefreshFailure) {
+        if (isImportedPath(kvPath)) {
+            // the property source of an import is named after its declaration, so let the importer read the path again
+            LOG.debug("Refreshing the imported configuration of kvPath={}", kvPath);
+            refreshImports(onRefreshFailure);
+            return true;
+        }
+        final var loaded = loadedValues(kvPath);
+        if (loaded == null) {
+            return false;
+        }
+        handleChanges(kvPath, loaded, next);
+        return true;
+    }
+
+    /**
+     * Sets the scope the refreshes of imported configuration run in, so that none runs once the watch that queued it is
+     * stopped.
+     *
+     * @param refreshScope The refresh scope
+     */
+    void setRefreshScope(final RefreshScope refreshScope) {
+        this.refreshScope.set(refreshScope);
+    }
+
+    private void refreshImports(final Runnable onFailure) {
+        // the refresh is bound to the watch it is queued from, so it does not run if that watch is stopped meanwhile
+        executorService.execute(refreshScope.get().bind(() -> refreshImportsNow(onFailure)));
+    }
+
+    private void refreshImportsNow(final Runnable onFailure) {
+        try {
+            publishDifferences(environment.refreshAndDiff());
+        } catch (final Exception e) {
+            // neither the message nor the stack trace is logged, as they may quote the imported configuration
+            LOG.error("Unable to refresh the imported configuration ({})", e.getClass().getName());
+            onFailure.run();
+        }
+    }
+
+    private boolean isImportedPath(final String kvPath) {
+        return watchConfiguration.getImportedPaths().orElse(List.of()).contains(kvPath);
+    }
+
+    private @Nullable Map<String, Object> loadedValues(final String kvPath) {
+        final var propertySourceName = toPropertySourceName(kvPath);
+        for (final var propertySource : environment.getPropertySources()) {
+            if (propertySource.getName().equals(propertySourceName)) {
+                final var values = new LinkedHashMap<String, Object>();
+                propertySource.forEach(key -> values.put(key, propertySource.get(key)));
+                return values;
+            }
+        }
+        return null;
     }
 
     private void updatePropertySources(final String kvPath, final Map<String, Object> newValues) {
@@ -162,5 +241,20 @@ public class PropertiesChangeHandler {
 
         LOG.debug("Configuration has been updated, publishing RefreshEvent.");
         eventPublisher.publishEvent(new RefreshEvent(changes));
+    }
+
+    /**
+     * The scope the refreshes of imported configuration run in.
+     */
+    @FunctionalInterface
+    interface RefreshScope {
+
+        /**
+         * Binds a task to the current watch.
+         *
+         * @param task The task
+         * @return A task that runs the given one unless the watch it is bound to has been stopped
+         */
+        Runnable bind(Runnable task);
     }
 }
