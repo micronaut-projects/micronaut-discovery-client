@@ -132,7 +132,7 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
 
         ApplicationContext importerContext = getOrCreateContext(withClientSsl(properties, context));
         String importPath = declaration.path();
-        Map<String, Object> imported = importSupport.load(importerContext, importPath, format, datacenter);
+        Map<String, Object> imported = importSupport.load(importerContext, importPath, format, datacenter, declaration.optional());
         if (imported.isEmpty()) {
             return Optional.empty();
         }
