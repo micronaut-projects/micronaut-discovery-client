@@ -29,6 +29,7 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -65,8 +66,8 @@ public class InstanceInfo implements ConfigurableInstanceInfo {
     public static final int DEFAULT_COUNTRY_ID = 1;
 
     private String asgName;
-    private String hostName;
-    private String app;
+    private final String hostName;
+    private final String app;
     private String instanceId;
     private String ipAddr;
     private String appGroupName;
@@ -215,6 +216,35 @@ public class InstanceInfo implements ConfigurableInstanceInfo {
         this.ipAddr = ipAddress;
         this.app = appName;
         this.instanceId = instanceId;
+    }
+
+    /**
+     * Creates a copy of an {@link InstanceInfo}, with its own metadata.
+     *
+     * @param instanceInfo The instance info to copy
+     * @since 5.3.0
+     */
+    public InstanceInfo(InstanceInfo instanceInfo) {
+        this.asgName = instanceInfo.asgName;
+        this.hostName = instanceInfo.hostName;
+        this.app = instanceInfo.app;
+        this.instanceId = instanceInfo.instanceId;
+        this.ipAddr = instanceInfo.ipAddr;
+        this.appGroupName = instanceInfo.appGroupName;
+        this.vipAddress = instanceInfo.vipAddress;
+        this.secureVipAddress = instanceInfo.secureVipAddress;
+        this.status = instanceInfo.status;
+        this.port = instanceInfo.port;
+        this.securePort = instanceInfo.securePort;
+        this.countryId = instanceInfo.countryId;
+        this.homePageUrl = instanceInfo.homePageUrl;
+        this.statusPageUrl = instanceInfo.statusPageUrl;
+        this.healthCheckUrl = instanceInfo.healthCheckUrl;
+        this.secureHealthCheckUrl = instanceInfo.secureHealthCheckUrl;
+        this.dataCenterInfo = instanceInfo.dataCenterInfo;
+        this.leaseInfo = instanceInfo.leaseInfo;
+        // a plain map, since metadata set through setMetadata may contain null values
+        this.metadata = new LinkedHashMap<>(instanceInfo.metadata);
     }
 
     @Override
