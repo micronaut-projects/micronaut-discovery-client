@@ -76,6 +76,10 @@ Treat import URIs with embedded credentials as sensitive values and store them a
 |`?token=testtoken`
 |Vault token. Prefer URI user-info instead.
 
+|`secure`
+|`?secure=true`
+|Connects to Vault over HTTPS when `true`. Defaults to `false` (plain HTTP). Any value other than `true` or `false` fails the import.
+
 |`kv-version`
 |`?kv-version=V2`
 |Vault KV engine version.
@@ -91,6 +95,34 @@ Treat import URIs with embedded credentials as sensitive values and store them a
 |`fail-fast`
 |`?fail-fast=false`
 |Whether failures should abort startup immediately.
+
+|`authentication`
+|`?authentication=approle`
+|Authentication method: `token` (default), `approle` or `kubernetes`. See <<vaultAuthentication, Vault authentication>>.
+
+|`role-id`
+|`?role-id=...`
+|AppRole role ID.
+
+|`secret-id`
+|`?secret-id=...`
+|AppRole secret ID.
+
+|`app-role-path`
+|`?app-role-path=approle`
+|Path the AppRole auth method is mounted at.
+
+|`kubernetes-role`
+|`?kubernetes-role=my-app`
+|Vault role used for Kubernetes authentication.
+
+|`kubernetes-path`
+|`?kubernetes-path=kubernetes`
+|Path the Kubernetes auth method is mounted at.
+
+|`service-account-token-file`
+|`?service-account-token-file=/var/run/secrets/kubernetes.io/serviceaccount/token`
+|File containing the Kubernetes service account token.
 
 |`retry-attempts`
 |`?retry-attempts=3`
@@ -124,6 +156,101 @@ Treat import URIs with embedded credentials as sensitive values and store them a
 |`?connect-timeout=5s`
 |Connection timeout for remote calls.
 |===
+
+[[vaultAuthentication]]
+== Vault authentication
+
+By default the token configured with `vault.client.token` (or the import URI user-info) is sent with every request. Set `vault.client.authentication` to log in with another auth method when the application starts instead. The client token returned by the login is used to read configuration. Tokens obtained this way are not renewed: a token is reused, also by the configuration imports of the bootstrap and application contexts, until shortly before its lease ends, and the next configuration read logs in again.
+
+[cols="1,3"]
+|===
+|`vault.client.authentication` |Description
+
+|`TOKEN`
+|Default. Uses the static token from `vault.client.token`.
+
+|`APPROLE`
+|Logs in with the https://developer.hashicorp.com/vault/docs/auth/approle[AppRole] auth method using `POST /v1/auth/{path}/login`.
+
+|`KUBERNETES`
+|Logs in with the https://developer.hashicorp.com/vault/docs/auth/kubernetes[Kubernetes] auth method, sending the pod service account token as the login JWT.
+|===
+
+.AppRole authentication
+[configuration]
+----
+vault:
+  client:
+    uri: https://vault.example.com:8200
+    authentication: APPROLE
+    app-role:
+      role-id: ${VAULT_ROLE_ID}
+      secret-id: ${VAULT_SECRET_ID}
+      path: approle
+----
+
+.Kubernetes authentication
+[configuration]
+----
+vault:
+  client:
+    uri: https://vault.example.com:8200
+    authentication: KUBERNETES
+    kubernetes:
+      role: my-app
+      path: kubernetes
+      service-account-token-file: /var/run/secrets/kubernetes.io/serviceaccount/token
+----
+
+[cols="2,1,3"]
+|===
+|Property |Default |Description
+
+|`vault.client.app-role.role-id`
+|
+|AppRole role ID. Required for `APPROLE`.
+
+|`vault.client.app-role.secret-id`
+|
+|AppRole secret ID. Optional when the role does not require one.
+
+|`vault.client.app-role.path`
+|`approle`
+|Path the AppRole auth method is mounted at.
+
+|`vault.client.kubernetes.role`
+|
+|Vault role to log in with. Required for `KUBERNETES`.
+
+|`vault.client.kubernetes.path`
+|`kubernetes`
+|Path the Kubernetes auth method is mounted at.
+
+|`vault.client.kubernetes.service-account-token-file`
+|`/var/run/secrets/kubernetes.io/serviceaccount/token`
+|File containing the service account token.
+|===
+
+The same options are available on `vault://` import URIs:
+
+.Importing configuration with AppRole authentication
+[configuration]
+----
+micronaut:
+  config:
+    import: "vault://vault.example.com:8200/application?secure=true&kv-version=V2&authentication=approle&role-id=${VAULT_ROLE_ID}&secret-id=${VAULT_SECRET_ID}"
+----
+
+The credentials are sent to Vault with the login request, so use `secure=true` (or an `https://` `uri` in a structured import) whenever Vault is not on the local host: a warning is logged when credentials would be sent over plain HTTP to another host. The values of `token`, `role-id` and `secret-id`, and the user info of the URI, are masked in the name of the property source of the import, but take them from placeholders, as above, rather than writing them in the configuration.
+
+=== Custom authentication
+
+To obtain the token in another way, for example with an auth method that is not supported out of the box, register a bean that implements api:discovery.vault.config.auth.VaultTokenSupplier[]. A user-defined bean takes precedence over the built-in one. The api:discovery.vault.config.auth.VaultAuthHttpClient[] can be used to call any `auth/{path}/login` endpoint, and api:discovery.vault.config.auth.AbstractVaultLoginTokenSupplier[] provides a base class that shares a login between concurrent callers and reuses the client token until its lease ends. When the token is obtained for a `vault://` import, the supplier is created in the context of the importer, which is configured with the configuration of the application, except the `micronaut.config.import`, `micronaut.config-client`, `vault`, `consul` and `spring.cloud.config` settings: the import declaration defines those.
+
+snippet::io.micronaut.discovery.docs.GcpVaultTokenSupplier[tags="imports,class", project-base="test-suite-docs", title="A token supplier for the Vault GCP auth method"]
+<1> Required when the legacy bootstrap configuration client is used.
+<2> Reads the signed JWT on every login, for example from a file kept up to date by the platform.
+<3> Logs in to the auth method mounted at `auth/gcp`; the client token of the response is the Vault token.
 
 During migration, the older bootstrap configuration is still available:
 
@@ -184,6 +311,6 @@ Secrets are read from the KV version 2 engine named `secret` unless configured o
 
 == Vault server URI
 
-A `vault://host:port/...` import always connects to Vault over plain HTTP.
+A `vault://host:port/...` import connects to Vault over plain HTTP unless the `secure=true` option is given, which selects HTTPS. A structured import takes the scheme from its `uri`.
 
 The legacy integration takes the Vault address from `vault.client.uri`, which must be a full URL including the scheme, for example `http://localhost:8200`. A value without a scheme, such as `localhost:8200`, is treated as the ID of a service to look up with service discovery, and startup fails with an error such as `No bean of type [io.micronaut.http.client.loadbalance.DiscoveryClientLoadBalancerFactory] exists`.
