@@ -26,12 +26,15 @@ import io.micronaut.discovery.spring.config.client.ConfigServerResponse;
 import io.micronaut.discovery.spring.config.client.SpringCloudConfigClient;
 import io.micronaut.discovery.spring.config.client.SpringCloudConfigRequestHeadersFilter;
 import io.micronaut.health.HealthStatus;
+import io.micronaut.http.client.exceptions.HttpClientResponseException;
 import io.micronaut.management.health.indicator.HealthIndicator;
 import io.micronaut.management.health.indicator.HealthResult;
 import io.micronaut.runtime.ApplicationConfiguration;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import reactor.core.publisher.Mono;
 
 import java.nio.charset.StandardCharsets;
@@ -66,6 +69,7 @@ public class SpringCloudConfigHealthIndicator implements HealthIndicator {
      */
     public static final String NAME = "spring-cloud-config";
 
+    private static final Logger LOG = LoggerFactory.getLogger(SpringCloudConfigHealthIndicator.class);
     private static final String DEFAULT_APPLICATION = "application";
 
     private final SpringCloudConfigClient client;
@@ -128,7 +132,9 @@ public class SpringCloudConfigHealthIndicator implements HealthIndicator {
     }
 
     /**
-     * The builder's {@code exception} replaces the details, so the error is added to the request details instead.
+     * The builder's {@code exception} replaces the details, so the error is added to the request details instead. The
+     * health endpoint may be visible to anonymous users, so the error is only described by its type and, for an HTTP
+     * response, its status: the message of a client exception can include the server location and the response body.
      *
      * @param requestDetails The details of the request
      * @param error          The error
@@ -136,8 +142,23 @@ public class SpringCloudConfigHealthIndicator implements HealthIndicator {
      */
     private static HealthResult down(Map<String, Object> requestDetails, Throwable error) {
         Map<String, Object> details = new LinkedHashMap<>(requestDetails);
-        details.put("error", error.getClass().getName() + ": " + error.getMessage());
+        details.put("error", describe(error));
         return HealthResult.builder(NAME, HealthStatus.DOWN).details(details).build();
+    }
+
+    private static String describe(Throwable error) {
+        if (LOG.isDebugEnabled()) {
+            LOG.debug("Spring Cloud Config health check failed: {}", error.getMessage(), error);
+        }
+        String type = error.getClass().getSimpleName();
+        if (error instanceof HttpClientResponseException responseException) {
+            return type + ": " + responseException.code() + " " + responseException.getStatus().getReason();
+        }
+        if (error instanceof ConfigurationException) {
+            // rejected authorization settings: the message names the settings, not their values
+            return type + ": " + error.getMessage();
+        }
+        return type;
     }
 
     private Publisher<ConfigServerResponse> read(String applicationName, String profiles, @Nullable String label) {

@@ -92,6 +92,30 @@ class SpringCloudConfigHealthIndicatorSpec extends Specification {
         context.close()
     }
 
+    void "the error reported for a DOWN config server leaves out the server response and location"() {
+        given:
+        EmbeddedServer configServer = ApplicationContext.run(EmbeddedServer, [(MockSpringCloudConfigSecuredServer.ENABLED): true])
+        ApplicationContext context = ApplicationContext.run(FAST_RETRY + [
+                'micronaut.application.name' : 'myapp',
+                'spring.cloud.config.enabled' : true,
+                'spring.cloud.config.uri'     : "http://user:wrong-password@localhost:${configServer.port}".toString()
+        ])
+
+        when:
+        HealthResult result = Mono.from(context.getBean(SpringCloudConfigHealthIndicator).result).block()
+        String error = (result.details as Map).error
+
+        then:
+        result.status == HealthStatus.DOWN
+        error ==~ /HttpClientResponseException: \d{3} .+/
+        !(result.details as Map).toString().contains('wrong-password')
+        !(result.details as Map).toString().contains("localhost:${configServer.port}")
+
+        cleanup:
+        context?.close()
+        configServer?.close()
+    }
+
     void "the configured credentials are used for the health check"() {
         given:
         EmbeddedServer configServer = ApplicationContext.run(EmbeddedServer, [(MockSpringCloudConfigSecuredServer.ENABLED): true])
