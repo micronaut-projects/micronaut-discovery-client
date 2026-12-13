@@ -220,7 +220,50 @@ class ConsulAutoRegistrationDroppedChecksSpec extends Specification {
         stopping == failing
     }
 
-    private ConsulAutoRegistration autoRegistration(Closure customize = null) {
+    void 'a fail-fast registration that times out releases itself before the queued registration starts'() {
+        given: 'registrations that time out'
+        ApplicationContext timingOut = ApplicationContext.run([
+                'micronaut.application.name'        : SERVICE_NAME,
+                'consul.client.host'                : 'localhost',
+                'consul.client.port'                : 8500,
+                'consul.client.registration.timeout': '200ms',
+        ])
+        ConsulAutoRegistration autoRegistration = autoRegistration(null, timingOut)
+        // the first registration is never answered, the second fails at once
+        registerResults = [Mono.never(), Mono.error(serverError())]
+        EmbeddedServer server = Stub(EmbeddedServer) {
+            stop() >> {
+                autoRegistration.deregister(instance)
+                events << 'stopped'
+                return delegate
+            }
+        }
+        ServiceInstance embedded = new EmbeddedServerInstance() {
+            @Override
+            String getId() { instance.id }
+
+            @Override
+            URI getURI() { instance.URI }
+
+            @Override
+            EmbeddedServer getEmbeddedServer() { server }
+        }
+
+        when: 'the first registration times out while the second is queued behind it'
+        autoRegistration.register(embedded)
+        autoRegistration.register(embedded)
+
+        then: 'the server is stopped once Consul received the de-registration of the service'
+        conditions.eventually {
+            assert events.indexOf("deregister service ${serviceId()}".toString()) >= 0
+            assert events.indexOf("deregister service ${serviceId()}".toString()) < events.indexOf('stopped')
+        }
+
+        cleanup:
+        timingOut.close()
+    }
+
+    private ConsulAutoRegistration autoRegistration(Closure customize = null, ApplicationContext context = this.context) {
         ConsulClient consulClient = Stub(ConsulClient) {
             register(_ as ConsulNewServiceEntry) >> { ConsulNewServiceEntry entry ->
                 Mono.defer {

@@ -376,10 +376,11 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
         // starts once the previous registration of the service and its deregistrations completed, failed or were
         // cancelled. Released before the outcome is delivered: a failed fail-fast registration stops the server, whose
         // de-registration waits for the registrations queued after it. It is no longer pending before the next one
-        // starts, which may fail at once and de-register on this thread, waiting for the pending registrations
-        return tracked(previous.then(registration))
-            .doOnTerminate(done::tryEmitEmpty)
-            .doOnCancel(done::tryEmitEmpty);
+        // starts, which may fail at once and de-register on this thread, waiting for the pending registrations: a
+        // completion reaches the release of tracked before the hook after it, and a cancellation, for example by the
+        // registration timeout, reaches the release before the hook inside it
+        return tracked(previous.then(registration).doOnCancel(done::tryEmitEmpty))
+            .doOnTerminate(done::tryEmitEmpty);
     }
 
     private Mono<Void> deregisterDropped(String serviceId, ServiceChecks state, Set<String> checkIds) {
