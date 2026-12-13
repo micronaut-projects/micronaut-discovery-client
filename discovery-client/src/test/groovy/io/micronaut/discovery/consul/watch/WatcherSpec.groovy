@@ -916,19 +916,19 @@ class WatcherSpec extends Specification {
 
     void "test that the next blocking query is cancelled when the watcher is stopped"() {
         given:
-        def polling = new PollingConditions(timeout: 5)
         // no path is watched on start, the path is watched below with no delay at all
         watcher = new ConfigurationsWatcher(List.of(), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
 
         def keyValue = new KeyValue(1, "path/to/cancelled", base64Encoder.encodeToString("foo.bar: value".getBytes()))
-        def responded = new java.util.concurrent.atomic.AtomicBoolean()
+        def successorRegistered = new java.util.concurrent.CountDownLatch(1)
         def subscribed = new java.util.concurrent.atomic.AtomicBoolean()
         def cancelled = new java.util.concurrent.atomic.AtomicBoolean()
-        // the first response comes during the subscription, so the next query is registered before it returns
+        // the first subscription is held open after its response until the next query is registered, so that it
+        // returns, and is recorded, only after its successor
         1 * consulClient.watchValues("path/to/cancelled", false, null) >> Mono.just(List.of(keyValue))
-                .doOnNext { responded.set(true) }
+                .doAfterTerminate { assert successorRegistered.await(5, java.util.concurrent.TimeUnit.SECONDS) }
         1 * consulClient.watchValues("path/to/cancelled", false, 1) >> Mono.never()
-                .doOnSubscribe { subscribed.set(true) }
+                .doOnSubscribe { subscribed.set(true); successorRegistered.countDown() }
                 .doOnCancel { cancelled.set(true) }
         blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
 
@@ -938,11 +938,11 @@ class WatcherSpec extends Specification {
         watchKvPath.accessible = true
         watchKvPath.invoke(watcher, "path/to/cancelled", Mono.just(0L))
 
-        then: "the first query has been answered before its subscription returned"
-        responded.get()
+        then: "the first subscription returned once its successor was registered, and left it live"
+        subscribed.get()
+        !cancelled.get()
 
         when:
-        polling.eventually { assert subscribed.get() }
         watcher.stop()
 
         then:
