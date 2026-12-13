@@ -28,6 +28,7 @@ import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -84,6 +85,32 @@ public final class VaultSharedLogins {
             // every Java platform supports SHA-256
             throw new IllegalStateException(e);
         }
+    }
+
+    /**
+     * Identifies a login request without keeping its credentials: each entry is encoded with the length of its key,
+     * of the type of its value and of its value, so that two different requests never have the same encoding.
+     *
+     * @param body The login request body
+     * @return The SHA-256 digest of the encoded request, or {@code null} when a value is neither text, a number nor a
+     * boolean, as such a request cannot be identified by its values
+     */
+    static @Nullable String requestDigest(Map<String, Object> body) {
+        StringBuilder encoded = new StringBuilder();
+        for (Map.Entry<String, Object> entry : new TreeMap<>(body).entrySet()) {
+            Object value = entry.getValue();
+            if (value != null && !(value instanceof CharSequence || value instanceof Number || value instanceof Boolean)) {
+                return null;
+            }
+            append(encoded, entry.getKey());
+            append(encoded, value == null ? "" : value.getClass().getName());
+            append(encoded, value == null ? "" : value.toString());
+        }
+        return digest(encoded.toString());
+    }
+
+    private static void append(StringBuilder encoded, String part) {
+        encoded.append(part.length()).append(':').append(part);
     }
 
     /**
