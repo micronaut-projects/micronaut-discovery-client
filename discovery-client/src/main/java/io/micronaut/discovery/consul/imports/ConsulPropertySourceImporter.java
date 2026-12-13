@@ -52,6 +52,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
@@ -235,11 +236,8 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     private static Map<String, Object> resolveClientSsl(ImportContext<?> context) {
         Environment environment = context.environment();
         List<PropertySource> sources = new ArrayList<>(environment.getPropertySources());
-        Optional<PropertySource> declaring = declaringSource(context, sources);
         try {
-            if (declaring.isPresent()) {
-                sources.add(atImportTier(context, declaring.get(), sources));
-            }
+            declaringSource(context, sources).ifPresent(sources::add);
             // stable: a file read again at the tier of a source comes after it, so it overrides it, as imports do
             OrderUtil.sortOrdered(sources);
             try (PropertySourcePropertyResolver resolver = resolverOf(environment, sources)) {
@@ -264,6 +262,12 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     /**
      * The file that declares this import when it is itself imported, rather than one of the property sources of the
      * environment, read again from its location. Imports from other providers are not read again.
+     * <p>
+     * The file has the order of the source of the environment whose imports led to it, not the order it is read with
+     * again. That source is found by following the file and classpath imports of the sources, once for each source;
+     * when several lead to the file, the highest of their orders is taken, as the file then overrides them all. When
+     * none does, for example through the import of another provider, the lowest order of the sources that declare
+     * imports is taken, so the file read again never overrides a source that takes precedence over it.
      */
     private static Optional<PropertySource> declaringSource(ImportContext<?> context, List<PropertySource> sources) {
         PropertySource.Origin origin = context.parentOrigin();
@@ -272,12 +276,24 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
             return Optional.empty();
         }
         // the location names a structured import by its declaration, so it is read from the import that names it so
-        TracedImport declaring = sources.stream()
-            .map(source -> importLeadingTo(context, source, location, sources))
-            .flatMap(Optional::stream)
-            .findFirst()
-            .orElseGet(() -> new TracedImport(location, location));
-        return readImportedFile(context, declaring);
+        TracedImport declaring = null;
+        OptionalInt tier = OptionalInt.empty();
+        for (PropertySource source : sources) {
+            Optional<TracedImport> imported = importLeadingTo(context, source, location, sources);
+            if (imported.isPresent()) {
+                if (declaring == null) {
+                    declaring = imported.get();
+                }
+                tier = OptionalInt.of(Math.max(tier.orElse(Integer.MIN_VALUE), source.getOrder()));
+            }
+        }
+        OptionalInt importTier = tier;
+        return readImportedFile(context, declaring == null ? new TracedImport(location, location) : declaring)
+            .map(file -> atOrder(file, importTier.orElseGet(() -> sources.stream()
+                .filter(source -> !importLocations(context, source, sources).isEmpty())
+                .mapToInt(PropertySource::getOrder)
+                .min()
+                .orElse(AbstractPropertySourceLoader.DEFAULT_POSITION))));
     }
 
     /**
@@ -298,27 +314,6 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         return Optional.empty();
     }
 
-    /**
-     * An imported file has the order of the source of the environment whose imports led to it, not the order it is
-     * read with again. That source is found by following the file and classpath imports of the sources; when several
-     * lead to the file, the highest of their orders is taken, as the file then overrides them all. When none does,
-     * for example through the import of another provider, the lowest order of the sources that declare imports is
-     * taken, so the file read again never overrides a source that takes precedence over it.
-     */
-    private static PropertySource atImportTier(ImportContext<?> context, PropertySource declaring, List<PropertySource> sources) {
-        String location = declaring.getOrigin().location();
-        int tier = sources.stream()
-            .filter(source -> importsLeadTo(context, source, location, sources))
-            .mapToInt(PropertySource::getOrder)
-            .max()
-            .orElseGet(() -> sources.stream()
-                .filter(source -> !importLocations(context, source, sources).isEmpty())
-                .mapToInt(PropertySource::getOrder)
-                .min()
-                .orElse(AbstractPropertySourceLoader.DEFAULT_POSITION));
-        return atOrder(declaring, tier);
-    }
-
     private static PropertySource atOrder(PropertySource source, int order) {
         Map<String, Object> values = new LinkedHashMap<>();
         source.forEach(key -> values.put(key, source.get(key)));
@@ -326,17 +321,10 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     }
 
     /**
-     * Whether the file and classpath imports of the given source, or of the files it imports, import the location.
+     * The import of the given source, or of the files it imports, that imports the location.
      * As Core does, the imports a source declares are resolved when it is read, and each is followed depth-first
      * before the next: a file imported by the source is placed at its precedence, so the placeholders of the imports
      * of a later file also resolve against the properties of the files imported before it, their imports included.
-     */
-    private static boolean importsLeadTo(ImportContext<?> context, PropertySource root, String location, List<PropertySource> sources) {
-        return importLeadingTo(context, root, location, sources).isPresent();
-    }
-
-    /**
-     * The import of the given source, or of the files it imports, that imports the location.
      */
     private static Optional<TracedImport> importLeadingTo(ImportContext<?> context, PropertySource root, String location,
                                                          List<PropertySource> sources) {
@@ -470,8 +458,9 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         }
         Object provider = values.get(PROVIDER_FIELD);
         Object resourcePath = values.get(RESOURCE_PATH);
-        boolean file = FILE_PROVIDER.equals(provider);
-        if (!file && !CLASSPATH_PROVIDER.equals(provider) || !(resourcePath instanceof String path) || path.isBlank()) {
+        // Core finds the provider of a declaration whatever its case, and names the import by the provider as written
+        boolean file = provider instanceof String name && FILE_PROVIDER.equalsIgnoreCase(name);
+        if (!file && !(provider instanceof String name && CLASSPATH_PROVIDER.equalsIgnoreCase(name)) || !(resourcePath instanceof String path) || path.isBlank()) {
             return Optional.empty();
         }
         String read;

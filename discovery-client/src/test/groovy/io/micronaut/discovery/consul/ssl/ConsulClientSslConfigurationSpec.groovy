@@ -440,6 +440,11 @@ class ConsulClientSslConfigurationSpec extends Specification {
                 profileImport['micronaut.config.import[0].provider'] = 'file'
                 profileImport['micronaut.config.import[0].resource-path'] = nested.toString()
                 break
+            case 'structured import with an upper-case provider':
+                // Core finds the provider whatever its case
+                profileImport['micronaut.config.import[0].provider'] = 'FILE'
+                profileImport['micronaut.config.import[0].resource-path'] = nested.toString()
+                break
         }
 
         when: 'the base configuration imports the unrelated file, and the profile configuration a missing trust store and the nested file'
@@ -462,7 +467,7 @@ class ConsulClientSslConfigurationSpec extends Specification {
         writer.close()
 
         where:
-        importForm << ['literal path', 'placeholder', 'placeholder defined by an intermediate file', 'relative path in an intermediate file', 'path defined by an import of an earlier file', 'indexed imports declared out of order', 'structured import of an intermediate file', 'structured import of the nested file']
+        importForm << ['literal path', 'placeholder', 'placeholder defined by an intermediate file', 'relative path in an intermediate file', 'path defined by an import of an earlier file', 'indexed imports declared out of order', 'structured import of an intermediate file', 'structured import of the nested file', 'structured import with an upper-case provider']
     }
 
     void 'a micronaut.config.import declared in an imported file reads Consul over HTTPS with the trust store of that file'() {
