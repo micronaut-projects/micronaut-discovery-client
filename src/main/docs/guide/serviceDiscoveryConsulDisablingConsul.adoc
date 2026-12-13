@@ -33,7 +33,7 @@ The Consul integration is activated as soon as any `consul.client.*` property is
 
 |Consul watch
 |Long-polls the watched key/value paths
-|Disabled unless `consul.client.watch.enabled: true` is set
+|Disabled unless `consul.client.watch.enabled: true` is set, either in the configuration or by a `consul://` import declared with `?watch=true`, which sets it in the imported configuration. Remove that option from the import declarations to stop the watch
 |===
 
 Registration is enabled by default. The health indicators run whenever the health endpoint is called and, for applications with a `micronaut.application.name`, on the schedule of the health monitor (`micronaut.health.monitor.enabled`).

@@ -18,7 +18,7 @@ The retry options are part of the import URI. Properties such as `consul.client.
 
 == When all attempts fail
 
-If the configuration still cannot be read after the last attempt, the import fails and the application does not start. The `optional:` prefix only skips an import whose path does not exist in Consul (Consul answers 404); it does not hide connection failures or server errors. The `fail-fast` option is accepted for compatibility with the other importers, but it does not change this behaviour for Consul imports.
+If the configuration still cannot be read after the last attempt, the import fails and the application does not start. The `optional:` prefix only skips an import that yields no configuration: its path does not exist in Consul (Consul answers 404), or Consul answers but none of the keys it returns belong to the path, as in the prefix example below. The application then starts without the configuration of that import. The prefix does not hide connection failures or server errors. The `fail-fast` option is accepted for compatibility with the other importers, but it does not change this behaviour for Consul imports.
 
 == Migrating from the legacy bootstrap client
 
