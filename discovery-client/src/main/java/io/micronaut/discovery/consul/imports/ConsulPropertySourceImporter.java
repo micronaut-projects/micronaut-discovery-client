@@ -51,6 +51,9 @@ import org.jspecify.annotations.Nullable;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Property source importer for explicit Consul configuration paths.
@@ -59,6 +62,7 @@ import java.util.Set;
 public final class ConsulPropertySourceImporter extends RetryablePropertySourceImporter<ConsulPropertySourceImporter.ConsulImport> {
 
     private static final String CONFIG_IMPORT = "micronaut.config.import";
+    private static final Pattern INDEXED_IMPORT = Pattern.compile("^micronaut\\.config\\.import\\[(\\d+)]$");
     private static final String OPTIONAL_PREFIX = "optional:";
     // bounds the files read again to find the configuration that imports a file
     private static final int MAX_TRACED_IMPORTS = 64;
@@ -346,8 +350,13 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
      */
     private static List<String> importLocations(ImportContext<?> context, PropertySource source, List<PropertySource> sources) {
         List<Object> declarations = new ArrayList<>();
+        // as Core does, the indexed declarations are imported in the order of their index
+        Map<Integer, Object> indexed = new TreeMap<>();
         for (String key : source) {
-            if (key.equals(CONFIG_IMPORT) || key.startsWith(CONFIG_IMPORT + '.') || key.startsWith(CONFIG_IMPORT + '[')) {
+            Matcher index = INDEXED_IMPORT.matcher(key);
+            if (index.matches()) {
+                indexed.put(Integer.parseInt(index.group(1)), source.get(key));
+            } else if (key.equals(CONFIG_IMPORT) || key.startsWith(CONFIG_IMPORT + '.') || key.startsWith(CONFIG_IMPORT + '[')) {
                 Object value = source.get(key);
                 if (value instanceof Iterable<?> values) {
                     values.forEach(declarations::add);
@@ -356,6 +365,7 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
                 }
             }
         }
+        declarations.addAll(indexed.values());
         List<String> locations = new ArrayList<>();
         if (declarations.isEmpty()) {
             // the sources are only indexed to expand the placeholders of a source that declares imports

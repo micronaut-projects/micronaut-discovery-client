@@ -418,6 +418,17 @@ class ConsulClientSslConfigurationSpec extends Specification {
                 Files.writeString(second, "micronaut:\n  config:\n    import: 'file://\${nested.path}'\n")
                 profileImport['micronaut.config.import'] = ["file://${first}".toString(), "file://${second}".toString()]
                 break
+            case 'indexed imports declared out of order':
+                // as the earlier case, with the second file declared at index 1 before the first file at index 0
+                Path first = certDir.resolve('two-roots-indexed-first.yml')
+                Path firstChild = certDir.resolve('two-roots-indexed-first-child.yml')
+                Path second = certDir.resolve('two-roots-indexed-second.yml')
+                Files.writeString(firstChild, "nested:\n  path: \"${nested}\"\n")
+                Files.writeString(first, "micronaut:\n  config:\n    import: 'file://${firstChild}'\n")
+                Files.writeString(second, "micronaut:\n  config:\n    import: 'file://\${nested.path}'\n")
+                profileImport['micronaut.config.import[1]'] = "file://${second}".toString()
+                profileImport['micronaut.config.import[0]'] = "file://${first}".toString()
+                break
         }
 
         when: 'the base configuration imports the unrelated file, and the profile configuration a missing trust store and the nested file'
@@ -440,7 +451,7 @@ class ConsulClientSslConfigurationSpec extends Specification {
         writer.close()
 
         where:
-        importForm << ['literal path', 'placeholder', 'placeholder defined by an intermediate file', 'relative path in an intermediate file', 'path defined by an import of an earlier file']
+        importForm << ['literal path', 'placeholder', 'placeholder defined by an intermediate file', 'relative path in an intermediate file', 'path defined by an import of an earlier file', 'indexed imports declared out of order']
     }
 
     void 'a micronaut.config.import declared in an imported file reads Consul over HTTPS with the trust store of that file'() {
