@@ -64,9 +64,8 @@ public final class KubernetesVaultTokenSupplier extends AbstractVaultLoginTokenS
         if (vaultUri == null) {
             return null;
         }
-        // identified by the service account token it presents rather than the file it is read from, which may hold the
-        // token of another service account by the time another context logs in
-        return Arrays.asList(vaultUri, getMethodName(), getMountPath(), configuration.getRole(), VaultSharedLogins.digest(readServiceAccountToken()));
+        // the login is also identified by the service account token it presents, read once with the login request
+        return Arrays.asList(vaultUri, getMethodName(), getMountPath(), configuration.getRole());
     }
 
     @Override

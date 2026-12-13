@@ -98,6 +98,62 @@ class VaultLoginTokenSupplierSpec extends Specification {
         client.logins.get() == 2
     }
 
+    void 'a shared login is only reused by suppliers that send the same credentials, read once per login'() {
+        given: 'suppliers sharing logins by the same key that read their credentials when they log in'
+        String key = UUID.randomUUID().toString()
+        EchoAuthClient client = new EchoAuthClient()
+        SharingTokenSupplier first = new SharingTokenSupplier(client, key, 'credential-a')
+        SharingTokenSupplier rotated = new SharingTokenSupplier(client, key, 'credential-b')
+        SharingTokenSupplier same = new SharingTokenSupplier(client, key, 'credential-a')
+
+        when:
+        String firstToken = Mono.from(first.token).block()
+        String rotatedToken = Mono.from(rotated.token).block()
+        String sameToken = Mono.from(same.token).block()
+
+        then: 'each login is made with the credentials its key was computed from'
+        firstToken == 'token-for-credential-a'
+        rotatedToken == 'token-for-credential-b'
+        sameToken == 'token-for-credential-a'
+        client.logins.get() == 2
+        [first, rotated, same]*.bodyReads*.get() == [1, 1, 1]
+    }
+
+    static class SharingTokenSupplier extends TestTokenSupplier {
+        final String key
+        final String credential
+        final AtomicInteger bodyReads = new AtomicInteger()
+
+        SharingTokenSupplier(VaultAuthHttpClient client, String key, String credential) {
+            super(client)
+            this.key = key
+            this.credential = credential
+        }
+
+        @Override
+        protected Object getSharedLoginKey() {
+            key
+        }
+
+        @Override
+        protected Map<String, Object> getLoginBody() {
+            bodyReads.incrementAndGet()
+            [jwt: credential]
+        }
+    }
+
+    static class EchoAuthClient implements VaultAuthHttpClient {
+        final AtomicInteger logins = new AtomicInteger()
+
+        @Override
+        Publisher<VaultLoginResponse> login(String mountPath, Map<String, Object> body) {
+            Mono.fromCallable {
+                logins.incrementAndGet()
+                response("token-for-${body.jwt}")
+            }
+        }
+    }
+
     static class TestTokenSupplier extends AbstractVaultLoginTokenSupplier {
         TestTokenSupplier(VaultAuthHttpClient client) {
             super(client)
