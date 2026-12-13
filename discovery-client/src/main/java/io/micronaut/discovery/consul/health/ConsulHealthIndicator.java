@@ -24,6 +24,8 @@ import io.micronaut.discovery.consul.client.v1.ConsulClient;
 import io.micronaut.discovery.consul.client.v1.ConsulHealthEntry;
 import io.micronaut.discovery.consul.client.v1.ConsulServiceEntry;
 import io.micronaut.health.HealthStatus;
+import io.micronaut.http.HttpStatus;
+import io.micronaut.http.client.exceptions.HttpClientResponseException;
 import io.micronaut.management.health.indicator.HealthIndicator;
 import io.micronaut.management.health.indicator.HealthResult;
 import io.micronaut.runtime.ApplicationConfiguration;
@@ -199,8 +201,26 @@ public class ConsulHealthIndicator implements HealthIndicator {
         return 2;
     }
 
+    /**
+     * The health endpoint may be visible to anonymous users, so an error is only described by its type and, for an HTTP
+     * response, its status: the message of a client exception can include the Consul address and the response body.
+     */
     private static String errorMessage(Throwable throwable) {
-        return throwable.getMessage() != null ? throwable.getMessage() : throwable.getClass().getName();
+        String type = throwable.getClass().getSimpleName();
+        if (throwable instanceof HttpClientResponseException responseException) {
+            // by code: a status outside the standard ones, such as a 599 from a proxy, has no HttpStatus
+            int code = responseException.code();
+            return type + ": " + code + standardReason(code);
+        }
+        return type;
+    }
+
+    private static String standardReason(int code) {
+        try {
+            return " " + HttpStatus.valueOf(code).getReason();
+        } catch (IllegalArgumentException e) {
+            return "";
+        }
     }
 
     private static void putIfNotNull(Map<String, Object> details, String key, @Nullable Object value) {

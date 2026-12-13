@@ -1,6 +1,8 @@
 package io.micronaut.discovery.consul.health
 
 import io.micronaut.context.ApplicationContext
+import io.micronaut.http.client.exceptions.HttpClientResponseException
+import io.micronaut.http.HttpResponse
 import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Requires
 import io.micronaut.discovery.consul.ConsulConfiguration
@@ -118,6 +120,22 @@ class ConsulHealthIndicatorSpec extends Specification {
 
         cleanup:
         context?.close()
+    }
+
+    void "failed catalog and service lookups are described by their type and status only"() {
+        given: 'lookups failing with messages that name the Consul address and its credentials'
+        def client = [
+                status             : { -> Mono.just('localhost') },
+                getServiceNames    : { -> Mono.error(new IllegalStateException('Connect to http://user:secret@consul.internal:8500 failed')) },
+                findHealthyServices: { Object... args -> Mono.error(new HttpClientResponseException('Proxy Error from consul.internal', HttpResponse.serverError().status(599, 'Proxy Error'))) }
+        ] as ConsulClient
+
+        when:
+        Map<String, Object> details = Mono.from(indicator(client).result).block().details as Map<String, Object>
+
+        then:
+        details['services-error'] == 'IllegalStateException'
+        details['service-error'] == 'HttpClientResponseException: 599'
     }
 
     void "failed catalog and service lookups completing empty are reported as errors"() {
