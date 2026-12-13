@@ -1,5 +1,9 @@
 pluginManagement {
     repositories {
+        maven {
+            name = providers.gradleProperty('mavenCentralMirrorName').get()
+            url = uri(providers.gradleProperty('mavenCentralMirrorUrl').get())
+        }
         gradlePluginPortal()
         mavenCentral()
     }
@@ -27,10 +31,29 @@ include 'test-suite-docs-python'
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
+dependencyResolutionManagement {
+    repositories {
+        maven {
+            name = providers.gradleProperty('mavenCentralMirrorName').get()
+            url = uri(providers.gradleProperty('mavenCentralMirrorUrl').get())
+        }
+        mavenCentral()
+    }
+}
+
 micronautBuild {
     useStandardizedProjectNames = true
     importMicronautCatalog()
     importMicronautCatalog("micronaut-serde")
     importMicronautCatalog("micronaut-reactor")
     importMicronautCatalog("micronaut-validation")
+}
+
+// The Micronaut build plugins add mavenCentral() to every project, and project repositories are preferred over the
+// ones above, so each project gets the mirror first, before its plugins are applied.
+gradle.beforeProject { project ->
+    project.repositories.maven {
+        name = providers.gradleProperty('mavenCentralMirrorName').get()
+        url = uri(providers.gradleProperty('mavenCentralMirrorUrl').get())
+    }
 }

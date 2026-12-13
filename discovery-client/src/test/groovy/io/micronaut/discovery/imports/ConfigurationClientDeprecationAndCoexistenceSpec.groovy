@@ -54,7 +54,7 @@ class ConfigurationClientDeprecationAndCoexistenceSpec extends Specification {
         warnedKeysField.accessible = true
         ((Set<String>) warnedKeysField.get(null)).clear()
         System.setProperty(Environment.BOOTSTRAP_CONTEXT_PROPERTY, 'true')
-        Flux.from(consulClient.putValue('/config/application/message', 'hello')).blockFirst()
+        Flux.from(consulClient.putValue('config/application/message', 'hello')).blockFirst()
 
         Logger logger = (Logger) LoggerFactory.getLogger(ConsulConfigurationClient)
         ListAppender<ILoggingEvent> appender = new ListAppender<>()

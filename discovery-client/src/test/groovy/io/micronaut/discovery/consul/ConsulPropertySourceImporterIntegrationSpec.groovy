@@ -54,7 +54,7 @@ class ConsulPropertySourceImporterIntegrationSpec extends Specification {
 
     void 'consul importer resolves explicit namespace against real container'() {
         given:
-        Flux.from(consulClient.putValue('/config/application/message', 'hello-from-consul')).blockFirst()
+        Flux.from(consulClient.putValue('config/application/message', 'hello-from-consul')).blockFirst()
 
         when:
         ApplicationContext context = ApplicationContext.run([
@@ -70,7 +70,7 @@ class ConsulPropertySourceImporterIntegrationSpec extends Specification {
 
     void 'consul importer watch true refreshes explicit path against real container'() {
         given:
-        Flux.from(consulClient.putValue('/config/application/message', 'hello-from-consul')).blockFirst()
+        Flux.from(consulClient.putValue('config/application/message', 'hello-from-consul')).blockFirst()
 
         when:
         ApplicationContext context = ApplicationContext.run([
@@ -89,7 +89,7 @@ class ConsulPropertySourceImporterIntegrationSpec extends Specification {
         }
 
         when:
-        Flux.from(consulClient.putValue('/config/application/message', 'goodbye-from-consul')).blockFirst()
+        Flux.from(consulClient.putValue('config/application/message', 'goodbye-from-consul')).blockFirst()
 
         then:
         conditions.eventually {
