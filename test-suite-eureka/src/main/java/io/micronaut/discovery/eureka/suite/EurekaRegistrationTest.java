@@ -33,6 +33,7 @@ import reactor.core.publisher.Mono;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static org.awaitility.Awaitility.await;
@@ -94,10 +95,10 @@ class EurekaRegistrationTest {
                 List<ApplicationInfo> applications = Mono.from(client.getApplicationInfos()).block(TIMEOUT);
                 assertNotNull(applications);
                 assertEquals(1, applications.size());
-                assertEquals(APP_ID.toUpperCase(), applications.get(0).getName());
+                assertEquals(APP_ID.toUpperCase(Locale.ROOT), applications.get(0).getName());
                 assertApplicationInstance(applications.get(0).getInstances().get(0), instanceId, application.getPort());
 
-                assertEquals(List.of(APP_ID.toUpperCase()), Mono.from(client.getServiceIds()).block(TIMEOUT));
+                assertEquals(List.of(APP_ID.toUpperCase(Locale.ROOT)), Mono.from(client.getServiceIds()).block(TIMEOUT));
 
                 List<ApplicationInfo> vips = Mono.from(client.getApplicationVips(APP_ID)).block(TIMEOUT);
                 assertNotNull(vips);
@@ -105,7 +106,7 @@ class EurekaRegistrationTest {
 
                 ApplicationInfo applicationInfo = Mono.from(client.getApplicationInfo(APP_ID)).block(TIMEOUT);
                 assertNotNull(applicationInfo);
-                assertEquals(APP_ID.toUpperCase(), applicationInfo.getName());
+                assertEquals(APP_ID.toUpperCase(Locale.ROOT), applicationInfo.getName());
                 assertEquals(1, applicationInfo.getInstances().size());
                 assertApplicationInstance(applicationInfo.getInstances().get(0), instanceId, application.getPort());
 
@@ -162,7 +163,7 @@ class EurekaRegistrationTest {
     private static void assertApplicationInstance(InstanceInfo instance, String instanceId, int port) {
         assertNotNull(instance);
         assertEquals(instanceId, instance.getInstanceId());
-        assertEquals(APP_ID.toUpperCase(), instance.getApp());
+        assertEquals(APP_ID.toUpperCase(Locale.ROOT), instance.getApp());
         assertEquals(port, instance.getPort());
         assertEquals(InstanceInfo.Status.UP, instance.getStatus());
         assertInstanceOf(MyDataCenterInfo.class, instance.getDataCenterInfo());

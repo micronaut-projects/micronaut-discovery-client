@@ -66,7 +66,9 @@ class DataCenterTypeInfoResolver extends ClassNameIdResolver {
         if (AMAZON_INFO_TYPE.equals(id) || LEGACY_AMAZON_INFO_TYPE.equals(id)) {
             return context.getTypeFactory().constructType(AmazonInfo.class);
         }
-        return super.typeFromId(context, id);
+        // any other id, for example of a data center unknown to this client, is read as the default data center info:
+        // the id comes from the response of the Eureka server, so it is never resolved as a class name
+        return context.getTypeFactory().constructType(MyDataCenterInfo.class);
     }
 
     @Override

@@ -18,6 +18,7 @@ package io.micronaut.discovery.eureka.databind;
 import io.micronaut.discovery.eureka.client.v2.AmazonInfo;
 import io.micronaut.discovery.eureka.client.v2.ApplicationInfo;
 import io.micronaut.discovery.eureka.client.v2.InstanceInfo;
+import io.micronaut.discovery.eureka.client.v2.MyDataCenterInfo;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
@@ -27,7 +28,10 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -102,6 +106,35 @@ class EurekaRootNameTest {
         assertEquals(1, application.getInstances().size());
         assertEquals("i-0123456789", application.getInstances().get(0).getId());
         assertEquals(8080, application.getInstances().get(0).getPort());
+    }
+
+    @Test
+    void readsAnUnknownDataCenterTypeAsTheDefaultDataCenterInfoWithoutLoadingIt() {
+        String instanceJson = INSTANCE_WRITTEN_BEFORE_53.replace(
+            "io.micronaut.discovery.eureka.client.v2.AmazonInfo", NotLoaded.class.getName());
+
+        InstanceInfo instance = objectMapper.readerFor(InstanceInfo.class)
+            .with(DeserializationFeature.UNWRAP_ROOT_VALUE)
+            .readValue(instanceJson);
+
+        assertInstanceOf(MyDataCenterInfo.class, instance.getDataCenterInfo());
+        assertFalse(Holder.FLAG.get(), "the type id must not be resolved as a class");
+    }
+
+    /**
+     * Records its initialization, so that the test can check that a type id is not loaded as a class.
+     */
+    static final class NotLoaded {
+        static {
+            Holder.FLAG.set(true);
+        }
+    }
+
+    /**
+     * Holds the flag outside of {@link NotLoaded}, so that reading it does not initialize that class.
+     */
+    static final class Holder {
+        static final AtomicBoolean FLAG = new AtomicBoolean();
     }
 
     @Test
