@@ -140,7 +140,7 @@ class EurekaAutoRegistrationHeartbeatSpec extends Specification {
         registrations == 1
     }
 
-    void 'a de-registration waits for overlapping re-registrations that Eureka answers in reverse order'() {
+    void 'a de-registration waits for a re-registration queued behind one Eureka has not answered'() {
         given: 'heartbeats Eureka does not acknowledge, and re-registrations Eureka answers when the test says so'
         List<String> events = new CopyOnWriteArrayList<>()
         Sinks.One<HttpStatus> first = Sinks.one()
@@ -150,57 +150,69 @@ class EurekaAutoRegistrationHeartbeatSpec extends Specification {
                  second.asMono().doOnSuccess { events << 'registered second' }],
                 events)
 
-        when: 'the instance de-registers while both re-registrations are in flight'
+        when: 'the instance de-registers while one re-registration is in flight and another is queued behind it'
         autoRegistration.pulsate(instance, HealthStatus.UP)
         autoRegistration.pulsate(instance, HealthStatus.UP)
         // a fail-fast de-registration blocks until it was sent
         Thread deregistering = daemon { autoRegistration.deregister(instance) }
         awaitBlockedOrDone(deregistering)
 
-        and: 'Eureka answers the second re-registration'
-        second.tryEmitValue(HttpStatus.NO_CONTENT)
-
-        then: 'the de-registration still waits for the first'
-        events == ['registered second']
+        then: 'the second re-registration is not sent before Eureka answered the first'
+        registrations == 1
+        events.isEmpty()
 
         when: 'Eureka answers the first re-registration'
         first.tryEmitValue(HttpStatus.NO_CONTENT)
 
+        then: 'the second is sent, and the de-registration still waits for it'
+        new PollingConditions(timeout: 5).eventually {
+            assert registrations == 2
+        }
+        events == ['registered first']
+        deregistering.alive
+
+        when: 'Eureka answers the second re-registration'
+        second.tryEmitValue(HttpStatus.NO_CONTENT)
+
         then: 'the de-registration is sent once, after both, so neither undoes it'
         new PollingConditions(timeout: 5).eventually {
-            assert events == ['registered second', 'registered first', 'deregister']
+            assert events == ['registered first', 'registered second', 'deregister']
             assert !deregistering.alive
         }
-        registrations == 2
     }
 
-    void 'a fail-fast shutdown during a re-registration waits for another re-registration in flight'() {
-        given: 'a first re-registration Eureka answers when the test says so, and a second one that fails at once'
+    void 'a fail-fast shutdown after a failed re-registration waits for the re-registration queued behind it'() {
+        given: 're-registrations Eureka answers when the test says so'
         assert context.getBean(EurekaConfiguration).registration.failFast
         List<String> events = new CopyOnWriteArrayList<>()
         Sinks.One<HttpStatus> first = Sinks.one()
+        Sinks.One<HttpStatus> second = Sinks.one()
         EurekaAutoRegistration registration
         ServiceInstance server = embeddedServerInstance { registration.deregister(it) }
         registration = autoRegistration(Mono.empty(),
-                [first.asMono().doOnSuccess { events << 'registered first' },
-                 Mono.error(new HttpClientResponseException('Internal Server Error', HttpResponse.serverError()))],
+                [first.asMono(), second.asMono().doOnSuccess { events << 'registered second' }],
                 events)
 
-        when: 'the first re-registration is in flight'
+        when: 'one re-registration is in flight and another is queued behind it'
+        registration.pulsate(server, HealthStatus.UP)
         registration.pulsate(server, HealthStatus.UP)
 
-        and: 'the second fails, so the server stops and de-registers while the first is in flight'
-        Thread stopping = daemon { registration.pulsate(server, HealthStatus.UP) }
-        awaitBlockedOrDone(stopping)
+        and: 'the first fails, so the server stops and de-registers while the second is in flight'
+        Thread failing = daemon { first.tryEmitError(new HttpClientResponseException('Internal Server Error', HttpResponse.serverError())) }
+        awaitBlockedOrDone(failing)
 
-        and: 'Eureka answers the first re-registration'
-        Thread answering = daemon { first.tryEmitValue(HttpStatus.NO_CONTENT) }
+        then: 'the de-registration waits for the second re-registration'
+        registrations == 2
+        events.isEmpty()
+        failing.alive
 
-        then: 'the shutdown does not hang, and de-registers once the first re-registration was answered'
+        when: 'Eureka answers the second re-registration'
+        second.tryEmitValue(HttpStatus.NO_CONTENT)
+
+        then: 'the shutdown does not hang, and de-registers once the second re-registration was answered'
         new PollingConditions(timeout: 5).eventually {
-            assert events == ['registered first', 'deregister']
-            assert !stopping.alive
-            assert !answering.alive
+            assert events == ['registered second', 'deregister']
+            assert !failing.alive
         }
     }
 

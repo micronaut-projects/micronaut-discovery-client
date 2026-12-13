@@ -326,4 +326,64 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
         1 * eurekaClient.register('test-app', { InstanceInfo info -> info.status == InstanceInfo.Status.DOWN }) >> Mono.just(HttpStatus.NO_CONTENT)
         registrations == [instance]
     }
+
+    void 'overlapping re-registrations reach Eureka in the order they were made'() {
+        given:
+        Sinks.One<HttpStatus> downRegistration = Sinks.one()
+        Sinks.One<HttpStatus> upRegistration = Sinks.one()
+        List<InstanceInfo.Status> sent = new CopyOnWriteArrayList<>()
+        eurekaClient.heartbeat(*_) >> Mono.empty()
+        eurekaClient.updateStatus(*_) >> Mono.empty()
+        eurekaClient.register('test-app', _) >> { String app, InstanceInfo info ->
+            sent << info.status
+            info.status == InstanceInfo.Status.DOWN ? downRegistration.asMono() : upRegistration.asMono()
+        }
+
+        when: 'Eureka lost the instance while it reported DOWN'
+        autoRegistration.pulsate(instance, HealthStatus.DOWN)
+
+        then: 'the DOWN re-registration is in flight'
+        sent == [InstanceInfo.Status.DOWN]
+
+        when: 'the instance reports UP, which Eureka does not acknowledge either'
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+
+        then: 'the UP re-registration waits for the DOWN one'
+        sent == [InstanceInfo.Status.DOWN]
+
+        when: 'Eureka completes the DOWN re-registration'
+        downRegistration.tryEmitValue(HttpStatus.NO_CONTENT)
+
+        then: 'the UP re-registration reaches Eureka last'
+        sent == [InstanceInfo.Status.DOWN, InstanceInfo.Status.UP]
+
+        when:
+        upRegistration.tryEmitValue(HttpStatus.NO_CONTENT)
+
+        then:
+        autoRegistration.@pendingRegistrations.isEmpty()
+    }
+
+    void 'a re-registration is sent once the re-registration in flight before it failed'() {
+        given:
+        Sinks.One<HttpStatus> downRegistration = Sinks.one()
+        List<InstanceInfo.Status> sent = new CopyOnWriteArrayList<>()
+        eurekaClient.heartbeat(*_) >> Mono.empty()
+        eurekaClient.updateStatus(*_) >> Mono.empty()
+        eurekaClient.register('test-app', _) >> { String app, InstanceInfo info ->
+            sent << info.status
+            info.status == InstanceInfo.Status.DOWN ? downRegistration.asMono() : Mono.just(HttpStatus.NO_CONTENT)
+        }
+
+        when: 'a DOWN re-registration is in flight when an UP one is made'
+        autoRegistration.pulsate(instance, HealthStatus.DOWN)
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+
+        and: 'the DOWN re-registration fails'
+        downRegistration.tryEmitError(new HttpClientResponseException('Internal Server Error', HttpResponse.serverError()))
+
+        then: 'the UP re-registration is still sent'
+        sent == [InstanceInfo.Status.DOWN, InstanceInfo.Status.UP]
+        autoRegistration.@pendingRegistrations.isEmpty()
+    }
 }

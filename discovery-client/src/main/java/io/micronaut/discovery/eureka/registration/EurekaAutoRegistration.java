@@ -244,7 +244,9 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
 
     /**
      * Tracks a registration until it completed, failed or was cancelled, so that a de-registration waits for every
-     * registration in flight, including recoveries that overlap and complete in any order.
+     * registration in flight, including recoveries that overlap and complete in any order. The registration is sent
+     * once the registrations in flight before it completed, so that Eureka receives them in the order they were made:
+     * an older re-registration reaching Eureka last would otherwise leave it with a stale status.
      *
      * @param registration The registration
      * @param <T>          The type of the outcome
@@ -259,13 +261,15 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
             pendingRegistrations.remove(pending);
             completed.tryEmitEmpty();
         };
+        Mono<Void> previous;
         synchronized (recoveryLock) {
             // in the same critical section, so that a concurrent de-registration either waits for this registration or
             // happens before it was cleared, and a re-registration only gets here once it checked it is not de-registered
             deregistered = false;
+            previous = Mono.when(new ArrayList<>(pendingRegistrations));
             pendingRegistrations.add(pending);
         }
-        return registration.doOnTerminate(release).doOnCancel(release);
+        return previous.then(registration).doOnTerminate(release).doOnCancel(release);
     }
 
     @Override
@@ -299,7 +303,9 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
                 instanceInfo = new InstanceInfo(instanceInfo);
                 instanceInfo.setStatus(status);
             }
-            Publisher<HttpStatus> registerPublisher = tracked(Mono.from(eurekaClient.register(instanceInfo.getApp(), instanceInfo)));
+            InstanceInfo registeredInfo = instanceInfo;
+            // deferred, as it is sent once the registrations in flight before it completed
+            Publisher<HttpStatus> registerPublisher = tracked(Mono.defer(() -> Mono.from(eurekaClient.register(registeredInfo.getApp(), registeredInfo))));
             performRegistration(EUREKA_SERVICE_NAME, registration, instance, registerPublisher);
         }
     }
