@@ -30,6 +30,7 @@ import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
 class VaultLoginTokenSupplierSpec extends Specification {
@@ -203,6 +204,63 @@ class VaultLoginTokenSupplierSpec extends Specification {
         @Override
         Publisher<VaultLoginResponse> login(String mountPath, Map<String, Object> body) {
             Mono.fromCallable { response("token-${logins.incrementAndGet()}") }
+        }
+    }
+
+    void 'a login request that cannot be shared is read once per login, and again after its lease ends'() {
+        given: 'a supplier sharing logins by key, whose structured request hands out each credential once'
+        ShortLeaseAuthClient client = new ShortLeaseAuthClient()
+        OnceBodyTokenSupplier supplier = new OnceBodyTokenSupplier(client, UUID.randomUUID().toString())
+
+        when: 'the token is requested twice'
+        String first = Mono.from(supplier.token).block()
+        String again = Mono.from(supplier.token).block()
+
+        then: 'one login sends the only request read'
+        first == again
+        supplier.reads.get() == 1
+        client.bodies == [[claims: [credential: 'credential-1']]]
+
+        when: 'the token is requested after its lease ends'
+        Thread.sleep(1000)
+        String renewed = Mono.from(supplier.token).block()
+
+        then: 'the next login reads a fresh request'
+        renewed != first
+        supplier.reads.get() == 2
+        client.bodies == [[claims: [credential: 'credential-1']], [claims: [credential: 'credential-2']]]
+    }
+
+    static class OnceBodyTokenSupplier extends TestTokenSupplier {
+        final String key
+        final AtomicInteger reads = new AtomicInteger()
+
+        OnceBodyTokenSupplier(VaultAuthHttpClient client, String key) {
+            super(client)
+            this.key = key
+        }
+
+        @Override
+        protected Object getSharedLoginKey() {
+            key
+        }
+
+        @Override
+        protected Map<String, Object> getLoginBody() {
+            [claims: [credential: "credential-${reads.incrementAndGet()}".toString()]]
+        }
+    }
+
+    static class ShortLeaseAuthClient implements VaultAuthHttpClient {
+        final List<Map<String, Object>> bodies = new CopyOnWriteArrayList<>()
+
+        @Override
+        Publisher<VaultLoginResponse> login(String mountPath, Map<String, Object> body) {
+            Mono.fromCallable {
+                bodies.add(body)
+                // a lease of a second, used for most of it
+                new VaultLoginResponse(new VaultLoginResponse.Auth("token-${bodies.size()}".toString(), 1, true, ['default']))
+            }
         }
     }
 
