@@ -147,7 +147,7 @@
         <h1>Micronaut Discovery Client</h1>
         <p></p>
         <p>Adds Service Discovery Features for Eureka and Consul</p>
-        <p><strong>Version:</strong> 5.2.1-SNAPSHOT </p>
+        <p><strong>Version:</strong> 5.3.0-SNAPSHOT </p>
     </div>
     
 <h1 id="introduction"><a class="anchor" href="#introduction"></a>1 Introduction</h1>
@@ -1900,7 +1900,19 @@ consul {
 <i class="fa icon-tip" title="Tip"></i>
 </td>
 <td class="content">
-You can alter the path by setting <code>consul.client.config.path</code>.
+You can alter the path by setting <code>consul.client.config.path</code>. Give the path without a leading slash, for example <code>consul.client.config.path=config</code>. The directories in the table below are shown relative to the root of the Consul key/value store.
+</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Consul keys do not start with a slash. Since Micronaut Core 5.3 the HTTP client no longer collapses a double slash in a request path, so a key such as <code>/config/application/foo.bar</code> passed to <code>ConsulClient.putValue</code> or <code>readValues</code> (or a <code>consul.client.config.path</code> starting with <code>/</code>) is sent as <code>/v1/kv//config/&#8230;&#8203;</code> and addresses a different key from <code>config/application/foo.bar</code>. Use <code>config/application/foo.bar</code> instead.
 </td>
 </tr>
 </table>
