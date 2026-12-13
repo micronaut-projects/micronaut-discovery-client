@@ -130,7 +130,7 @@ class VaultSharedLoginsSpec extends Specification {
         VaultClientConfiguration.VaultClientAppRoleConfiguration configuration = new VaultClientConfiguration.VaultClientAppRoleConfiguration()
         configuration.roleId = 'role-id-1'
         configuration.secretId = secretId
-        new AppRoleVaultTokenSupplier(client, configuration, VAULT_URI)
+        new AppRoleVaultTokenSupplier(client, configuration, VAULT_URI, null)
     }
 
     private static VaultLoginResponse loginResponse(String token, long leaseSeconds) {

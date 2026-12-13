@@ -41,17 +41,7 @@ public final class AppRoleVaultTokenSupplier extends AbstractVaultLoginTokenSupp
      * @param configuration The AppRole configuration
      */
     public AppRoleVaultTokenSupplier(VaultAuthHttpClient authClient, VaultClientAppRoleConfiguration configuration) {
-        this(authClient, configuration, null);
-    }
-
-    /**
-     * @param authClient The client used to call the Vault login endpoint
-     * @param configuration The AppRole configuration
-     * @param vaultUri The URI of the Vault server, to share the token with the other suppliers that log in with the
-     *                 same credentials, or {@code null} to not share it
-     */
-    public AppRoleVaultTokenSupplier(VaultAuthHttpClient authClient, VaultClientAppRoleConfiguration configuration, @Nullable String vaultUri) {
-        this(authClient, configuration, vaultUri, null);
+        this(authClient, configuration, null, null);
     }
 
     /**
