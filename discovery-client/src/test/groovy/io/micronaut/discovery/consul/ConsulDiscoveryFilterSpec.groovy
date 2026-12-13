@@ -29,6 +29,8 @@ import spock.lang.Requires
 import spock.lang.Shared
 import spock.lang.Specification
 
+import java.util.Locale
+
 /**
  * Verifies tag, filter and consistency queries against a real Consul agent.
  */
@@ -108,7 +110,7 @@ class ConsulDiscoveryFilterSpec extends Specification {
 
         when:
         List<KeyValue> values = Flux.from(registrar.getBean(ConsulClient)
-                .readValues('config/application', null, null, null, ConsistencyMode.valueOf(mode.toUpperCase()))).blockFirst()
+                .readValues('config/application', null, null, null, ConsistencyMode.valueOf(mode.toUpperCase(Locale.ROOT)))).blockFirst()
 
         then:
         values*.key == ['config/application/greeting']
