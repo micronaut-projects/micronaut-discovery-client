@@ -154,6 +154,58 @@ class VaultLoginTokenSupplierSpec extends Specification {
         }
     }
 
+    void 'requests that print the same are not shared, and requests with structured values are never shared'() {
+        given: 'suppliers sharing logins by the same key'
+        String key = UUID.randomUUID().toString()
+        CountingAuthClient client = new CountingAuthClient()
+
+        when: 'two requests that print the same log in'
+        String first = Mono.from(new BodyTokenSupplier(client, key, [a: 'x, b=y']).token).block()
+        String second = Mono.from(new BodyTokenSupplier(client, key, [a: 'x', b: 'y']).token).block()
+
+        then: 'each logs in itself'
+        first != second
+        client.logins.get() == 2
+
+        when: 'two suppliers send a request with a structured value'
+        String third = Mono.from(new BodyTokenSupplier(client, key, [claims: [role: 'r']]).token).block()
+        String fourth = Mono.from(new BodyTokenSupplier(client, key, [claims: [role: 'r']]).token).block()
+
+        then: 'the login is not shared'
+        third != fourth
+        client.logins.get() == 4
+    }
+
+    static class BodyTokenSupplier extends TestTokenSupplier {
+        final String key
+        final Map<String, Object> body
+
+        BodyTokenSupplier(VaultAuthHttpClient client, String key, Map<String, Object> body) {
+            super(client)
+            this.key = key
+            this.body = body
+        }
+
+        @Override
+        protected Object getSharedLoginKey() {
+            key
+        }
+
+        @Override
+        protected Map<String, Object> getLoginBody() {
+            body
+        }
+    }
+
+    static class CountingAuthClient implements VaultAuthHttpClient {
+        final AtomicInteger logins = new AtomicInteger()
+
+        @Override
+        Publisher<VaultLoginResponse> login(String mountPath, Map<String, Object> body) {
+            Mono.fromCallable { response("token-${logins.incrementAndGet()}") }
+        }
+    }
+
     static class TestTokenSupplier extends AbstractVaultLoginTokenSupplier {
         TestTokenSupplier(VaultAuthHttpClient client) {
             super(client)
