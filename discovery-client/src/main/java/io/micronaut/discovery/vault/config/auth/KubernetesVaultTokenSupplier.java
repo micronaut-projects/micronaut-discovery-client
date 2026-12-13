@@ -38,6 +38,7 @@ public final class KubernetesVaultTokenSupplier extends AbstractVaultLoginTokenS
 
     private final VaultClientKubernetesConfiguration configuration;
     private final @Nullable String vaultUri;
+    private final @Nullable String namespace;
 
     /**
      * @param authClient The client used to call the Vault login endpoint
@@ -54,9 +55,22 @@ public final class KubernetesVaultTokenSupplier extends AbstractVaultLoginTokenS
      *                 same credentials, or {@code null} to not share it
      */
     public KubernetesVaultTokenSupplier(VaultAuthHttpClient authClient, VaultClientKubernetesConfiguration configuration, @Nullable String vaultUri) {
+        this(authClient, configuration, vaultUri, null);
+    }
+
+    /**
+     * @param authClient The client used to call the Vault login endpoint
+     * @param configuration The configuration of the auth method
+     * @param vaultUri The URI of the Vault server, to share the token with the other suppliers that log in with the
+     *                 same credentials, or {@code null} to not share it
+     * @param namespace The Vault Enterprise namespace the login is sent to, or {@code null} for none. The token is only
+     *                  shared with the suppliers that log in to the same namespace
+     */
+    public KubernetesVaultTokenSupplier(VaultAuthHttpClient authClient, VaultClientKubernetesConfiguration configuration, @Nullable String vaultUri, @Nullable String namespace) {
         super(authClient);
         this.configuration = configuration;
         this.vaultUri = vaultUri;
+        this.namespace = namespace;
     }
 
     @Override
@@ -65,7 +79,7 @@ public final class KubernetesVaultTokenSupplier extends AbstractVaultLoginTokenS
             return null;
         }
         // the login is also identified by the service account token it presents, read once with the login request
-        return Arrays.asList(vaultUri, getMethodName(), getMountPath(), configuration.getRole());
+        return Arrays.asList(vaultUri, namespace, getMethodName(), getMountPath(), configuration.getRole());
     }
 
     @Override

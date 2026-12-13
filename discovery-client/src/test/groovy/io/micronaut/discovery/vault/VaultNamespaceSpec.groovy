@@ -17,6 +17,7 @@ package io.micronaut.discovery.vault
 
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.env.Environment
+import io.micronaut.discovery.vault.config.auth.VaultSharedLogins
 import io.micronaut.runtime.server.EmbeddedServer
 import spock.lang.AutoCleanup
 import spock.lang.Shared
@@ -84,6 +85,31 @@ class VaultNamespaceSpec extends Specification {
 
         cleanup:
         context?.close()
+    }
+
+    void 'a Vault login is not shared with a context that logs in to another namespace'() {
+        given:
+        VaultSharedLogins.clear()
+        Map<String, Object> appRole = legacyConfig() + [
+            'vault.client.authentication'   : 'approle',
+            'vault.client.app-role.role-id' : MockingVaultAuthController.ROLE_ID,
+            'vault.client.app-role.secret-id': MockingVaultAuthController.SECRET_ID
+        ]
+
+        when:
+        ApplicationContext teamA = ApplicationContext.run(appRole + ['vault.client.namespace': 'team-a'])
+        ApplicationContext teamB = ApplicationContext.run(appRole + ['vault.client.namespace': 'team-b'])
+
+        then: 'each context logs in to its own namespace'
+        teamA.getRequiredProperty('auth-secret', String) == 'loaded-with-approle-client-token'
+        teamB.getRequiredProperty('auth-secret', String) == 'loaded-with-approle-client-token'
+        controller.logins.get() == 2
+        controller.namespaces.toSet() == ['team-a', 'team-b'] as Set
+
+        cleanup:
+        teamA?.close()
+        teamB?.close()
+        VaultSharedLogins.clear()
     }
 
     void 'the namespace header is sent when the Vault URI has a context path'() {
