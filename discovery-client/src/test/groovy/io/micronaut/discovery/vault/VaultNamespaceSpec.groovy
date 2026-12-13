@@ -112,6 +112,33 @@ class VaultNamespaceSpec extends Specification {
         VaultSharedLogins.clear()
     }
 
+    void 'a Kubernetes login is not shared with a context that logs in to another namespace with the same role and service account'() {
+        given:
+        VaultSharedLogins.clear()
+        Path jwtFile = tempDir.resolve('shared-token')
+        Files.writeString(jwtFile, MockingVaultAuthController.KUBERNETES_JWT)
+        Map<String, Object> kubernetes = legacyConfig() + [
+            'vault.client.authentication'                        : 'KUBERNETES',
+            'vault.client.kubernetes.role'                       : MockingVaultAuthController.KUBERNETES_ROLE,
+            'vault.client.kubernetes.service-account-token-file': jwtFile.toString()
+        ]
+
+        when:
+        ApplicationContext teamA = ApplicationContext.run(kubernetes + ['vault.client.namespace': 'team-a'])
+        ApplicationContext teamB = ApplicationContext.run(kubernetes + ['vault.client.namespace': 'team-b'])
+
+        then: 'each context logs in to its own namespace'
+        teamA.getRequiredProperty('auth-secret', String) == 'loaded-with-k8s-client-token'
+        teamB.getRequiredProperty('auth-secret', String) == 'loaded-with-k8s-client-token'
+        controller.logins.get() == 2
+        controller.namespaces.toSet() == ['team-a', 'team-b'] as Set
+
+        cleanup:
+        teamA?.close()
+        teamB?.close()
+        VaultSharedLogins.clear()
+    }
+
     void 'the namespace header is sent when the Vault URI has a context path'() {
         given: 'a Vault behind a reverse proxy context path'
         EmbeddedServer proxiedVault = ApplicationContext.run(EmbeddedServer, [
