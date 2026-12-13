@@ -78,6 +78,8 @@ sourceSets {
 
 configurations {
     jdkClientTestImplementation.extendsFrom(implementation)
+    // the JUnit Platform launcher, which Gradle needs to run the tests
+    jdkClientTestRuntimeOnly.extendsFrom(testRuntimeOnly)
 }
 
 dependencies {
