@@ -57,8 +57,9 @@ public final class AppRoleVaultTokenSupplier extends AbstractVaultLoginTokenSupp
 
     @Override
     protected @Nullable Object getSharedLoginKey() {
-        // a secret ID may be single-use: the bootstrap and application contexts must share the login
-        return vaultUri == null ? null : Arrays.asList(vaultUri, getMethodName(), getMountPath(), configuration.getRoleId(), configuration.getSecretId());
+        // a secret ID may be single-use: the bootstrap and application contexts must share the login. The login is
+        // also identified by the digest of its request, so the key does not keep the role and secret IDs
+        return vaultUri == null ? null : Arrays.asList(vaultUri, getMethodName(), getMountPath());
     }
 
     @Override
