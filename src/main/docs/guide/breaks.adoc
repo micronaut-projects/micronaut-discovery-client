@@ -26,7 +26,7 @@ The Eureka client now works with Micronaut Serialization as well as Jackson Data
 
 ==== Zones in registration metadata
 
-The zone set with `micronaut.application.instance.zone` is now registered under the `zone` key of the Consul service metadata and of the Eureka instance metadata, see <<serviceDiscoveryZones, Zones>>. A api:discovery.eureka.EurekaServiceInstance[] not running on AWS no longer returns its zone from `getRegion()` and `getGroup()`: they return the `region` and `group` metadata instead.
+The zone set with `micronaut.application.instance.zone` is now registered under the `zone` key of the Consul service metadata and of the Eureka instance metadata, see <<serviceDiscoveryZones, Zones>>. A api:discovery.eureka.EurekaServiceInstance[] not running on AWS no longer returns its zone from `getRegion()` and `getGroup()`: they return the `region` and `group` metadata instead. On AWS, `getRegion()` also returns the `region` metadata when it is set: an instance with `region` set to `us-east-1` in the availability zone `us-east-1a` now returns `us-east-1` instead of `us-east-1a`. Without `region` metadata it still returns the availability zone.
 
 === Micronaut Discovery Client 5.2.0
 
