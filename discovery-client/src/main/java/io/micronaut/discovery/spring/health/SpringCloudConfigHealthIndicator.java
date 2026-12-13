@@ -119,7 +119,8 @@ public class SpringCloudConfigHealthIndicator implements HealthIndicator {
             // the configuration loader rejects these settings, so the server must not be reported as UP with them
             SpringCloudConfigRequestHeadersFilter.validateAuthorization(configuration);
         } catch (ConfigurationException e) {
-            return Mono.just(down(details, e));
+            // rejected authorization settings: the message names the settings, not their values
+            return Mono.just(down(details, e.getClass().getSimpleName() + ": " + e.getMessage()));
         }
         return Mono.from(read(applicationName, profiles, label))
             .map(response -> up(details, response))
@@ -129,7 +130,7 @@ public class SpringCloudConfigHealthIndicator implements HealthIndicator {
                 notFound.put("error", "The config server returned no environment");
                 return HealthResult.builder(NAME, HealthStatus.DOWN).details(notFound).build();
             }))
-            .onErrorResume(throwable -> Mono.just(down(details, throwable)));
+            .onErrorResume(throwable -> Mono.just(down(details, describe(throwable))));
     }
 
     /**
@@ -138,12 +139,12 @@ public class SpringCloudConfigHealthIndicator implements HealthIndicator {
      * response, its status: the message of a client exception can include the server location and the response body.
      *
      * @param requestDetails The details of the request
-     * @param error          The error
+     * @param error          The description of the error
      * @return The DOWN result
      */
-    private static HealthResult down(Map<String, Object> requestDetails, Throwable error) {
+    private static HealthResult down(Map<String, Object> requestDetails, String error) {
         Map<String, Object> details = new LinkedHashMap<>(requestDetails);
-        details.put("error", describe(error));
+        details.put("error", error);
         return HealthResult.builder(NAME, HealthStatus.DOWN).details(details).build();
     }
 
@@ -154,9 +155,6 @@ public class SpringCloudConfigHealthIndicator implements HealthIndicator {
             // by code: a status outside the standard ones, such as a 599 from a proxy, has no HttpStatus
             int code = responseException.code();
             description = type + ": " + code + standardReason(code);
-        } else if (error instanceof ConfigurationException) {
-            // rejected authorization settings: the message names the settings, not their values
-            description = type + ": " + error.getMessage();
         } else {
             description = type;
         }

@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import io.micronaut.context.ApplicationContext
+import io.micronaut.context.exceptions.ConfigurationException
 import io.micronaut.discovery.spring.MockSpringCloudConfigSecuredServer
 import io.micronaut.discovery.spring.MockSpringCloudConfigServer
 import io.micronaut.discovery.spring.config.SpringCloudClientConfiguration
@@ -158,6 +159,30 @@ class SpringCloudConfigHealthIndicatorSpec extends Specification {
         then:
         result.status == HealthStatus.DOWN
         (result.details as Map).error == 'HttpClientResponseException: 599'
+
+        cleanup:
+        context.close()
+    }
+
+    void "a configuration error of the client is reported as DOWN by its type only"() {
+        given: 'a client failing with a configuration error whose message names the server and its credentials'
+        ApplicationContext context = ApplicationContext.run(FAST_RETRY + [
+                'micronaut.application.name' : 'myapp',
+                'spring.cloud.config.enabled': true,
+                'spring.cloud.config.uri'    : 'http://localhost:1'
+        ])
+        SpringCloudConfigClient client = Stub(SpringCloudConfigClient) {
+            readValues(*_) >> Mono.error(new ConfigurationException('Cannot read http://user:secret@config.internal'))
+        }
+        SpringCloudConfigHealthIndicator indicator = new SpringCloudConfigHealthIndicator(client,
+                context.getBean(SpringCloudClientConfiguration), context.getBean(ApplicationConfiguration), context.environment)
+
+        when:
+        HealthResult result = Mono.from(indicator.result).block()
+
+        then:
+        result.status == HealthStatus.DOWN
+        (result.details as Map).error == 'ConfigurationException'
 
         cleanup:
         context.close()
