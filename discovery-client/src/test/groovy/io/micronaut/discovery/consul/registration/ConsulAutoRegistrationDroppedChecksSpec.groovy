@@ -253,10 +253,12 @@ class ConsulAutoRegistrationDroppedChecksSpec extends Specification {
         autoRegistration.register(embedded)
         autoRegistration.register(embedded)
 
-        then: 'the server is stopped once Consul received the de-registration of the service'
+        then: 'the queued registration reaches Consul, then the server is stopped once Consul received the de-registration of the service'
         conditions.eventually {
-            assert events.indexOf("deregister service ${serviceId()}".toString()) >= 0
-            assert events.indexOf("deregister service ${serviceId()}".toString()) < events.indexOf('stopped')
+            int deregistration = events.indexOf("deregister service ${serviceId()}".toString())
+            assert deregistration >= 0
+            assert deregistration < events.indexOf('stopped')
+            assert events.subList(0, deregistration).count { it.startsWith('register ') } == 2
         }
 
         cleanup:
