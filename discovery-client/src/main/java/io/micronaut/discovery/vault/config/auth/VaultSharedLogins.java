@@ -28,6 +28,7 @@ import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
@@ -118,6 +119,13 @@ public final class VaultSharedLogins {
      */
     static int size() {
         return LOGINS.size();
+    }
+
+    /**
+     * @return The keys of the shared logins
+     */
+    static Set<Object> keys() {
+        return Set.copyOf(LOGINS.keySet());
     }
 
     /**

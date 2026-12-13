@@ -99,6 +99,24 @@ class VaultSharedLoginsSpec extends Specification {
         logins.get() == 1
     }
 
+    void 'a shared AppRole login keeps neither the role ID nor the secret ID'() {
+        given:
+        VaultAuthHttpClient client = authClient { Mono.just(loginResponse('token-1', 3600)) }
+
+        when:
+        Mono.from(supplier(client, 'secret-1').token).block()
+
+        then: 'the login is shared under a key that holds neither credential'
+        VaultSharedLogins.size() == 1
+        String key = VaultSharedLogins.keys().first().toString()
+        !key.contains('secret-1')
+        !key.contains('role-id-1')
+
+        and: 'a supplier with another secret ID still logs in on its own'
+        Mono.from(supplier(client, 'secret-2').token).block() == 'token-1'
+        logins.get() == 2
+    }
+
     private VaultAuthHttpClient authClient(Closure<Mono<VaultLoginResponse>> answer) {
         Stub(VaultAuthHttpClient) {
             login(_, _) >> {
@@ -110,7 +128,7 @@ class VaultSharedLoginsSpec extends Specification {
 
     private static AppRoleVaultTokenSupplier supplier(VaultAuthHttpClient client, String secretId) {
         VaultClientConfiguration.VaultClientAppRoleConfiguration configuration = new VaultClientConfiguration.VaultClientAppRoleConfiguration()
-        configuration.roleId = 'role'
+        configuration.roleId = 'role-id-1'
         configuration.secretId = secretId
         new AppRoleVaultTokenSupplier(client, configuration, VAULT_URI)
     }
