@@ -61,7 +61,12 @@ public final class KubernetesVaultTokenSupplier extends AbstractVaultLoginTokenS
 
     @Override
     protected @Nullable Object getSharedLoginKey() {
-        return vaultUri == null ? null : Arrays.asList(vaultUri, getMethodName(), getMountPath(), configuration.getRole(), configuration.getServiceAccountTokenFile());
+        if (vaultUri == null) {
+            return null;
+        }
+        // identified by the service account token it presents rather than the file it is read from, which may hold the
+        // token of another service account by the time another context logs in
+        return Arrays.asList(vaultUri, getMethodName(), getMountPath(), configuration.getRole(), VaultSharedLogins.digest(readServiceAccountToken()));
     }
 
     @Override

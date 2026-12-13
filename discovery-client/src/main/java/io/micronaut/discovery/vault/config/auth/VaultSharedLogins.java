@@ -19,9 +19,13 @@ import io.micronaut.core.annotation.Internal;
 import org.jspecify.annotations.Nullable;
 import reactor.core.publisher.Mono;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -67,6 +71,19 @@ public final class VaultSharedLogins {
         LOGINS.values().removeIf(SharedLogin::isExpired);
         return LOGINS.compute(key, (k, existing) ->
             existing != null && !existing.isExpired() ? existing : new SharedLogin(k, login)).token();
+    }
+
+    /**
+     * @param credential A credential
+     * @return The SHA-256 digest of the credential, to identify a login without keeping the credential in its key
+     */
+    static String digest(String credential) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(credential.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            // every Java platform supports SHA-256
+            throw new IllegalStateException(e);
+        }
     }
 
     /**
