@@ -354,7 +354,7 @@ class ConsulClientSslConfigurationSpec extends Specification {
         writer.close()
     }
 
-    void 'an imported file declaring a Consul import overrides the trust store of the configuration that imports it when another declares imports'() {
+    void 'an imported file declaring a Consul import overrides the trust store of the configuration that imports it when another declares imports (#importForm)'() {
         given: 'a value written through a client that trusts the agent'
         ApplicationContext writer = ApplicationContext.run([
             'consul.client.host'                    : 'localhost',
@@ -391,7 +391,8 @@ class ConsulClientSslConfigurationSpec extends Specification {
                     'consul.client.ssl.trust-store.path'    : "file:${certDir.resolve('missing-trust.p12')}".toString(),
                     'consul.client.ssl.trust-store.password': PASSWORD,
                     'consul.client.ssl.trust-store.type'    : 'PKCS12',
-                    'micronaut.config.import'               : "file://${nested}".toString()
+                    'nested.path'                           : nested.toString(),
+                    'micronaut.config.import'               : importForm == 'placeholder' ? 'file://${nested.path}' : "file://${nested}".toString()
                 ], -250))
             .start()
 
@@ -402,6 +403,9 @@ class ConsulClientSslConfigurationSpec extends Specification {
         cleanup:
         context?.close()
         writer.close()
+
+        where:
+        importForm << ['literal path', 'placeholder']
     }
 
     void 'a micronaut.config.import declared in an imported file reads Consul over HTTPS with the trust store of that file'() {

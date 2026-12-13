@@ -16,6 +16,8 @@
 package io.micronaut.discovery.consul.imports;
 
 import io.micronaut.context.env.AbstractPropertySourceLoader;
+import io.micronaut.context.env.DefaultPropertyPlaceholderResolver;
+import io.micronaut.context.env.PropertyPlaceholderResolver;
 import io.micronaut.context.env.PropertySource;
 import io.micronaut.context.env.PropertySourcePropertyResolver;
 import io.micronaut.context.exceptions.ConfigurationException;
@@ -223,15 +225,35 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     private static Map<String, Object> resolveClientSsl(ImportContext<?> context) {
         Environment environment = context.environment();
         List<PropertySource> sources = new ArrayList<>(environment.getPropertySources());
-        declaringSource(context, sources).ifPresent(declaring -> sources.add(atImportTier(context, declaring, sources)));
-        // stable: a file read again at the tier of a source comes after it, so it overrides it, as imports do
-        OrderUtil.sortOrdered(sources);
-        try (PropertySourcePropertyResolver resolver = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
-            sources.forEach(resolver::addPropertySource);
-            return resolver.getProperties(CONSUL_SSL, StringConvention.HYPHENATED);
+        Optional<PropertySource> declaring = declaringSource(context, sources);
+        try {
+            if (declaring.isPresent()) {
+                PropertySource atTier;
+                try (PropertySourcePropertyResolver registered = resolverOf(environment, sources)) {
+                    // the import locations are compared once their placeholders are expanded, as Core loads them
+                    atTier = atImportTier(context, declaring.get(), sources, new DefaultPropertyPlaceholderResolver(registered, environment.getConversionService()));
+                }
+                sources.add(atTier);
+            }
+            // stable: a file read again at the tier of a source comes after it, so it overrides it, as imports do
+            OrderUtil.sortOrdered(sources);
+            try (PropertySourcePropertyResolver resolver = resolverOf(environment, sources)) {
+                return resolver.getProperties(CONSUL_SSL, StringConvention.HYPHENATED);
+            }
+        } catch (ConfigurationException e) {
+            throw e;
         } catch (Exception e) {
             throw new ConfigurationException("Error resolving the [" + CONSUL_SSL + "] settings for the Consul config import: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * @return A resolver of the given sources, added in their order
+     */
+    private static PropertySourcePropertyResolver resolverOf(Environment environment, List<PropertySource> sources) {
+        PropertySourcePropertyResolver resolver = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader());
+        sources.stream().sorted(OrderUtil.COMPARATOR).forEach(resolver::addPropertySource);
+        return resolver;
     }
 
     /**
@@ -270,14 +292,15 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
      * for example through the import of another provider, the lowest order of the sources that declare imports is
      * taken, so the file read again never overrides a source that takes precedence over it.
      */
-    private static PropertySource atImportTier(ImportContext<?> context, PropertySource declaring, List<PropertySource> sources) {
+    private static PropertySource atImportTier(ImportContext<?> context, PropertySource declaring, List<PropertySource> sources,
+                                               PropertyPlaceholderResolver placeholders) {
         String location = declaring.getOrigin().location();
         int tier = sources.stream()
-            .filter(source -> importsLeadTo(context, source, location))
+            .filter(source -> importsLeadTo(context, source, location, placeholders))
             .mapToInt(PropertySource::getOrder)
             .max()
             .orElseGet(() -> sources.stream()
-                .filter(source -> !importLocations(source).isEmpty())
+                .filter(source -> !importLocations(source, placeholders).isEmpty())
                 .mapToInt(PropertySource::getOrder)
                 .min()
                 .orElse(AbstractPropertySourceLoader.DEFAULT_POSITION));
@@ -289,16 +312,16 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     /**
      * Whether the file and classpath imports of the given source, or of the files it imports, import the location.
      */
-    private static boolean importsLeadTo(ImportContext<?> context, PropertySource root, String location) {
+    private static boolean importsLeadTo(ImportContext<?> context, PropertySource root, String location, PropertyPlaceholderResolver placeholders) {
         Set<String> visited = new HashSet<>();
-        Deque<String> pending = new ArrayDeque<>(importLocations(root));
+        Deque<String> pending = new ArrayDeque<>(importLocations(root, placeholders));
         while (!pending.isEmpty() && visited.size() < MAX_TRACED_IMPORTS) {
             String imported = pending.removeFirst();
             if (imported.equals(location)) {
                 return true;
             }
             if (visited.add(imported)) {
-                readImportedFile(context, imported).ifPresent(source -> pending.addAll(importLocations(source)));
+                readImportedFile(context, imported).ifPresent(source -> pending.addAll(importLocations(source, placeholders)));
             }
         }
         return false;
@@ -308,26 +331,30 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
      * The locations of the file and classpath imports a source declares, as the origins of the imported files name
      * them.
      */
-    private static List<String> importLocations(PropertySource source) {
+    private static List<String> importLocations(PropertySource source, PropertyPlaceholderResolver placeholders) {
         List<String> locations = new ArrayList<>();
         for (String key : source) {
             if (key.equals(CONFIG_IMPORT) || key.startsWith(CONFIG_IMPORT + '.') || key.startsWith(CONFIG_IMPORT + '[')) {
                 Object value = source.get(key);
                 if (value instanceof Iterable<?> values) {
-                    values.forEach(v -> importLocation(v).ifPresent(locations::add));
+                    values.forEach(v -> importLocation(v, placeholders).ifPresent(locations::add));
                 } else {
-                    importLocation(value).ifPresent(locations::add);
+                    importLocation(value, placeholders).ifPresent(locations::add);
                 }
             }
         }
         return locations;
     }
 
-    private static Optional<String> importLocation(@Nullable Object value) {
+    private static Optional<String> importLocation(@Nullable Object value, PropertyPlaceholderResolver placeholders) {
         if (value == null) {
             return Optional.empty();
         }
-        String declaration = value.toString().trim();
+        // a location whose placeholders cannot be resolved is not followed
+        String declaration = placeholders.resolvePlaceholders(value.toString().trim()).orElse(null);
+        if (declaration == null) {
+            return Optional.empty();
+        }
         if (declaration.startsWith(OPTIONAL_PREFIX)) {
             declaration = declaration.substring(OPTIONAL_PREFIX.length());
         }
