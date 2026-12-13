@@ -212,6 +212,24 @@ public final class ConsulServiceInstanceWatcher {
     }
 
     /**
+     * The delay before the next query of a watch that failed: the retry delay, doubled for each failure after the first
+     * until it reaches the maximum. It is doubled with the precision of the durations, so that a delay below a
+     * millisecond still backs off, and as many times as needed, so that the smallest delay still reaches the maximum.
+     *
+     * @param retry  The retry delay
+     * @param max    The maximum retry delay
+     * @param errors The number of consecutive failures
+     * @return The delay before the next query
+     */
+    static Duration retryDelay(Duration retry, Duration max, int errors) {
+        Duration delay = retry;
+        for (int i = errors - 1; i > 0 && delay.isPositive() && delay.compareTo(max) < 0; i--) {
+            delay = delay.multipliedBy(2);
+        }
+        return delay.compareTo(max) < 0 ? delay : max;
+    }
+
+    /**
      * The state of the watch of a service. Query results are handled one at a time on the scheduler, while lookups
      * read the state from the caller threads: the instances and their states are published together as an immutable
      * {@link Snapshot}.
@@ -408,13 +426,7 @@ public final class ConsulServiceInstanceWatcher {
 
         Duration nextDelay() {
             if (failing) {
-                // doubled with the precision of the durations, so that a delay below a millisecond still backs off
-                Duration max = watchConfiguration.getMaxRetryDelay();
-                Duration delay = watchConfiguration.getRetryDelay();
-                for (int i = Math.clamp(errors.get() - 1L, 0, 20); i > 0 && delay.compareTo(max) < 0; i--) {
-                    delay = delay.multipliedBy(2);
-                }
-                return delay.compareTo(max) < 0 ? delay : max;
+                return retryDelay(watchConfiguration.getRetryDelay(), watchConfiguration.getMaxRetryDelay(), errors.get());
             }
             if (snapshot.get() == null && index.get() == NO_INDEX) {
                 return Duration.ZERO;
