@@ -94,24 +94,16 @@ abstract class AbstractEurekaReRegistrationSpec extends Specification {
         expect:
         server.applicationContext.getBeansOfType(ReactiveClientResultTransformer).size() == expectedResultTransformers()
 
-        when: 'a heartbeat reports the status of the registered service'
+        when: 'Eureka forgets the registered instance before the first heartbeat, which reports a new status'
         awaitRegistration(server)
-        server.applicationContext.getBean(HeartbeatTask).pulsate()
-
-        then:
-        conditions.eventually {
-            assert stub.statusUpdates.get() == 1
-            assert stub.status.get() == 'UP'
-        }
-
-        when: 'Eureka forgets the instance and a heartbeat reports a new status'
+        // forgotten before any heartbeat, and DOWN sends no heartbeat, so only the status update can recover it
         stub.forget()
         server.applicationContext.getBean(CurrentHealthStatus).update(HealthStatus.DOWN)
         server.applicationContext.getBean(HeartbeatTask).pulsate()
 
         then: 'the service is registered again'
         conditions.eventually {
-            assert stub.statusUpdates.get() == 2
+            assert stub.statusUpdates.get() == 1
             assert stub.registrations.get() == 2
             assert stub.registered.get()
         }
@@ -119,14 +111,14 @@ abstract class AbstractEurekaReRegistrationSpec extends Specification {
         and: 'it is registered with the status being reported, not as UP'
         stub.registeredStatus.get() == 'DOWN'
         // a DOWN heartbeat does not renew the lease
-        stub.heartbeats.get() == 1
+        stub.heartbeats.get() == 0
 
         when: 'the next heartbeat is reported'
         server.applicationContext.getBean(HeartbeatTask).pulsate()
 
         then: 'the status Eureka did not record is reported again'
         conditions.eventually {
-            assert stub.statusUpdates.get() == 3
+            assert stub.statusUpdates.get() == 2
             assert stub.status.get() == 'DOWN'
         }
         stub.registrations.get() == 2
