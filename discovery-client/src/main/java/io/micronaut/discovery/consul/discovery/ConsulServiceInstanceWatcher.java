@@ -408,10 +408,13 @@ public final class ConsulServiceInstanceWatcher {
 
         Duration nextDelay() {
             if (failing) {
-                long retry = watchConfiguration.getRetryDelay().toMillis();
-                long max = watchConfiguration.getMaxRetryDelay().toMillis();
-                int shift = Math.clamp(errors.get() - 1L, 0, 20);
-                return Duration.ofMillis(Math.min(max, retry << shift));
+                // doubled with the precision of the durations, so that a delay below a millisecond still backs off
+                Duration max = watchConfiguration.getMaxRetryDelay();
+                Duration delay = watchConfiguration.getRetryDelay();
+                for (int i = Math.clamp(errors.get() - 1L, 0, 20); i > 0 && delay.compareTo(max) < 0; i--) {
+                    delay = delay.multipliedBy(2);
+                }
+                return delay.compareTo(max) < 0 ? delay : max;
             }
             if (snapshot.get() == null && index.get() == NO_INDEX) {
                 return Duration.ZERO;
