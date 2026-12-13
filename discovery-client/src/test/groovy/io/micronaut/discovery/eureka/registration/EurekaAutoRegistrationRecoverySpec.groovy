@@ -31,6 +31,7 @@ import io.micronaut.health.HealthStatus
 import io.micronaut.health.HeartbeatConfiguration
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpStatus
+import io.micronaut.http.client.exceptions.HttpClientException
 import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.runtime.ApplicationConfiguration
 import io.micronaut.runtime.server.EmbeddedServer
@@ -38,7 +39,10 @@ import org.slf4j.LoggerFactory
 import reactor.core.publisher.Mono
 import reactor.core.publisher.Sinks
 import spock.lang.Specification
+import spock.lang.Unroll
+import spock.util.concurrent.PollingConditions
 
+import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -456,5 +460,44 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
         1 * eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.DOWN) >> Mono.error(new HttpClientResponseException('Network Connect Timeout', HttpResponse.status(599, 'Network Connect Timeout')))
         0 * eurekaClient.register(*_)
         events.any { it.level == Level.ERROR && it.formattedMessage == 'Error reporting state to Eureka: Network Connect Timeout' }
+    }
+
+    @Unroll
+    void 'a status reported while a re-registration whose response is lost was in flight is reported again (#outcome)'() {
+        given: 'fail-fast is disabled, so a lost registration response does not stop the server'
+        registrationConfiguration.failFast = false
+        registrationConfiguration.timeout = Duration.ofMillis(200)
+        Sinks.One<HttpStatus> upRegistration = Sinks.one()
+        List<Mono<HttpStatus>> statusUpdates = [Mono.empty(), Mono.just(HttpStatus.OK), Mono.just(HttpStatus.OK)]
+        List<InstanceInfo.Status> reported = new CopyOnWriteArrayList<>()
+        eurekaClient.heartbeat(*_) >> Mono.empty()
+        eurekaClient.updateStatus('test-app', 'test-instance', _) >> { String app, String id, InstanceInfo.Status status ->
+            reported << status
+            statusUpdates.remove(0)
+        }
+        eurekaClient.register('test-app', { InstanceInfo info -> info.status == InstanceInfo.Status.UP }) >> upRegistration.asMono()
+
+        when: 'an UP re-registration is in flight when Eureka accepts a DOWN status'
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+        autoRegistration.pulsate(instance, HealthStatus.DOWN)
+
+        and: 'the response to the UP re-registration, which Eureka may have applied, is lost'
+        loseResponse(upRegistration)
+
+        then:
+        new PollingConditions(timeout: 5).eventually {
+            assert autoRegistration.@pendingRegistrations.isEmpty()
+        }
+
+        when: 'the next heartbeat reports an equal DOWN status'
+        autoRegistration.pulsate(instance, HealthStatus.DOWN)
+
+        then: 'DOWN is reported again, as the re-registration may have undone it'
+        reported == [InstanceInfo.Status.UP, InstanceInfo.Status.DOWN, InstanceInfo.Status.DOWN]
+
+        where:
+        outcome                         | loseResponse
+        'the response fails'            | { Sinks.One<HttpStatus> registration -> registration.tryEmitError(new HttpClientException('Connection reset')) }
+        'the registration times out'    | { Sinks.One<HttpStatus> registration -> /* never answered: the registration timeout cancels it */ }
     }
 }

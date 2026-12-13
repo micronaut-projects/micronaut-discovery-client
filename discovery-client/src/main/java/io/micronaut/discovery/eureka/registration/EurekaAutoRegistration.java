@@ -326,14 +326,19 @@ public class EurekaAutoRegistration extends DiscoveryServiceAutoRegistration {
             HealthStatus latest = latestStatus.get();
             InstanceInfo.Status sent = latest != null ? translateState(latest) : status;
             instanceInfo.setStatus(sent);
-            return Mono.from(eurekaClient.register(instanceInfo.getApp(), instanceInfo)).doOnSuccess(ignored -> {
+            Runnable reconcile = () -> {
                 HealthStatus current = latestStatus.get();
                 if (current != null && translateState(current) != sent) {
                     // a status reported while the re-registration was in flight may have reached Eureka before it, and an
                     // equal status sends no status update: the next heartbeat reports the status again
                     currentReport.set(null);
                 }
-            });
+            };
+            // whatever its outcome: Eureka may have applied a re-registration whose response failed, timed out or was
+            // cancelled
+            return Mono.from(eurekaClient.register(instanceInfo.getApp(), instanceInfo))
+                .doOnTerminate(reconcile)
+                .doOnCancel(reconcile);
         }));
     }
 
