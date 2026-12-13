@@ -102,6 +102,23 @@ class ConsulServiceInstanceWatcherSpec extends Specification {
         calls.get() <= 5
     }
 
+    void 'the retry delay doubles for each failure until it reaches the maximum'() {
+        expect:
+        ConsulServiceInstanceWatcher.retryDelay(retry, max, errors) == expected
+
+        where:
+        retry                   | max                    | errors || expected
+        Duration.ofMillis(200)  | Duration.ofSeconds(1)  | 1      || Duration.ofMillis(200)
+        Duration.ofMillis(200)  | Duration.ofSeconds(1)  | 3      || Duration.ofMillis(800)
+        Duration.ofMillis(200)  | Duration.ofSeconds(1)  | 4      || Duration.ofSeconds(1)
+        Duration.ofNanos(1000)  | Duration.ofSeconds(30) | 21     || Duration.ofNanos(1000L << 20)
+        Duration.ofNanos(1000)  | Duration.ofSeconds(30) | 25     || Duration.ofNanos(1000L << 24)
+        Duration.ofNanos(1000)  | Duration.ofSeconds(30) | 26     || Duration.ofSeconds(30)
+        Duration.ofNanos(1000)  | Duration.ofSeconds(30) | 1000   || Duration.ofSeconds(30)
+        Duration.ofNanos(500)   | Duration.ofSeconds(1)  | 2      || Duration.ofNanos(1000)
+        Duration.ZERO           | Duration.ofSeconds(1)  | 1000   || Duration.ZERO
+    }
+
     void 'a retry delay below a millisecond still backs off'() {
         given: 'a retry delay of half a millisecond'
         watcher.close()
