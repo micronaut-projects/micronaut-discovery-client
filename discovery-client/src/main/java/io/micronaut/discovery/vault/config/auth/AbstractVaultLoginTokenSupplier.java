@@ -25,7 +25,6 @@ import reactor.core.publisher.Mono;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -68,8 +67,11 @@ public abstract class AbstractVaultLoginTokenSupplier implements VaultTokenSuppl
                 // is built once and identifies the login with the key, so that a login is only shared with the suppliers
                 // that send the same credentials, also when they are read from a file that changes in between
                 Map<String, Object> body = getLoginBody();
-                Object loginKey = Arrays.asList(sharedKey, VaultSharedLogins.digest(new TreeMap<>(body).toString()));
-                return VaultSharedLogins.token(loginKey, () -> login(body));
+                String request = VaultSharedLogins.requestDigest(body);
+                if (request != null) {
+                    return VaultSharedLogins.token(Arrays.asList(sharedKey, request), () -> login(body));
+                }
+                // a request that cannot be identified, for example with structured values, is not shared
             }
             Mono<String> current = sharedLogin.get();
             if (current != null) {
