@@ -55,12 +55,12 @@ class ConsulServiceInstanceWatcherSpec extends Specification {
         watcher = createWatcher(null)
     }
 
-    private ConsulServiceInstanceWatcher createWatcher(Duration idleTimeout) {
+    private ConsulServiceInstanceWatcher createWatcher(Duration idleTimeout, Duration retryDelay = Duration.ofMillis(200)) {
         ConsulConfiguration consulConfiguration = new ConsulConfiguration()
         ConsulServiceWatchConfiguration watchConfiguration = new ConsulServiceWatchConfiguration(consulConfiguration)
         watchConfiguration.idleTimeout = idleTimeout
         watchConfiguration.wait = Duration.ofSeconds(1)
-        watchConfiguration.retryDelay = Duration.ofMillis(200)
+        watchConfiguration.retryDelay = retryDelay
         watchConfiguration.maxRetryDelay = Duration.ofSeconds(1)
         ConsulServiceWatchClient client = { String service, Boolean passing, List<String> tag, String dc, String filter,
                                             Boolean consistent, Boolean stale, Long queryIndex, String wait ->
@@ -100,6 +100,20 @@ class ConsulServiceInstanceWatcherSpec extends Specification {
 
         then: 'with a backoff rather than in a tight loop'
         calls.get() <= 5
+    }
+
+    void 'a retry delay below a millisecond still backs off'() {
+        given: 'a retry delay of half a millisecond'
+        watcher.close()
+        watcher = createWatcher(null, Duration.parse('PT0.0005S'))
+        respond = { Mono.empty() }
+
+        when: 'the watch keeps failing for a second'
+        lookup()
+        sleep(1000)
+
+        then: 'the delay doubles from half a millisecond up to the maximum, rather than retrying at once'
+        calls.get() <= 30
     }
 
     void 'a warm watch whose query completes empty stops serving its snapshot'() {
