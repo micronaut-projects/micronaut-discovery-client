@@ -408,6 +408,16 @@ class ConsulClientSslConfigurationSpec extends Specification {
                 Files.writeString(intermediate, "micronaut:\n  config:\n    import: 'file://nested.yml'\n")
                 profileImport['micronaut.config.import'] = "file://${intermediate}".toString()
                 break
+            case 'path defined by an import of an earlier file':
+                // the profile imports a file, whose own import defines the path a later file of the profile imports
+                Path first = certDir.resolve('two-roots-first.yml')
+                Path firstChild = certDir.resolve('two-roots-first-child.yml')
+                Path second = certDir.resolve('two-roots-second.yml')
+                Files.writeString(firstChild, "nested:\n  path: \"${nested}\"\n")
+                Files.writeString(first, "micronaut:\n  config:\n    import: 'file://${firstChild}'\n")
+                Files.writeString(second, "micronaut:\n  config:\n    import: 'file://\${nested.path}'\n")
+                profileImport['micronaut.config.import'] = ["file://${first}".toString(), "file://${second}".toString()]
+                break
         }
 
         when: 'the base configuration imports the unrelated file, and the profile configuration a missing trust store and the nested file'
@@ -430,7 +440,7 @@ class ConsulClientSslConfigurationSpec extends Specification {
         writer.close()
 
         where:
-        importForm << ['literal path', 'placeholder', 'placeholder defined by an intermediate file', 'relative path in an intermediate file']
+        importForm << ['literal path', 'placeholder', 'placeholder defined by an intermediate file', 'relative path in an intermediate file', 'path defined by an import of an earlier file']
     }
 
     void 'a micronaut.config.import declared in an imported file reads Consul over HTTPS with the trust store of that file'() {

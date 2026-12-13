@@ -37,9 +37,7 @@ import io.micronaut.discovery.consul.watch.WatchConfiguration;
 import io.micronaut.retry.RetryPolicy;
 
 import java.nio.file.Path;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -310,25 +308,32 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
 
     /**
      * Whether the file and classpath imports of the given source, or of the files it imports, import the location.
-     * As Core does, a file imported by the source is placed at its precedence, so the placeholders of the imports of
-     * that file also resolve against the properties of the files imported until then.
+     * As Core does, the imports a source declares are resolved when it is read, and each is followed depth-first
+     * before the next: a file imported by the source is placed at its precedence, so the placeholders of the imports
+     * of a later file also resolve against the properties of the files imported before it, their imports included.
      */
     private static boolean importsLeadTo(ImportContext<?> context, PropertySource root, String location, List<PropertySource> sources) {
-        Set<String> visited = new HashSet<>();
         List<PropertySource> traced = new ArrayList<>(sources);
-        Deque<String> pending = new ArrayDeque<>(importLocations(context, root, traced));
-        while (!pending.isEmpty() && visited.size() < MAX_TRACED_IMPORTS) {
-            String imported = pending.removeFirst();
+        return leadsTo(context, root.getOrder(), importLocations(context, root, traced), location, traced, new HashSet<>());
+    }
+
+    private static boolean leadsTo(ImportContext<?> context, int order, List<String> imports, String location,
+                                   List<PropertySource> traced, Set<String> visited) {
+        for (String imported : imports) {
             if (imported.equals(location)) {
                 return true;
             }
-            if (visited.add(imported)) {
-                readImportedFile(context, imported).ifPresent(file -> {
-                    PropertySource atRoot = atOrder(file, root.getOrder());
-                    // after the sources of the same order, so it overrides them, as an import does
-                    traced.add(atRoot);
-                    pending.addAll(importLocations(context, atRoot, traced));
-                });
+            if (visited.size() >= MAX_TRACED_IMPORTS || !visited.add(imported)) {
+                continue;
+            }
+            Optional<PropertySource> file = readImportedFile(context, imported);
+            if (file.isPresent()) {
+                PropertySource atRoot = atOrder(file.get(), order);
+                // after the sources of the same order, so it overrides them, as an import does
+                traced.add(atRoot);
+                if (leadsTo(context, order, importLocations(context, atRoot, traced), location, traced, visited)) {
+                    return true;
+                }
             }
         }
         return false;
@@ -340,20 +345,28 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
      * when they are relative.
      */
     private static List<String> importLocations(ImportContext<?> context, PropertySource source, List<PropertySource> sources) {
-        Environment environment = context.environment();
+        List<Object> declarations = new ArrayList<>();
+        for (String key : source) {
+            if (key.equals(CONFIG_IMPORT) || key.startsWith(CONFIG_IMPORT + '.') || key.startsWith(CONFIG_IMPORT + '[')) {
+                Object value = source.get(key);
+                if (value instanceof Iterable<?> values) {
+                    values.forEach(declarations::add);
+                } else {
+                    declarations.add(value);
+                }
+            }
+        }
         List<String> locations = new ArrayList<>();
+        if (declarations.isEmpty()) {
+            // the sources are only indexed to expand the placeholders of a source that declares imports
+            return locations;
+        }
+        Environment environment = context.environment();
         try (PropertySourcePropertyResolver resolver = resolverOf(environment, sources);
              DefaultPropertyPlaceholderResolver placeholders = new DefaultPropertyPlaceholderResolver(resolver, environment.getConversionService())) {
             String parent = source.getOrigin().location();
-            for (String key : source) {
-                if (key.equals(CONFIG_IMPORT) || key.startsWith(CONFIG_IMPORT + '.') || key.startsWith(CONFIG_IMPORT + '[')) {
-                    Object value = source.get(key);
-                    if (value instanceof Iterable<?> values) {
-                        values.forEach(v -> importLocation(v, parent, placeholders).ifPresent(locations::add));
-                    } else {
-                        importLocation(value, parent, placeholders).ifPresent(locations::add);
-                    }
-                }
+            for (Object declaration : declarations) {
+                importLocation(declaration, parent, placeholders).ifPresent(locations::add);
             }
         } catch (ConfigurationException e) {
             throw e;
