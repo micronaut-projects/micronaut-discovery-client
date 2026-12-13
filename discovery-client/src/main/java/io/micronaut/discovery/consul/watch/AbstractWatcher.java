@@ -39,6 +39,7 @@ import io.micronaut.http.client.exceptions.ReadTimeoutException;
 import reactor.core.Disposable;
 import reactor.core.Disposables;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Operators;
 
 /**
  * @param <V> The type of KeyValue to watch
@@ -191,12 +192,37 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
                 previousListener.dispose();
             }
 
+            final long watchGeneration = generation.get();
             slot.update(delayed
-                .then(watchValue(kvPath))
+                .then(sentWhileWatching(watchValue(kvPath), watchGeneration))
                 .subscribe(next -> onNext(kvPath, next), throwable -> onError(kvPath, throwable)));
         } finally {
             lifecycleLock.readLock().unlock();
         }
+    }
+
+    /**
+     * Subscribes to the blocking query, which sends it, only while the watcher still watches: stopping waits for a
+     * subscription in progress, and a query whose delay ends after the watcher stopped is not sent. Disposing the watch
+     * alone does not prevent it, as the delay may already have ended.
+     *
+     * @param request         The blocking query
+     * @param watchGeneration The generation of the watch the query belongs to
+     * @return The blocking query, or an empty publisher once the watcher stopped
+     */
+    private Mono<V> sentWhileWatching(final Mono<V> request, final long watchGeneration) {
+        return Mono.from(subscriber -> {
+            lifecycleLock.readLock().lock();
+            try {
+                if (started && generation.get() == watchGeneration) {
+                    request.subscribe(subscriber);
+                } else {
+                    Operators.complete(subscriber);
+                }
+            } finally {
+                lifecycleLock.readLock().unlock();
+            }
+        });
     }
 
     protected abstract Mono<V> watchValue(String kvPath);
