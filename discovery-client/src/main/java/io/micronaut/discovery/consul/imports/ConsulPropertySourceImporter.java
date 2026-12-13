@@ -36,6 +36,7 @@ import io.micronaut.discovery.config.RetryablePropertySourceImporter;
 import io.micronaut.discovery.consul.watch.WatchConfiguration;
 import io.micronaut.retry.RetryPolicy;
 
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -228,12 +229,7 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         Optional<PropertySource> declaring = declaringSource(context, sources);
         try {
             if (declaring.isPresent()) {
-                PropertySource atTier;
-                try (PropertySourcePropertyResolver registered = resolverOf(environment, sources)) {
-                    // the import locations are compared once their placeholders are expanded, as Core loads them
-                    atTier = atImportTier(context, declaring.get(), sources, new DefaultPropertyPlaceholderResolver(registered, environment.getConversionService()));
-                }
-                sources.add(atTier);
+                sources.add(atImportTier(context, declaring.get(), sources));
             }
             // stable: a file read again at the tier of a source comes after it, so it overrides it, as imports do
             OrderUtil.sortOrdered(sources);
@@ -292,36 +288,47 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
      * for example through the import of another provider, the lowest order of the sources that declare imports is
      * taken, so the file read again never overrides a source that takes precedence over it.
      */
-    private static PropertySource atImportTier(ImportContext<?> context, PropertySource declaring, List<PropertySource> sources,
-                                               PropertyPlaceholderResolver placeholders) {
+    private static PropertySource atImportTier(ImportContext<?> context, PropertySource declaring, List<PropertySource> sources) {
         String location = declaring.getOrigin().location();
         int tier = sources.stream()
-            .filter(source -> importsLeadTo(context, source, location, placeholders))
+            .filter(source -> importsLeadTo(context, source, location, sources))
             .mapToInt(PropertySource::getOrder)
             .max()
             .orElseGet(() -> sources.stream()
-                .filter(source -> !importLocations(source, placeholders).isEmpty())
+                .filter(source -> !importLocations(context, source, sources).isEmpty())
                 .mapToInt(PropertySource::getOrder)
                 .min()
                 .orElse(AbstractPropertySourceLoader.DEFAULT_POSITION));
+        return atOrder(declaring, tier);
+    }
+
+    private static PropertySource atOrder(PropertySource source, int order) {
         Map<String, Object> values = new LinkedHashMap<>();
-        declaring.forEach(key -> values.put(key, declaring.get(key)));
-        return PropertySource.of(declaring.getName(), values, declaring.getOrigin(), tier);
+        source.forEach(key -> values.put(key, source.get(key)));
+        return PropertySource.of(source.getName(), values, source.getOrigin(), order);
     }
 
     /**
      * Whether the file and classpath imports of the given source, or of the files it imports, import the location.
+     * As Core does, a file imported by the source is placed at its precedence, so the placeholders of the imports of
+     * that file also resolve against the properties of the files imported until then.
      */
-    private static boolean importsLeadTo(ImportContext<?> context, PropertySource root, String location, PropertyPlaceholderResolver placeholders) {
+    private static boolean importsLeadTo(ImportContext<?> context, PropertySource root, String location, List<PropertySource> sources) {
         Set<String> visited = new HashSet<>();
-        Deque<String> pending = new ArrayDeque<>(importLocations(root, placeholders));
+        List<PropertySource> traced = new ArrayList<>(sources);
+        Deque<String> pending = new ArrayDeque<>(importLocations(context, root, traced));
         while (!pending.isEmpty() && visited.size() < MAX_TRACED_IMPORTS) {
             String imported = pending.removeFirst();
             if (imported.equals(location)) {
                 return true;
             }
             if (visited.add(imported)) {
-                readImportedFile(context, imported).ifPresent(source -> pending.addAll(importLocations(source, placeholders)));
+                readImportedFile(context, imported).ifPresent(file -> {
+                    PropertySource atRoot = atOrder(file, root.getOrder());
+                    // after the sources of the same order, so it overrides them, as an import does
+                    traced.add(atRoot);
+                    pending.addAll(importLocations(context, atRoot, traced));
+                });
             }
         }
         return false;
@@ -329,24 +336,34 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
 
     /**
      * The locations of the file and classpath imports a source declares, as the origins of the imported files name
-     * them.
+     * them: their placeholders expanded against the given sources, and resolved against the location of the source
+     * when they are relative.
      */
-    private static List<String> importLocations(PropertySource source, PropertyPlaceholderResolver placeholders) {
+    private static List<String> importLocations(ImportContext<?> context, PropertySource source, List<PropertySource> sources) {
+        Environment environment = context.environment();
         List<String> locations = new ArrayList<>();
-        for (String key : source) {
-            if (key.equals(CONFIG_IMPORT) || key.startsWith(CONFIG_IMPORT + '.') || key.startsWith(CONFIG_IMPORT + '[')) {
-                Object value = source.get(key);
-                if (value instanceof Iterable<?> values) {
-                    values.forEach(v -> importLocation(v, placeholders).ifPresent(locations::add));
-                } else {
-                    importLocation(value, placeholders).ifPresent(locations::add);
+        try (PropertySourcePropertyResolver resolver = resolverOf(environment, sources);
+             DefaultPropertyPlaceholderResolver placeholders = new DefaultPropertyPlaceholderResolver(resolver, environment.getConversionService())) {
+            String parent = source.getOrigin().location();
+            for (String key : source) {
+                if (key.equals(CONFIG_IMPORT) || key.startsWith(CONFIG_IMPORT + '.') || key.startsWith(CONFIG_IMPORT + '[')) {
+                    Object value = source.get(key);
+                    if (value instanceof Iterable<?> values) {
+                        values.forEach(v -> importLocation(v, parent, placeholders).ifPresent(locations::add));
+                    } else {
+                        importLocation(value, parent, placeholders).ifPresent(locations::add);
+                    }
                 }
             }
+        } catch (ConfigurationException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ConfigurationException("Error tracing the imports of [" + source.getName() + "] for the Consul config import: " + e.getMessage(), e);
         }
         return locations;
     }
 
-    private static Optional<String> importLocation(@Nullable Object value, PropertyPlaceholderResolver placeholders) {
+    private static Optional<String> importLocation(@Nullable Object value, @Nullable String parent, PropertyPlaceholderResolver placeholders) {
         if (value == null) {
             return Optional.empty();
         }
@@ -358,16 +375,63 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         if (declaration.startsWith(OPTIONAL_PREFIX)) {
             declaration = declaration.substring(OPTIONAL_PREFIX.length());
         }
-        for (String prefix : List.of(FileSystemResourceLoader.PREFIX, ClassPathResourceLoader.PREFIX)) {
-            if (declaration.startsWith(prefix)) {
-                String path = declaration.substring(prefix.length());
-                if (path.startsWith("//")) {
-                    path = path.substring(2);
-                }
-                return Optional.of(prefix + path);
-            }
+        if (!declaration.startsWith(FileSystemResourceLoader.PREFIX) && !declaration.startsWith(ClassPathResourceLoader.PREFIX)) {
+            return Optional.empty();
         }
-        return Optional.empty();
+        try {
+            return Optional.ofNullable(canonicalLocation(ConnectionString.parse(declaration), parent));
+        } catch (RuntimeException e) {
+            // a declaration Core rejects is not followed
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * The location Core names a file or classpath import with, relative ones resolved against the location of the
+     * declaring source.
+     */
+    private static @Nullable String canonicalLocation(ConnectionString declaration, @Nullable String parent) {
+        String path = declaration.getCanonicalPath();
+        if ("file".equalsIgnoreCase(declaration.getProtocol())) {
+            if (path.startsWith("/")) {
+                return FileSystemResourceLoader.PREFIX + Path.of(path).normalize().toString().replace('\\', '/');
+            }
+            if (!declaration.getHosts().isEmpty() || parent == null) {
+                return null;
+            }
+            String base;
+            if (parent.startsWith(FileSystemResourceLoader.PREFIX)) {
+                base = parent.substring(FileSystemResourceLoader.PREFIX.length());
+            } else if (Path.of(parent).isAbsolute()) {
+                base = parent;
+            } else {
+                return null;
+            }
+            Path basePath = Path.of(base).normalize();
+            Path directory = base.endsWith("/") || basePath.getParent() == null ? basePath : basePath.getParent();
+            return FileSystemResourceLoader.PREFIX + directory.resolve(path).normalize().toString().replace('\\', '/');
+        }
+        if (path.startsWith("/") || !declaration.getHosts().isEmpty()) {
+            return null;
+        }
+        String directory = "";
+        if (parent != null && parent.startsWith(ClassPathResourceLoader.PREFIX)) {
+            String parentPath = normalizeClasspath(parent.substring(ClassPathResourceLoader.PREFIX.length()));
+            int slash = parentPath.lastIndexOf('/');
+            directory = slash >= 0 ? parentPath.substring(0, slash + 1) : "";
+        }
+        return ClassPathResourceLoader.PREFIX + normalizeClasspath(directory + path);
+    }
+
+    private static String normalizeClasspath(String path) {
+        String normalized = path.replace('\\', '/');
+        while (normalized.startsWith("/")) {
+            normalized = normalized.substring(1);
+        }
+        while (normalized.contains("//")) {
+            normalized = normalized.replace("//", "/");
+        }
+        return Path.of(normalized).normalize().toString().replace('\\', '/');
     }
 
     private ApplicationContext getOrCreateContext(Map<String, Object> properties) {

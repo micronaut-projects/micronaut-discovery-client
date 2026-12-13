@@ -40,6 +40,7 @@ import javax.net.ssl.SSLHandshakeException
 import java.nio.file.Files
 import java.security.cert.CertPathBuilderException
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 
 /**
  * Verifies that {@code consul.client.ssl.*} is applied to the Consul HTTP client.
@@ -383,6 +384,32 @@ class ConsulClientSslConfigurationSpec extends Specification {
                 import: "consul://localhost:${consulServer.port}/config/two-roots-import?secure=true"
             """.stripIndent())
 
+        and: 'the import of the nested file by the profile configuration, in the given form'
+        Map<String, Object> profileImport = [:]
+        switch (importForm) {
+            case 'literal path':
+                profileImport['micronaut.config.import'] = "file://${nested}".toString()
+                break
+            case 'placeholder':
+                profileImport['nested.path'] = nested.toString()
+                profileImport['micronaut.config.import'] = 'file://${nested.path}'
+                break
+            case 'placeholder defined by an intermediate file':
+                // the intermediate file defines the path its own import expands
+                Path intermediate = certDir.resolve('two-roots-intermediate.yml')
+                Files.writeString(intermediate, "nested:\n  path: \"${nested}\"\nmicronaut:\n  config:\n    import: 'file://\${nested.path}'\n")
+                profileImport['micronaut.config.import'] = "file://${intermediate}".toString()
+                break
+            case 'relative path in an intermediate file':
+                // the intermediate file imports the nested file by a path relative to their directory
+                Path directory = Files.createDirectories(certDir.resolve('two-roots-relative'))
+                Files.copy(nested, directory.resolve('nested.yml'), StandardCopyOption.REPLACE_EXISTING)
+                Path intermediate = directory.resolve('intermediate.yml')
+                Files.writeString(intermediate, "micronaut:\n  config:\n    import: 'file://nested.yml'\n")
+                profileImport['micronaut.config.import'] = "file://${intermediate}".toString()
+                break
+        }
+
         when: 'the base configuration imports the unrelated file, and the profile configuration a missing trust store and the nested file'
         ApplicationContext context = ApplicationContext.builder(Environment.TEST)
             .propertySources(
@@ -390,10 +417,8 @@ class ConsulClientSslConfigurationSpec extends Specification {
                 PropertySource.of('application-prod', [
                     'consul.client.ssl.trust-store.path'    : "file:${certDir.resolve('missing-trust.p12')}".toString(),
                     'consul.client.ssl.trust-store.password': PASSWORD,
-                    'consul.client.ssl.trust-store.type'    : 'PKCS12',
-                    'nested.path'                           : nested.toString(),
-                    'micronaut.config.import'               : importForm == 'placeholder' ? 'file://${nested.path}' : "file://${nested}".toString()
-                ], -250))
+                    'consul.client.ssl.trust-store.type'    : 'PKCS12'
+                ] + profileImport, -250))
             .start()
 
         then:
@@ -405,7 +430,7 @@ class ConsulClientSslConfigurationSpec extends Specification {
         writer.close()
 
         where:
-        importForm << ['literal path', 'placeholder']
+        importForm << ['literal path', 'placeholder', 'placeholder defined by an intermediate file', 'relative path in an intermediate file']
     }
 
     void 'a micronaut.config.import declared in an imported file reads Consul over HTTPS with the trust store of that file'() {
