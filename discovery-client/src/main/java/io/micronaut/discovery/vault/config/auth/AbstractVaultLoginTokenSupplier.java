@@ -50,6 +50,7 @@ public abstract class AbstractVaultLoginTokenSupplier implements VaultTokenSuppl
      * only cleared when the login fails, so that the next caller logs in again.
      */
     private final AtomicReference<@Nullable Mono<String>> sharedLogin = new AtomicReference<>();
+    private final Object firstLoginLock = new Object();
 
     /**
      * @param authClient The client used to call the Vault login endpoint
@@ -65,37 +66,49 @@ public abstract class AbstractVaultLoginTokenSupplier implements VaultTokenSuppl
             if (current != null) {
                 return current;
             }
-            // the request built to identify the login is sent by the first login, so the body is read once
-            AtomicReference<@Nullable Map<String, Object>> firstBody = new AtomicReference<>();
-            Object sharedKey = getSharedLoginKey();
-            if (sharedKey != null) {
-                // shared by key, also while in progress, with the suppliers of the other contexts. The login request
-                // is built once and identifies the login with the key, so that a login is only shared with the suppliers
-                // that send the same credentials, also when they are read from a file that changes in between
-                Map<String, Object> body = getLoginBody();
-                String request = VaultSharedLogins.requestDigest(body);
-                if (request != null) {
-                    return VaultSharedLogins.token(Arrays.asList(sharedKey, request), () -> login(body));
-                }
-                // a request that cannot be identified, for example with structured values, is only shared by the
-                // callers of this supplier
-                firstBody.set(body);
+            // the first callers read the body one at a time: a caller that finds a login installed meanwhile uses it
+            // instead of reading the body again, which could consume a single-use credential
+            synchronized (firstLoginLock) {
+                return firstLogin();
             }
-            // callers share one login: a second login could consume single-use credentials such as an AppRole
-            // secret ID. A successful login stays shared and replays its token until its lease ends, then the next
-            // login reads the body again.
-            AtomicReference<Mono<String>> self = new AtomicReference<>();
-            Mono<String> login = Mono.defer(() -> {
-                    Map<String, Object> body = firstBody.getAndSet(null);
-                    return login(body != null ? body : getLoginBody());
-                })
-                .cache(LeasedToken::validity, e -> Duration.ZERO, () -> Duration.ZERO)
-                .map(LeasedToken::token)
-                .doOnError(e -> sharedLogin.compareAndSet(self.get(), null));
-            self.set(login);
-            Mono<String> winner = sharedLogin.compareAndExchange(null, login);
-            return winner != null ? winner : login;
         });
+    }
+
+    private Mono<String> firstLogin() {
+        Mono<String> current = sharedLogin.get();
+        if (current != null) {
+            return current;
+        }
+        // the request built to identify the login is sent by the first login, so the body is read once
+        AtomicReference<@Nullable Map<String, Object>> firstBody = new AtomicReference<>();
+        Object sharedKey = getSharedLoginKey();
+        if (sharedKey != null) {
+            // shared by key, also while in progress, with the suppliers of the other contexts. The login request
+            // is built once and identifies the login with the key, so that a login is only shared with the suppliers
+            // that send the same credentials, also when they are read from a file that changes in between
+            Map<String, Object> body = getLoginBody();
+            String request = VaultSharedLogins.requestDigest(body);
+            if (request != null) {
+                return VaultSharedLogins.token(Arrays.asList(sharedKey, request), () -> login(body));
+            }
+            // a request that cannot be identified, for example with structured values, is only shared by the
+            // callers of this supplier
+            firstBody.set(body);
+        }
+        // callers share one login: a second login could consume single-use credentials such as an AppRole
+        // secret ID. A successful login stays shared and replays its token until its lease ends, then the next
+        // login reads the body again.
+        AtomicReference<Mono<String>> self = new AtomicReference<>();
+        Mono<String> login = Mono.defer(() -> {
+                Map<String, Object> body = firstBody.getAndSet(null);
+                return login(body != null ? body : getLoginBody());
+            })
+            .cache(LeasedToken::validity, e -> Duration.ZERO, () -> Duration.ZERO)
+            .map(LeasedToken::token)
+            .doOnError(e -> sharedLogin.compareAndSet(self.get(), null));
+        self.set(login);
+        Mono<String> winner = sharedLogin.compareAndExchange(null, login);
+        return winner != null ? winner : login;
     }
 
     /**
