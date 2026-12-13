@@ -429,6 +429,17 @@ class ConsulClientSslConfigurationSpec extends Specification {
                 profileImport['micronaut.config.import[1]'] = "file://${second}".toString()
                 profileImport['micronaut.config.import[0]'] = "file://${first}".toString()
                 break
+            case 'structured import of an intermediate file':
+                // the profile declares the import of the intermediate file by its provider and resource path
+                Path intermediate = certDir.resolve('two-roots-structured-intermediate.yml')
+                Files.writeString(intermediate, "micronaut:\n  config:\n    import: 'file://${nested}'\n")
+                profileImport['micronaut.config.import[0].provider'] = 'file'
+                profileImport['micronaut.config.import[0].resource-path'] = intermediate.toString()
+                break
+            case 'structured import of the nested file':
+                profileImport['micronaut.config.import[0].provider'] = 'file'
+                profileImport['micronaut.config.import[0].resource-path'] = nested.toString()
+                break
         }
 
         when: 'the base configuration imports the unrelated file, and the profile configuration a missing trust store and the nested file'
@@ -451,7 +462,7 @@ class ConsulClientSslConfigurationSpec extends Specification {
         writer.close()
 
         where:
-        importForm << ['literal path', 'placeholder', 'placeholder defined by an intermediate file', 'relative path in an intermediate file', 'path defined by an import of an earlier file', 'indexed imports declared out of order']
+        importForm << ['literal path', 'placeholder', 'placeholder defined by an intermediate file', 'relative path in an intermediate file', 'path defined by an import of an earlier file', 'indexed imports declared out of order', 'structured import of an intermediate file', 'structured import of the nested file']
     }
 
     void 'a micronaut.config.import declared in an imported file reads Consul over HTTPS with the trust store of that file'() {
