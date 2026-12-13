@@ -97,6 +97,33 @@ class VaultAuthenticationSpec extends Specification {
         context?.close()
     }
 
+    void 'a Kubernetes login is only shared with the contexts that present the same service account token'() {
+        given:
+        Path jwtFile = writeJwt()
+        Map<String, Object> config = legacyConfig() + [
+            'vault.client.authentication': 'KUBERNETES',
+            'vault.client.kubernetes.role': MockingVaultAuthController.KUBERNETES_ROLE,
+            'vault.client.kubernetes.service-account-token-file': jwtFile.toString()
+        ]
+        ApplicationContext first = ApplicationContext.run(config)
+
+        expect:
+        first.getRequiredProperty('auth-secret', String) == 'loaded-with-k8s-client-token'
+        controller.logins.get() == 1
+
+        when: 'the token file now holds a service account token that Vault rejects'
+        Files.writeString(jwtFile, 'another-service-account-jwt\n')
+        ApplicationContext.run(config)
+
+        then: 'the context logs in with its own token, which Vault rejects, instead of reusing the login of the first one'
+        ConfigurationException e = thrown()
+        e.message.contains('Vault Kubernetes login')
+        controller.logins.get() == 2
+
+        cleanup:
+        first?.close()
+    }
+
     void 'legacy client logs in with AppRole auth on a custom mount path'() {
         when:
         ApplicationContext context = ApplicationContext.run(legacyConfig() + [
