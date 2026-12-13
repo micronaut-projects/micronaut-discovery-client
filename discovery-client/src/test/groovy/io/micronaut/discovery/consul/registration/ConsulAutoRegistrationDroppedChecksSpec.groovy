@@ -255,6 +255,9 @@ class ConsulAutoRegistrationDroppedChecksSpec extends Specification {
 
         when: 'the first registration times out while the second is queued behind it'
         autoRegistration.register(embedded)
+        // queued later, so that the registration timeout, which includes the time spent queued, ends after the first
+        // one released it
+        sleep(100)
         autoRegistration.register(embedded)
 
         then: 'the queued registration reaches Consul, then the server is stopped once Consul received the de-registration of the service'
