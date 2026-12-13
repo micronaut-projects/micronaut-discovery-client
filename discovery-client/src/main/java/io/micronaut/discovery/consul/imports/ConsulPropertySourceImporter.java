@@ -72,8 +72,6 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     private static final String FILE_PROVIDER = "file";
     private static final String CLASSPATH_PROVIDER = "classpath";
     private static final String OPTIONAL_PREFIX = "optional:";
-    // bounds the files read again to find the configuration that imports a file
-    private static final int MAX_TRACED_IMPORTS = 64;
     private static final String PROVIDER = "consul";
     private static final String CONSUL_HOST = ConsulConfiguration.PREFIX + ".host";
     private static final String CONSUL_PORT = ConsulConfiguration.PREFIX + ".port";
@@ -338,7 +336,8 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
             if (imported.location().equals(location)) {
                 return Optional.of(imported);
             }
-            if (visited.size() >= MAX_TRACED_IMPORTS || !visited.add(imported.location())) {
+            // as Core does, each file is followed once, which also ends the trace of an import cycle
+            if (!visited.add(imported.location())) {
                 continue;
             }
             Optional<PropertySource> file = readImportedFile(context, imported);
@@ -427,11 +426,14 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         if (declaration.startsWith(OPTIONAL_PREFIX)) {
             declaration = declaration.substring(OPTIONAL_PREFIX.length());
         }
-        if (!declaration.startsWith(FileSystemResourceLoader.PREFIX) && !declaration.startsWith(ClassPathResourceLoader.PREFIX)) {
-            return Optional.empty();
-        }
         try {
-            return Optional.ofNullable(canonicalLocation(ConnectionString.parse(declaration), parent))
+            ConnectionString parsed = ConnectionString.parse(declaration);
+            // Core finds the provider of a declaration whatever its case, and names the import with it in lower case
+            String protocol = parsed.getProtocol();
+            if (!FILE_PROVIDER.equalsIgnoreCase(protocol) && !CLASSPATH_PROVIDER.equalsIgnoreCase(protocol)) {
+                return Optional.empty();
+            }
+            return Optional.ofNullable(canonicalLocation(parsed, parent))
                 .map(location -> new TracedImport(location, location));
         } catch (RuntimeException e) {
             // a declaration Core rejects is not followed

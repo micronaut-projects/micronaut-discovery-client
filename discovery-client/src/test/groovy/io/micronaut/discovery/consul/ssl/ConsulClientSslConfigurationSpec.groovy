@@ -390,6 +390,21 @@ class ConsulClientSslConfigurationSpec extends Specification {
             case 'literal path':
                 profileImport['micronaut.config.import'] = "file://${nested}".toString()
                 break
+            case 'upper-case scheme':
+                // Core finds the provider whatever its case
+                profileImport['micronaut.config.import'] = "FILE://${nested}".toString()
+                break
+            case 'intermediate file after many other imports':
+                // more files than the trace once followed precede the one that leads to the nested file
+                70.times { int i ->
+                    Path sibling = certDir.resolve("two-roots-sibling-${i}.yml")
+                    Files.writeString(sibling, "sibling${i}: true\n")
+                    profileImport["micronaut.config.import[${i}]".toString()] = "file://${sibling}".toString()
+                }
+                Path wideIntermediate = certDir.resolve('two-roots-wide-intermediate.yml')
+                Files.writeString(wideIntermediate, "micronaut:\n  config:\n    import: 'file://${nested}'\n")
+                profileImport['micronaut.config.import[70]'] = "file://${wideIntermediate}".toString()
+                break
             case 'placeholder':
                 profileImport['nested.path'] = nested.toString()
                 profileImport['micronaut.config.import'] = 'file://${nested.path}'
@@ -467,7 +482,7 @@ class ConsulClientSslConfigurationSpec extends Specification {
         writer.close()
 
         where:
-        importForm << ['literal path', 'placeholder', 'placeholder defined by an intermediate file', 'relative path in an intermediate file', 'path defined by an import of an earlier file', 'indexed imports declared out of order', 'structured import of an intermediate file', 'structured import of the nested file', 'structured import with an upper-case provider']
+        importForm << ['literal path', 'placeholder', 'placeholder defined by an intermediate file', 'relative path in an intermediate file', 'path defined by an import of an earlier file', 'indexed imports declared out of order', 'structured import of an intermediate file', 'structured import of the nested file', 'structured import with an upper-case provider', 'upper-case scheme', 'intermediate file after many other imports']
     }
 
     void 'a micronaut.config.import declared in an imported file reads Consul over HTTPS with the trust store of that file'() {
