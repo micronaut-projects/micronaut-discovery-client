@@ -40,6 +40,7 @@ import reactor.core.Disposable;
 import reactor.core.Disposables;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Operators;
+import reactor.core.scheduler.Schedulers;
 
 /**
  * @param <V> The type of KeyValue to watch
@@ -195,6 +196,9 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
             final long watchGeneration = generation.get();
             slot.update(delayed
                 .then(sentWhileWatching(watchValue(kvPath), watchGeneration))
+                // the response is processed off the HTTP event loop: processing it may wait for a publication, such
+                // as a refresh of the imported configuration that reads it from Consul again
+                .publishOn(Schedulers.boundedElastic())
                 .subscribe(next -> onNext(kvPath, next), throwable -> onError(kvPath, throwable)));
         } finally {
             lifecycleLock.readLock().unlock();

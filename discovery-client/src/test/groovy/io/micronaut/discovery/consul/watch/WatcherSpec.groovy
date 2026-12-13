@@ -1072,6 +1072,33 @@ class WatcherSpec extends Specification {
         conditions.await(5)
     }
 
+    void "test that a change is processed off the thread that emits the Consul response"() {
+        given: "responses emitted on a thread of their own, like the HTTP event loop"
+        def emitter = reactor.core.scheduler.Schedulers.newSingle("consul-response")
+        def processedOn = new spock.util.concurrent.BlockingVariable<String>(5)
+        watcher = new ConfigurationsWatcher(List.of("path/to/thread"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+
+        def keyValue = new KeyValue(1, "path/to/thread", base64Encoder.encodeToString("foo.bar: value".getBytes()))
+        def newKeyValue = new KeyValue(2, "path/to/thread", base64Encoder.encodeToString("foo.bar: value_2".getBytes()))
+        1 * consulClient.watchValues("path/to/thread", false, null) >> Mono.just(List.of(keyValue)).publishOn(emitter)
+        1 * consulClient.watchValues("path/to/thread", false, 1) >> Mono.just(List.of(newKeyValue)).publishOn(emitter)
+        _ * consulClient.watchValues("path/to/thread", false, 2) >> Mono.never()
+        blockingQueriesConfiguration.getDelayDuration() >> Duration.ZERO
+
+        1 * propertiesChangeHandler.handleChanges("path/to/thread", _, _, _) >> {
+            processedOn.set(Thread.currentThread().name)
+        }
+
+        when:
+        watcher.start()
+
+        then: "a publication waiting for a refresh of the imported configuration does not hold that thread"
+        !processedOn.get().startsWith("consul-response")
+
+        cleanup:
+        emitter.dispose()
+    }
+
     void "test that a path being processed when a listener of another path stops the watcher publishes nothing"() {
         given:
         def bParsing = new java.util.concurrent.CountDownLatch(1)
@@ -1090,7 +1117,12 @@ class WatcherSpec extends Specification {
         watcher = new ConfigurationsWatcher(List.of("path/to/a", "path/to/b"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, reader, watchConfiguration)
 
         1 * consulClient.watchValues("path/to/a", false, null) >> Mono.just(List.of(new KeyValue(1, "path/to/a", base64Encoder.encodeToString("a: value".getBytes()))))
-        1 * consulClient.watchValues("path/to/a", false, 1) >> Mono.just(List.of(new KeyValue(2, "path/to/a", base64Encoder.encodeToString("a: value_2".getBytes()))))
+        // the change of path a is only answered once the change of path b is being parsed, so path a cannot hold the
+        // publication lock while path b records its initial value
+        1 * consulClient.watchValues("path/to/a", false, 1) >> Mono.fromCallable {
+            assert bParsing.await(5, java.util.concurrent.TimeUnit.SECONDS)
+            List.of(new KeyValue(2, "path/to/a", base64Encoder.encodeToString("a: value_2".getBytes())))
+        }.subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic())
         1 * consulClient.watchValues("path/to/b", false, null) >> Mono.just(List.of(new KeyValue(1, "path/to/b", base64Encoder.encodeToString("b: value".getBytes()))))
         1 * consulClient.watchValues("path/to/b", false, 1) >> Mono.just(List.of(new KeyValue(2, "path/to/b", base64Encoder.encodeToString("b: blocked".getBytes()))))
         0 * consulClient.watchValues(_, false, 2)

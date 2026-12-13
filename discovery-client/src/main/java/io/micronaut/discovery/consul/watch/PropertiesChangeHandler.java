@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.micronaut.scheduling.TaskExecutors;
@@ -167,8 +168,14 @@ public class PropertiesChangeHandler {
     }
 
     private void refreshImports(final Runnable onFailure) {
-        // the refresh is bound to the watch it is queued from, so it does not run if that watch is stopped meanwhile
-        executorService.execute(refreshScope.get().bind(() -> refreshImportsNow(onFailure)));
+        try {
+            // the refresh is bound to the watch it is queued from, so it does not run if that watch is stopped meanwhile
+            executorService.execute(refreshScope.get().bind(() -> refreshImportsNow(onFailure)));
+        } catch (final RejectedExecutionException e) {
+            // the configuration is not refreshed, so it is attempted again with the next read
+            LOG.error("Unable to queue the refresh of the imported configuration ({})", e.getClass().getName());
+            onFailure.run();
+        }
     }
 
     private void refreshImportsNow(final Runnable onFailure) {

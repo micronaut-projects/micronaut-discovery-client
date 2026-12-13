@@ -216,6 +216,32 @@ class PropertiesChangeHandlerSpec extends Specification {
         failures == 1
     }
 
+    void "test that a refresh rejected by the executor is reported and the next refresh of the same value applies it"() {
+        given:
+        watchConfiguration.getImportedPaths() >> Optional.of(List.of('config/application'))
+        environment.getPropertySources() >> []
+        def failures = 0
+        Runnable refresh = null
+
+        when: "the refresh of a changed import cannot be queued"
+        propertiesChangeHandler.handleChanges('config/application', [message: 'old'], [message: 'new'], { failures++ } as Runnable)
+
+        then: "the failure is reported so the refresh is attempted again"
+        1 * blockingExecutor.execute(_ as Runnable) >> { throw new java.util.concurrent.RejectedExecutionException("shutting down") }
+        0 * environment.refreshAndDiff()
+        failures == 1
+
+        when: "the same value is read again and reconciled"
+        propertiesChangeHandler.reconcile('config/application', [message: 'new'], { failures++ } as Runnable)
+        refresh.run()
+
+        then: "the imported configuration is refreshed"
+        1 * blockingExecutor.execute(_ as Runnable) >> { arguments -> refresh = arguments[0] }
+        1 * environment.refreshAndDiff() >> [message: 'old']
+        1 * eventPublisher.publishEvent({ RefreshEvent event -> event.source == [message: 'old'] })
+        failures == 1
+    }
+
     void "test that the imported configuration is not refreshed once the watcher is stopped"() {
         given:
         watchConfiguration.getImportedPaths() >> Optional.of(List.of('config/application'))
