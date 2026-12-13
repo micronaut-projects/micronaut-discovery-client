@@ -31,11 +31,13 @@ import io.micronaut.runtime.server.EmbeddedServer
 import org.reactivestreams.Publisher
 import reactor.core.publisher.Mono
 import reactor.core.publisher.Sinks
+import reactor.test.scheduler.VirtualTimeScheduler
 import spock.lang.AutoCleanup
 import spock.lang.Shared
 import spock.lang.Specification
 import spock.util.concurrent.PollingConditions
 
+import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -232,6 +234,8 @@ class ConsulAutoRegistrationDroppedChecksSpec extends Specification {
                 'consul.client.port'                : 8500,
                 'consul.client.registration.timeout': '200ms',
         ])
+        // the registration timeouts run on virtual time, so that the second registration is queued between them
+        VirtualTimeScheduler virtualTime = VirtualTimeScheduler.getOrSet()
         ConsulAutoRegistration autoRegistration = autoRegistration(null, timingOut)
         // the first registration is never answered, the second fails at once
         registerResults = [Mono.never(), Mono.error(serverError())]
@@ -257,8 +261,10 @@ class ConsulAutoRegistrationDroppedChecksSpec extends Specification {
         autoRegistration.register(embedded)
         // queued later, so that the registration timeout, which includes the time spent queued, ends after the first
         // one released it
-        sleep(100)
+        virtualTime.advanceTimeBy(Duration.ofMillis(100))
         autoRegistration.register(embedded)
+        // the first registration times out
+        virtualTime.advanceTimeBy(Duration.ofMillis(100))
 
         then: 'the queued registration reaches Consul, then the server is stopped once Consul received the de-registration of the service'
         conditions.eventually {
@@ -270,6 +276,7 @@ class ConsulAutoRegistrationDroppedChecksSpec extends Specification {
 
         cleanup:
         timingOut.close()
+        VirtualTimeScheduler.reset()
     }
 
     private ConsulAutoRegistration autoRegistration(Closure customize = null, ApplicationContext context = this.context) {
