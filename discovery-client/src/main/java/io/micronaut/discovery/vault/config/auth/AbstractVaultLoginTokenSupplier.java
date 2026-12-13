@@ -23,7 +23,9 @@ import org.slf4j.LoggerFactory;
 import reactor.core.publisher.Mono;
 
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -62,8 +64,12 @@ public abstract class AbstractVaultLoginTokenSupplier implements VaultTokenSuppl
         return Mono.defer(() -> {
             Object sharedKey = getSharedLoginKey();
             if (sharedKey != null) {
-                // shared by key, also while in progress, with the suppliers of the other contexts
-                return VaultSharedLogins.token(sharedKey, this::login);
+                // shared by key, also while in progress, with the suppliers of the other contexts. The login request
+                // is built once and identifies the login with the key, so that a login is only shared with the suppliers
+                // that send the same credentials, also when they are read from a file that changes in between
+                Map<String, Object> body = getLoginBody();
+                Object loginKey = Arrays.asList(sharedKey, VaultSharedLogins.digest(new TreeMap<>(body).toString()));
+                return VaultSharedLogins.token(loginKey, () -> login(body));
             }
             Mono<String> current = sharedLogin.get();
             if (current != null) {
@@ -72,7 +78,7 @@ public abstract class AbstractVaultLoginTokenSupplier implements VaultTokenSuppl
             // callers share one login: a second login could consume single-use credentials such as an AppRole
             // secret ID. A successful login stays shared and replays its token until its lease ends.
             AtomicReference<Mono<String>> self = new AtomicReference<>();
-            Mono<String> login = Mono.defer(this::login)
+            Mono<String> login = Mono.defer(() -> login(getLoginBody()))
                 .cache(LeasedToken::validity, e -> Duration.ZERO, () -> Duration.ZERO)
                 .map(LeasedToken::token)
                 .doOnError(e -> sharedLogin.compareAndSet(self.get(), null));
@@ -111,10 +117,9 @@ public abstract class AbstractVaultLoginTokenSupplier implements VaultTokenSuppl
         return null;
     }
 
-    private Mono<LeasedToken> login() {
+    private Mono<LeasedToken> login(Map<String, Object> body) {
         String mountPath = normalizeMountPath(getMountPath());
         String endpoint = AUTH_PREFIX + mountPath + "/login";
-        Map<String, Object> body = getLoginBody();
         if (LOG.isDebugEnabled()) {
             LOG.debug("Logging in to Vault using {} authentication at [{}]", getMethodName(), endpoint);
         }
