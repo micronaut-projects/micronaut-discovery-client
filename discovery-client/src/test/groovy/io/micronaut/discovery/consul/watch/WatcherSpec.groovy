@@ -20,6 +20,7 @@ import spock.util.concurrent.AsyncConditions
 import spock.util.concurrent.PollingConditions
 
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicLong
 
 class WatcherSpec extends Specification {
 
@@ -1148,5 +1149,41 @@ class WatcherSpec extends Specification {
         0 * propertiesChangeHandler.handleChanges("path/to/b", *_)
         !watcher.isWatching()
         watcher.kvHolder.isEmpty()
+    }
+
+    void "test that a response of a watch replaced by a restart is not processed by the restarted watcher"() {
+        given: 'a watcher whose next query waits, so that the restarted watch stays registered'
+        watcher = new ConfigurationsWatcher(List.of("path/to/yaml"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+        blockingQueriesConfiguration.getDelayDuration() >> Duration.ofHours(1)
+        consulClient.watchValues(*_) >> Mono.never()
+        def keyValue = new KeyValue(1234, "path/to/yaml", base64Encoder.encodeToString("foo.bar: value".getBytes()))
+        long replaced = ((AtomicLong) watcherField("generation")).get()
+
+        when: 'the watcher is stopped and started again'
+        watcher.start()
+        watcher.stop()
+        watcher.start()
+        def live = ((Map) watcherField("listeners")).get("path/to/yaml")
+
+        and: 'the callbacks of the replaced watch run only now, as if they paused before taking the lock'
+        callWatcher("onNext", [String, Object, long] as Class[], "path/to/yaml", List.of(keyValue), replaced)
+        callWatcher("onError", [String, Throwable, long] as Class[], "path/to/yaml", new RuntimeException("late"), replaced)
+
+        then: 'they neither publish nor replace the subscription of the restarted watch'
+        live != null
+        ((Map) watcherField("listeners")).get("path/to/yaml").is(live)
+        0 * propertiesChangeHandler._
+    }
+
+    private Object watcherField(String name) {
+        def field = AbstractWatcher.getDeclaredField(name)
+        field.accessible = true
+        field.get(watcher)
+    }
+
+    private void callWatcher(String name, Class[] types, Object... args) {
+        def method = AbstractWatcher.getDeclaredMethod(name, types)
+        method.accessible = true
+        method.invoke(watcher, args)
     }
 }

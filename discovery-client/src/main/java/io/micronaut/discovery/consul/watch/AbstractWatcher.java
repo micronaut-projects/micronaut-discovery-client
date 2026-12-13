@@ -199,7 +199,7 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
                 // the response is processed off the HTTP event loop: processing it may wait for a publication, such
                 // as a refresh of the imported configuration that reads it from Consul again
                 .publishOn(Schedulers.boundedElastic())
-                .subscribe(next -> onNext(kvPath, next), throwable -> onError(kvPath, throwable)));
+                .subscribe(next -> onNext(kvPath, next, watchGeneration), throwable -> onError(kvPath, throwable, watchGeneration)));
         } finally {
             lifecycleLock.readLock().unlock();
         }
@@ -246,10 +246,14 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
         return lastReadValues.get(kvPath);
     }
 
-    private void onNext(final String kvPath, final V next) {
+    /**
+     * Processes a response of the watch of the given generation, unless the watcher stopped since, also when it was
+     * started again: the response of a watch that was replaced must not replace the subscription of the new one.
+     */
+    private void onNext(final String kvPath, final V next, final long watchGeneration) {
         lifecycleLock.readLock().lock();
         try {
-            if (started) {
+            if (started && generation.get() == watchGeneration) {
                 processNext(kvPath, next);
             }
         } finally {
@@ -298,10 +302,14 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
 
     protected abstract Map<String, Object> readValue(V keyValue);
 
-    private void onError(final String kvPath, final Throwable throwable) {
+    /**
+     * Processes an error of the watch of the given generation, unless the watcher stopped since, also when it was
+     * started again.
+     */
+    private void onError(final String kvPath, final Throwable throwable, final long watchGeneration) {
         lifecycleLock.readLock().lock();
         try {
-            if (started) {
+            if (started && generation.get() == watchGeneration) {
                 processError(kvPath, throwable);
             }
         } finally {
