@@ -1,13 +1,23 @@
 package io.micronaut.discovery.spring.health
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import io.micronaut.context.ApplicationContext
 import io.micronaut.discovery.spring.MockSpringCloudConfigSecuredServer
 import io.micronaut.discovery.spring.MockSpringCloudConfigServer
+import io.micronaut.discovery.spring.config.SpringCloudClientConfiguration
+import io.micronaut.discovery.spring.config.client.SpringCloudConfigClient
 import io.micronaut.health.HealthStatus
 import io.micronaut.http.HttpRequest
+import io.micronaut.http.HttpResponse
 import io.micronaut.http.client.HttpClient
+import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.management.health.indicator.HealthResult
+import io.micronaut.runtime.ApplicationConfiguration
 import io.micronaut.runtime.server.EmbeddedServer
+import org.slf4j.LoggerFactory
 import reactor.core.publisher.Mono
 import spock.lang.Specification
 
@@ -94,6 +104,12 @@ class SpringCloudConfigHealthIndicatorSpec extends Specification {
 
     void "the error reported for a DOWN config server leaves out the server response and location"() {
         given:
+        Logger logger = (Logger) LoggerFactory.getLogger(SpringCloudConfigHealthIndicator)
+        Level level = logger.level
+        ListAppender<ILoggingEvent> appender = new ListAppender<>()
+        appender.start()
+        logger.addAppender(appender)
+        logger.level = Level.DEBUG
         EmbeddedServer configServer = ApplicationContext.run(EmbeddedServer, [(MockSpringCloudConfigSecuredServer.ENABLED): true])
         ApplicationContext context = ApplicationContext.run(FAST_RETRY + [
                 'micronaut.application.name' : 'myapp',
@@ -111,9 +127,40 @@ class SpringCloudConfigHealthIndicatorSpec extends Specification {
         !(result.details as Map).toString().contains('wrong-password')
         !(result.details as Map).toString().contains("localhost:${configServer.port}")
 
+        and: "the debug log describes the error the same way"
+        appender.list*.formattedMessage.any { it.contains(error) }
+        appender.list.every { it.throwableProxy == null }
+        appender.list.every { !it.formattedMessage.contains("wrong-password") && !it.formattedMessage.contains("localhost:${configServer.port}") }
+
         cleanup:
         context?.close()
         configServer?.close()
+        logger.detachAppender(appender)
+        logger.level = level
+    }
+
+    void "a config server answering with a nonstandard status is reported as DOWN"() {
+        given: 'a client failing with a status outside the standard ones, as the default client does for a 599 from a proxy'
+        ApplicationContext context = ApplicationContext.run(FAST_RETRY + [
+                'micronaut.application.name' : 'myapp',
+                'spring.cloud.config.enabled': true,
+                'spring.cloud.config.uri'    : 'http://localhost:1'
+        ])
+        SpringCloudConfigClient client = Stub(SpringCloudConfigClient) {
+            readValues(*_) >> Mono.error(new HttpClientResponseException('Proxy Error', HttpResponse.serverError().status(599, 'Proxy Error')))
+        }
+        SpringCloudConfigHealthIndicator indicator = new SpringCloudConfigHealthIndicator(client,
+                context.getBean(SpringCloudClientConfiguration), context.getBean(ApplicationConfiguration), context.environment)
+
+        when:
+        HealthResult result = Mono.from(indicator.result).block()
+
+        then:
+        result.status == HealthStatus.DOWN
+        (result.details as Map).error == 'HttpClientResponseException: 599'
+
+        cleanup:
+        context.close()
     }
 
     void "the configured credentials are used for the health check"() {

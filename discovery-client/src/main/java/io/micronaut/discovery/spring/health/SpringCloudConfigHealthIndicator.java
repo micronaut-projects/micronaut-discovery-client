@@ -26,6 +26,7 @@ import io.micronaut.discovery.spring.config.client.ConfigServerResponse;
 import io.micronaut.discovery.spring.config.client.SpringCloudConfigClient;
 import io.micronaut.discovery.spring.config.client.SpringCloudConfigRequestHeadersFilter;
 import io.micronaut.health.HealthStatus;
+import io.micronaut.http.HttpStatus;
 import io.micronaut.http.client.exceptions.HttpClientResponseException;
 import io.micronaut.management.health.indicator.HealthIndicator;
 import io.micronaut.management.health.indicator.HealthResult;
@@ -147,18 +148,32 @@ public class SpringCloudConfigHealthIndicator implements HealthIndicator {
     }
 
     private static String describe(Throwable error) {
-        if (LOG.isDebugEnabled()) {
-            LOG.debug("Spring Cloud Config health check failed: {}", error.getMessage(), error);
-        }
         String type = error.getClass().getSimpleName();
+        String description;
         if (error instanceof HttpClientResponseException responseException) {
-            return type + ": " + responseException.code() + " " + responseException.getStatus().getReason();
-        }
-        if (error instanceof ConfigurationException) {
+            // by code: a status outside the standard ones, such as a 599 from a proxy, has no HttpStatus
+            int code = responseException.code();
+            description = type + ": " + code + standardReason(code);
+        } else if (error instanceof ConfigurationException) {
             // rejected authorization settings: the message names the settings, not their values
-            return type + ": " + error.getMessage();
+            description = type + ": " + error.getMessage();
+        } else {
+            description = type;
         }
-        return type;
+        if (LOG.isDebugEnabled()) {
+            // described like the result, without the message or the cause: they can include the server location,
+            // its credentials and the response body
+            LOG.debug("Spring Cloud Config health check failed: {}", description);
+        }
+        return description;
+    }
+
+    private static String standardReason(int code) {
+        try {
+            return " " + HttpStatus.valueOf(code).getReason();
+        } catch (IllegalArgumentException e) {
+            return "";
+        }
     }
 
     private Publisher<ConfigServerResponse> read(String applicationName, String profiles, @Nullable String label) {
