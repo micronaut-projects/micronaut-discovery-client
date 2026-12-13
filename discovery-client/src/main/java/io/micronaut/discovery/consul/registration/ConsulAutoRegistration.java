@@ -496,20 +496,20 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
     }
 
     /**
-     * A check a customizer adds without an ID gets one, so that it is deregistered once it is no longer defined: Consul
+     * A check a customizer adds without an ID gets one, an empty ID included, so that it is deregistered once it is no longer defined: Consul
      * would assign one this application does not know. The ID is derived from the name of the check, or else from its
      * position, as Consul does.
      */
     private static void assignMissingCheckIds(List<ConsulCheck> checks, String serviceId) {
         Set<String> ids = new HashSet<>();
         for (ConsulCheck check : checks) {
-            if (check.getId() != null) {
+            if (StringUtils.isNotEmpty(check.getId())) {
                 ids.add(check.getId());
             }
         }
         for (int i = 0; i < checks.size(); i++) {
             ConsulCheck check = checks.get(i);
-            if (check.getId() == null) {
+            if (StringUtils.isEmpty(check.getId())) {
                 String base = SERVICE_CHECK_PREFIX + serviceId + ':' + (StringUtils.isNotEmpty(check.getName()) ? check.getName() : String.valueOf(i + 1));
                 String id = base;
                 for (int n = 2; !ids.add(id); n++) {

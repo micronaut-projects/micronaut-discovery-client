@@ -130,11 +130,12 @@ class ConsulAutoRegistrationDroppedChecksSpec extends Specification {
         }
     }
 
-    void 'a check a customizer adds without an ID is deregistered once it is dropped'() {
+    void 'a check a customizer adds without an ID is deregistered once it is dropped (id: #customId)'() {
         given:
         ConsulAutoRegistration autoRegistration = autoRegistration { List<ConsulCheck> checks ->
             if (extraChecks) {
                 ConsulCheck check = new ConsulCheck()
+                check.id = customId
                 check.name = 'custom'
                 check.ttl = '30s'
                 checks << check
@@ -153,6 +154,9 @@ class ConsulAutoRegistrationDroppedChecksSpec extends Specification {
                               "register [${defaultCheck()}]".toString(),
                               "deregister service:${serviceId()}:custom".toString()]
         }
+
+        where:
+        customId << [null, '']
     }
 
     void 'a dropped check whose deregistration fails with a nonstandard status stays to deregister and the next one is deregistered'() {
