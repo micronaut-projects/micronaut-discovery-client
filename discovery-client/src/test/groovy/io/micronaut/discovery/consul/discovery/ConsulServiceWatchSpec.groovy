@@ -41,9 +41,11 @@ import spock.lang.Shared
 import spock.lang.Specification
 import spock.util.concurrent.PollingConditions
 
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Verifies the Consul service instance watch against a real Consul agent.
@@ -240,18 +242,26 @@ class ConsulServiceWatchSpec extends Specification {
             assert recorder.blocking('billing').size() >= 1
         }
 
-        when: 'blocking queries fail'
+        when: 'blocking queries fail, and the index-less retries of the watch are held so that it keeps failing'
+        recorder.holdNonBlockingExcept(Thread.currentThread())
         recorder.failBlocking.set(true)
         register('billing', 'billing-2', 7082)
 
-        then: 'lookups query Consul directly'
+        then:
         conditions.eventually {
             assert !ctx.getBean(ConsulServiceInstanceWatcher).isWatching('billing')
         }
-        ports(ctx, 'billing') == [7081, 7082]
-        recorder.nonBlocking('billing').size() > 1
+
+        when: 'the service is looked up'
+        int nonBlockingBefore = recorder.nonBlocking('billing').size()
+        List<Integer> found = ports(ctx, 'billing')
+
+        then: 'the lookup queries Consul directly'
+        found == [7081, 7082]
+        recorder.nonBlocking('billing').size() == nonBlockingBefore + 1
 
         when: 'blocking queries recover'
+        recorder.releaseNonBlocking()
         recorder.failBlocking.set(false)
         register('billing', 'billing-3', 7083)
 
@@ -403,6 +413,19 @@ class ConsulServiceWatchSpec extends Specification {
         final AtomicBoolean failBlocking = new AtomicBoolean()
         final AtomicBoolean timeoutBlocking = new AtomicBoolean()
         final AtomicInteger hangNonBlocking = new AtomicInteger()
+        // while set, the index-less queries not sent from this thread wait for the gate, and are only recorded then
+        final AtomicReference<Thread> nonBlockingOnlyFrom = new AtomicReference<>()
+        final AtomicReference<CompletableFuture<Void>> nonBlockingGate = new AtomicReference<>(CompletableFuture.completedFuture(null))
+
+        void holdNonBlockingExcept(Thread thread) {
+            nonBlockingGate.set(new CompletableFuture<>())
+            nonBlockingOnlyFrom.set(thread)
+        }
+
+        void releaseNonBlocking() {
+            nonBlockingOnlyFrom.set(null)
+            nonBlockingGate.get().complete(null)
+        }
 
         List<MutableHttpRequest<?>> blocking(String service) {
             requests.findAll { it.path.endsWith('/' + service) && it.parameters.contains('index') }
@@ -414,6 +437,11 @@ class ConsulServiceWatchSpec extends Specification {
 
         @Override
         Publisher<? extends HttpResponse<?>> doFilter(MutableHttpRequest<?> request, ClientFilterChain chain) {
+            Thread only = nonBlockingOnlyFrom.get()
+            if (only != null && !request.parameters.contains('index') && Thread.currentThread() != only) {
+                CompletableFuture<Void> gate = nonBlockingGate.get()
+                return Mono.fromFuture(gate).then(Mono.defer { Mono.from(doFilter(request, chain)) })
+            }
             requests.add(request)
             if (!request.parameters.contains('index') && hangNonBlocking.getAndUpdate { it > 0 ? it - 1 : 0 } > 0) {
                 return Mono.never()
