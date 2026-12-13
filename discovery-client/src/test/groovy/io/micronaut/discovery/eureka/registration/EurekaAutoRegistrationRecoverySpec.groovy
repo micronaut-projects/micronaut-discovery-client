@@ -386,4 +386,75 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
         sent == [InstanceInfo.Status.DOWN, InstanceInfo.Status.UP]
         autoRegistration.@pendingRegistrations.isEmpty()
     }
+
+    void 'a queued re-registration sends the status reported after it was made'() {
+        given: 'Eureka acknowledges neither heartbeats nor status updates, until it accepts a DOWN status update'
+        Sinks.One<HttpStatus> downRegistration = Sinks.one()
+        List<InstanceInfo.Status> sent = new CopyOnWriteArrayList<>()
+        List<Mono<HttpStatus>> statusUpdates = [Mono.empty(), Mono.empty(), Mono.just(HttpStatus.OK)]
+        eurekaClient.heartbeat(*_) >> Mono.empty()
+        eurekaClient.updateStatus(*_) >> { statusUpdates.remove(0) }
+        eurekaClient.register('test-app', _) >> { String app, InstanceInfo info ->
+            sent << info.status
+            sent.size() == 1 ? downRegistration.asMono() : Mono.just(HttpStatus.NO_CONTENT)
+        }
+
+        when: 'a DOWN re-registration is in flight when an UP one is queued'
+        autoRegistration.pulsate(instance, HealthStatus.DOWN)
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+
+        and: 'Eureka accepts a newer DOWN status before the UP re-registration is sent'
+        autoRegistration.pulsate(instance, HealthStatus.DOWN)
+        downRegistration.tryEmitValue(HttpStatus.NO_CONTENT)
+
+        then: 'the queued re-registration sends DOWN, so it does not undo the newer status'
+        sent == [InstanceInfo.Status.DOWN, InstanceInfo.Status.DOWN]
+    }
+
+    void 'a status reported while a re-registration is in flight is reported again with the next heartbeat'() {
+        given: 'Eureka does not acknowledge an UP heartbeat, and answers the re-registration when the test says so'
+        Sinks.One<HttpStatus> upRegistration = Sinks.one()
+        List<Mono<HttpStatus>> statusUpdates = [Mono.empty(), Mono.just(HttpStatus.OK), Mono.just(HttpStatus.OK)]
+        List<InstanceInfo.Status> reported = new CopyOnWriteArrayList<>()
+        eurekaClient.heartbeat(*_) >> Mono.empty()
+        eurekaClient.updateStatus('test-app', 'test-instance', _) >> { String app, String id, InstanceInfo.Status status ->
+            reported << status
+            statusUpdates.remove(0)
+        }
+        eurekaClient.register('test-app', { InstanceInfo info -> info.status == InstanceInfo.Status.UP }) >> upRegistration.asMono()
+
+        when: 'an UP re-registration is in flight when Eureka accepts a DOWN status'
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+        autoRegistration.pulsate(instance, HealthStatus.DOWN)
+
+        and: 'Eureka then records the UP re-registration'
+        upRegistration.tryEmitValue(HttpStatus.NO_CONTENT)
+
+        and: 'the next heartbeat reports an equal DOWN status'
+        autoRegistration.pulsate(instance, HealthStatus.DOWN)
+
+        then: 'DOWN is reported again, as the re-registration may have undone it'
+        reported == [InstanceInfo.Status.UP, InstanceInfo.Status.DOWN, InstanceInfo.Status.DOWN]
+    }
+
+    void 'a heartbeat failing with a nonstandard status code is logged and does not re-register the instance'() {
+        when:
+        autoRegistration.pulsate(instance, HealthStatus.UP)
+
+        then:
+        1 * eurekaClient.heartbeat('test-app', 'test-instance') >> Mono.error(new HttpClientResponseException('Network Connect Timeout', HttpResponse.status(599, 'Network Connect Timeout')))
+        1 * eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.UP) >> Mono.just(HttpStatus.OK)
+        0 * eurekaClient.register(*_)
+        events.any { it.level == Level.ERROR && it.formattedMessage == 'Error reporting passing state to Eureka: Network Connect Timeout' }
+    }
+
+    void 'a status update failing with a nonstandard status code is logged and does not re-register the instance'() {
+        when:
+        autoRegistration.pulsate(instance, HealthStatus.DOWN)
+
+        then:
+        1 * eurekaClient.updateStatus('test-app', 'test-instance', InstanceInfo.Status.DOWN) >> Mono.error(new HttpClientResponseException('Network Connect Timeout', HttpResponse.status(599, 'Network Connect Timeout')))
+        0 * eurekaClient.register(*_)
+        events.any { it.level == Level.ERROR && it.formattedMessage == 'Error reporting state to Eureka: Network Connect Timeout' }
+    }
 }
