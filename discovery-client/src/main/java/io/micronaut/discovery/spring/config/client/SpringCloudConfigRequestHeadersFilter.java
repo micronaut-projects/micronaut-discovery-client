@@ -41,7 +41,9 @@ import java.util.Map;
  * to every request sent to the Spring Cloud Config Server.
  *
  * <p>The credentials are only sent to the origin of the configured server: when the server redirects to another
- * origin, the filter, which runs again for the redirect, removes them from the request instead.</p>
+ * origin, the filter, which runs again for the redirect, removes them from the request instead. Clients that follow
+ * redirects without running the filters again, such as the JDK HTTP client, leave them out through
+ * {@link SpringCloudClientConfiguration#getRedirectCrossOriginFilteredHeaders()}.</p>
  *
  * @since 5.3.0
  */

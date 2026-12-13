@@ -67,6 +67,37 @@ dependencies {
     reactorClientTestImplementation(mnReactor.micronaut.reactor.http.client)
 }
 
+// The redirect specs under src/jdkClientTest run with the JDK HTTP client, which follows redirects itself rather
+// than through the client filters.
+sourceSets {
+    jdkClientTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    jdkClientTestImplementation.extendsFrom(implementation)
+}
+
+dependencies {
+    jdkClientTestImplementation(mn.micronaut.http.client.jdk)
+    jdkClientTestImplementation(mn.micronaut.http.server.netty)
+    jdkClientTestImplementation(mn.micronaut.jackson.databind)
+    jdkClientTestImplementation(mnTest.micronaut.test.spock)
+    jdkClientTestImplementation(mnLogging.logback.classic)
+    jdkClientTestCompileOnly(mn.micronaut.inject.groovy)
+}
+
+def jdkClientTest = tasks.register("jdkClientTest", Test) {
+    description = "Runs the redirect specs with the JDK HTTP client."
+    group = "verification"
+    testClassesDirs = sourceSets.jdkClientTest.output.classesDirs
+    classpath = sourceSets.jdkClientTest.runtimeClasspath
+    useJUnitPlatform()
+    shouldRunAfter(tasks.named("test"))
+}
+
 def reactorClientTest = tasks.register("reactorClientTest", Test) {
     description = "Runs the re-registration specs with the Micronaut Reactor HTTP client."
     group = "verification"
@@ -78,4 +109,5 @@ def reactorClientTest = tasks.register("reactorClientTest", Test) {
 
 tasks.named("check") {
     dependsOn(reactorClientTest)
+    dependsOn(jdkClientTest)
 }

@@ -24,14 +24,19 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import io.micronaut.core.util.StringUtils;
 import io.micronaut.discovery.config.ConfigDiscoveryConfiguration;
+import io.micronaut.http.HttpHeaders;
 import io.micronaut.http.client.HttpClientConfiguration;
 import io.micronaut.runtime.ApplicationConfiguration;
 
 import jakarta.inject.Inject;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+
+import static io.micronaut.discovery.spring.config.client.SpringCloudConfigRequestHeadersFilter.CONFIG_TOKEN_HEADER;
 
 /**
  * A {@link HttpClientConfiguration} for Spring Cloud Config.
@@ -253,6 +258,25 @@ public class SpringCloudClientConfiguration extends HttpClientConfiguration {
     public void setHeaders(@Nullable @MapFormat(transformation = MapFormat.MapTransformation.FLAT, keyFormat = StringConvention.RAW) Map<String, String> headers) {
         this.headers = headers == null ? Collections.emptyMap() : Collections.unmodifiableMap(new LinkedHashMap<>(headers));
     }
+
+    /**
+     * The headers not copied to a redirect to another origin. Besides the headers of the HTTP client configuration,
+     * they are the credentials sent to the Spring Cloud Config Server: the configured {@code headers}, the
+     * {@code X-Config-Token} header and the {@code Authorization} header. Clients that follow redirects without running
+     * the client filters again, such as the JDK HTTP client, rely on them.
+     *
+     * @return The headers not copied to a redirect to another origin
+     * @since 5.3.0
+     */
+    @Override
+    public Set<String> getRedirectCrossOriginFilteredHeaders() {
+        Set<String> filtered = new LinkedHashSet<>(super.getRedirectCrossOriginFilteredHeaders());
+        filtered.add(HttpHeaders.AUTHORIZATION);
+        filtered.add(CONFIG_TOKEN_HEADER);
+        filtered.addAll(headers.keySet());
+        return Collections.unmodifiableSet(filtered);
+    }
+
 
     /**
      * The default connection pool configuration.
