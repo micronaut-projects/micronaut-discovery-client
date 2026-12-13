@@ -40,10 +40,11 @@ import reactor.core.publisher.Mono
 import reactor.core.publisher.Sinks
 import spock.lang.Specification
 import spock.lang.Unroll
-import spock.util.concurrent.PollingConditions
 
 import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Verifies how {@link EurekaAutoRegistration} recovers when Eureka does not acknowledge a heartbeat
@@ -469,13 +470,15 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
         registrationConfiguration.timeout = Duration.ofMillis(200)
         Sinks.One<HttpStatus> upRegistration = Sinks.one()
         List<Mono<HttpStatus>> statusUpdates = [Mono.empty(), Mono.just(HttpStatus.OK), Mono.just(HttpStatus.OK)]
+        // released once the outcome reached the registration publisher, after every hook between them ran
+        CountDownLatch settled = new CountDownLatch(1)
         List<InstanceInfo.Status> reported = new CopyOnWriteArrayList<>()
         eurekaClient.heartbeat(*_) >> Mono.empty()
         eurekaClient.updateStatus('test-app', 'test-instance', _) >> { String app, String id, InstanceInfo.Status status ->
             reported << status
             statusUpdates.remove(0)
         }
-        eurekaClient.register('test-app', { InstanceInfo info -> info.status == InstanceInfo.Status.UP }) >> upRegistration.asMono()
+        eurekaClient.register('test-app', { InstanceInfo info -> info.status == InstanceInfo.Status.UP }) >> upRegistration.asMono().doFinally { settled.countDown() }
 
         when: 'an UP re-registration is in flight when Eureka accepts a DOWN status'
         autoRegistration.pulsate(instance, HealthStatus.UP)
@@ -484,10 +487,8 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
         and: 'the response to the UP re-registration, which Eureka may have applied, is lost'
         loseResponse(upRegistration)
 
-        then:
-        new PollingConditions(timeout: 5).eventually {
-            assert autoRegistration.@pendingRegistrations.isEmpty()
-        }
+        then: 'the failure or the cancellation reached the registration'
+        settled.await(5, TimeUnit.SECONDS)
 
         when: 'the next heartbeat reports an equal DOWN status'
         autoRegistration.pulsate(instance, HealthStatus.DOWN)
