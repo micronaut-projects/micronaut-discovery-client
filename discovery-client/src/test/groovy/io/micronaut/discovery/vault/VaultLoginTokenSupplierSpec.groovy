@@ -31,6 +31,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 class VaultLoginTokenSupplierSpec extends Specification {
@@ -229,6 +230,34 @@ class VaultLoginTokenSupplierSpec extends Specification {
         renewed != first
         supplier.reads.get() == 2
         client.bodies == [[claims: [credential: 'credential-1']], [claims: [credential: 'credential-2']]]
+    }
+
+    void 'overlapping first callers of a login that cannot be shared read its request once and receive the same token'() {
+        given: 'a supplier whose structured request is slow to read and hands out each credential once'
+        ShortLeaseAuthClient client = new ShortLeaseAuthClient()
+        OnceBodyTokenSupplier supplier = new OnceBodyTokenSupplier(client, UUID.randomUUID().toString()) {
+            @Override
+            protected Map<String, Object> getLoginBody() {
+                Thread.sleep(300)
+                super.getLoginBody()
+            }
+        }
+        CyclicBarrier start = new CyclicBarrier(2)
+        ExecutorService executor = Executors.newFixedThreadPool(2)
+
+        when: 'two callers request the token at the same time'
+        List<Future<String>> tokens = (1..2).collect {
+            executor.submit({ start.await(); Mono.from(supplier.token).block() } as Callable<String>)
+        }
+        List<String> received = tokens*.get(10, TimeUnit.SECONDS)
+
+        then: 'the request is read once and both receive the token of its login'
+        supplier.reads.get() == 1
+        client.bodies.size() == 1
+        received[0] == received[1]
+
+        cleanup:
+        executor.shutdownNow()
     }
 
     static class OnceBodyTokenSupplier extends TestTokenSupplier {
