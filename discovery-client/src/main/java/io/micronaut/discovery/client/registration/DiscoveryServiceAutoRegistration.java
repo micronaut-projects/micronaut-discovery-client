@@ -102,7 +102,8 @@ public abstract class DiscoveryServiceAutoRegistration extends AutoRegistration 
     protected String getErrorMessage(Throwable e, String description) {
         String message;
         if (e instanceof HttpClientResponseException hcre) {
-            if (hcre.getStatus() == HttpStatus.BAD_REQUEST) {
+            // compared by code: a status outside the standard ones, such as a 599 from a proxy, has no HttpStatus
+            if (hcre.code() == HttpStatus.BAD_REQUEST.getCode()) {
                 message = description + hcre.getResponse().getBody(String.class).orElse(e.getMessage());
             } else {
                 message = description + e.getMessage();

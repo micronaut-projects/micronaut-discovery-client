@@ -132,6 +132,7 @@ class ConsulAutoRegistrationHeartbeatSpec extends Specification {
         'an unrelated 500'      | serverError('rpc error making call: No cluster leader')
         'a 500 without a body'  | new HttpClientResponseException('Internal Server Error', HttpResponse.serverError())
         'a 503'                 | new HttpClientResponseException('Unavailable', HttpResponse.status(HttpStatus.SERVICE_UNAVAILABLE))
+        'a 599 from a proxy'    | new HttpClientResponseException('Proxy Error', HttpResponse.serverError().status(599, 'Proxy Error'))
         'a generic error'       | new IOException('Connection refused')
     }
 

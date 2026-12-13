@@ -179,11 +179,12 @@ public class ConsulAutoRegistration extends DiscoveryServiceAutoRegistration {
         Throwable current = throwable;
         for (int depth = 0; current != null && depth < 10; depth++) {
             if (current instanceof HttpClientResponseException e) {
-                HttpStatus httpStatus = e.getStatus();
-                if (httpStatus == HttpStatus.NOT_FOUND) {
+                // compared by code: a status outside the standard ones, such as a 599 from a proxy, has no HttpStatus
+                int code = e.code();
+                if (code == HttpStatus.NOT_FOUND.getCode()) {
                     return true;
                 }
-                if (httpStatus == HttpStatus.INTERNAL_SERVER_ERROR) {
+                if (code == HttpStatus.INTERNAL_SERVER_ERROR.getCode()) {
                     String body = e.getResponse().getBody(String.class).orElse(null);
                     return isUnknownCheckMessage(body) || isUnknownCheckMessage(e.getMessage());
                 }
