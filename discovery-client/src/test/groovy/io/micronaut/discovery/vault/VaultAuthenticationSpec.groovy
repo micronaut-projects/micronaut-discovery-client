@@ -27,7 +27,7 @@ import io.micronaut.discovery.vault.config.auth.VaultLoginResponse
 import io.micronaut.discovery.vault.config.auth.VaultSharedLogins
 import io.micronaut.discovery.vault.config.VaultConfigurationClient
 import io.micronaut.context.env.PropertySource
-import io.micronaut.context.env.PropertySourceImporter
+import io.micronaut.context.env.ConfigImportPropertySourcesLocator
 import io.micronaut.core.util.ConnectionString
 import example.vault.ConfiguredVaultTokenSupplier
 import reactor.core.publisher.Flux
@@ -192,7 +192,9 @@ class VaultAuthenticationSpec extends Specification {
         when: 'the import is resolved by the bootstrap context and by the application context'
         ApplicationContext context = ApplicationContext.run([
             'micronaut.config.import': ("vault://localhost:${vaultServer.port}/application?kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}" +
-                "&authentication=approle&role-id=${MockingVaultAuthController.ROLE_ID}&secret-id=${MockingVaultAuthController.SECRET_ID}").toString()
+                "&authentication=approle").toString(),
+            'vault.client.app-role.role-id'  : MockingVaultAuthController.ROLE_ID,
+            'vault.client.app-role.secret-id': MockingVaultAuthController.SECRET_ID
         ])
 
         then: 'the login of the bootstrap context is reused by the application context'
@@ -289,31 +291,50 @@ micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-ver
         context?.close()
     }
 
-    void 'the property source of a vault import is named without the credentials of the import URI'() {
-        given:
-        def importer = new VaultPropertySourceImporter()
-        def connectionString = ConnectionString.parse("vault://${MockingVaultAuthController.STATIC_TOKEN}@localhost:${vaultServer.port}/application?kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}" +
-            "&authentication=approle&role-id=${MockingVaultAuthController.ROLE_ID}&secret-id=${MockingVaultAuthController.SECRET_ID}")
-        def declaration = importer.newImportDeclaration(connectionString)
-        ApplicationContext application = ApplicationContext.builder().bootstrapEnvironment(false).build()
-        def importContext = [
-            environment         : { -> application.environment },
-            connectionString    : { -> connectionString },
-            importDeclaration   : { -> declaration },
-            parentOrigin        : { -> null }
-        ] as PropertySourceImporter.ImportContext
+    void 'the property source registered for a vault import is named without the AppRole credentials'() {
+        when: 'the AppRole credentials are configured as properties of the application'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import'        : ("vault://localhost:${vaultServer.port}/application?kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}" +
+                "&authentication=approle").toString(),
+            'vault.client.app-role.role-id'  : MockingVaultAuthController.ROLE_ID,
+            'vault.client.app-role.secret-id': MockingVaultAuthController.SECRET_ID
+        ])
+        // the imported sources as Core names them and adds them to the environment, which does not list them
+        PropertySource source = new ConfigImportPropertySourcesLocator().load(context.environment).find { it.get('auth-secret') != null }
 
-        when:
-        PropertySource source = importer.importPropertySource(importContext).orElseThrow()
-
-        then:
-        source.get('auth-secret') == 'loaded-with-approle-client-token'
-        source.name == "vault://localhost:${vaultServer.port}/application?authentication=approle&kv-version=V2&role-id=******&secret-engine-name=${MockingVaultAuthController.ENGINE}&secret-id=******".toString()
-        !source.name.contains(MockingVaultAuthController.SECRET_ID)
-        !source.name.contains(MockingVaultAuthController.STATIC_TOKEN)
+        then: 'the source Core registers names neither credential'
+        context.getRequiredProperty('auth-secret', String) == 'loaded-with-approle-client-token'
+        source != null
+        source.name.startsWith("vault://localhost:${vaultServer.port}/application")
+        source.origin.location() == source.name
+        [source.name, source.origin.location()].every { String value ->
+            !value.contains(MockingVaultAuthController.ROLE_ID) && !value.contains(MockingVaultAuthController.SECRET_ID)
+        }
 
         cleanup:
-        importer.close()
+        context?.close()
+    }
+
+    void 'vault import declarations reject AppRole credentials without showing them'() {
+        when:
+        def importer = new VaultPropertySourceImporter()
+        if (structured) {
+            importer.newImportDeclaration(ConvertibleValues.of([uri: 'http://localhost:8200', path: 'application', (option): 's3cr3t-value']), null)
+        } else {
+            importer.newImportDeclaration(ConnectionString.parse("vault://localhost:8200/application?authentication=approle&$option=s3cr3t-value"), null)
+        }
+
+        then:
+        ConfigurationException e = thrown()
+        e.message.contains("vault.client.app-role.$option")
+        !e.message.contains('s3cr3t-value')
+
+        where:
+        option      | structured
+        'role-id'   | false
+        'secret-id' | false
+        'role-id'   | true
+        'secret-id' | true
     }
 
     void 'vault import URIs select HTTPS with the secure option'() {
@@ -356,8 +377,6 @@ micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-ver
             uri                         : 'http://localhost:8200',
             path                        : 'application',
             authentication              : 'kubernetes',
-            'role-id'                   : 'role',
-            'secret-id'                 : 'secret',
             'app-role-path'             : 'custom-approle',
             'kubernetes-role'           : 'k8s-role',
             'kubernetes-path'           : 'k8s/cluster-a',
@@ -368,8 +387,6 @@ micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-ver
         declaration.properties() == [
             'vault.client.uri'                                  : 'http://localhost:8200',
             'vault.client.authentication'                       : 'kubernetes',
-            'vault.client.app-role.role-id'                     : 'role',
-            'vault.client.app-role.secret-id'                   : 'secret',
             'vault.client.app-role.path'                        : 'custom-approle',
             'vault.client.kubernetes.role'                      : 'k8s-role',
             'vault.client.kubernetes.path'                      : 'k8s/cluster-a',
