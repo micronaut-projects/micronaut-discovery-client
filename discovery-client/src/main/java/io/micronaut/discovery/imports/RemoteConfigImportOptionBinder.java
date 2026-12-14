@@ -204,13 +204,6 @@ public final class RemoteConfigImportOptionBinder {
     }
 
     /**
-     * Rejects an option of an import whose value is a credential that is read from a property only.
-     *
-     * @param provider The provider of the import
-     * @param option The option of the import
-     * @throws ConfigurationException if the option is a credential read from a property only
-     */
-    /**
      * @param provider The provider of an import
      * @return The properties of the application that the credentials of its imports are read from
      */
@@ -218,6 +211,13 @@ public final class RemoteConfigImportOptionBinder {
         return PROPERTY_ONLY_OPTIONS.getOrDefault(provider, Map.of()).values();
     }
 
+    /**
+     * Rejects an option of an import whose value is a credential that is read from a property only.
+     *
+     * @param provider The provider of the import
+     * @param option The option of the import
+     * @throws ConfigurationException if the option is a credential read from a property only
+     */
     public static void rejectPropertyOnlyOption(String provider, String option) {
         String property = PROPERTY_ONLY_OPTIONS.getOrDefault(provider, Map.of()).get(option);
         if (property != null) {
