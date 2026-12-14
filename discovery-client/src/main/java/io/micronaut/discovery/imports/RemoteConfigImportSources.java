@@ -82,6 +82,39 @@ public final class RemoteConfigImportSources {
     }
 
     /**
+     * @param context The import context
+     * @return The property sources of {@link #of(PropertySourceImporter.ImportContext)}, and the files and classpath
+     * resources they import, each at the order of the source whose imports lead to it, after it. Core resolves the
+     * imports of the environment before an import of another provider, and does not add them to the environment.
+     */
+    public static List<PropertySource> withImportedFiles(PropertySourceImporter.ImportContext<?> context) {
+        List<PropertySource> sources = of(context);
+        List<PropertySource> traced = new ArrayList<>(sources);
+        Set<String> visited = new HashSet<>();
+        for (PropertySource source : sources) {
+            addImportedFiles(context, source.getOrder(), importLocations(context, source, traced), traced, visited);
+        }
+        // stable: an imported file comes after the source of the same order that imports it, so it overrides it
+        OrderUtil.sortOrdered(traced);
+        return traced;
+    }
+
+    private static void addImportedFiles(PropertySourceImporter.ImportContext<?> context, int order, List<TracedImport> imports,
+                                         List<PropertySource> traced, Set<String> visited) {
+        for (TracedImport imported : imports) {
+            // as Core does, each file is read once, which also ends an import cycle
+            if (visited.add(imported.location())) {
+                Optional<PropertySource> file = readImportedFile(context, imported);
+                if (file.isPresent()) {
+                    PropertySource atRoot = atOrder(file.get(), order);
+                    traced.add(atRoot);
+                    addImportedFiles(context, order, importLocations(context, atRoot, traced), traced, visited);
+                }
+            }
+        }
+    }
+
+    /**
      * @return A resolver of the given sources, added in their order
      */
     private static PropertySourcePropertyResolver resolverOf(Environment environment, List<PropertySource> sources) {

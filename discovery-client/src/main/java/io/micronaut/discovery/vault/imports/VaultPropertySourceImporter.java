@@ -122,7 +122,7 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
     protected Optional<PropertySource> importRetryablePropertySource(ImportContext<VaultImport> context) {
         VaultImport declaration = context.importDeclaration();
         List<PropertySource> applicationSources = RemoteConfigImportSources.of(context);
-        Map<String, Object> properties = withApplicationCredentials(declaration.properties(), context.environment(), applicationSources);
+        Map<String, Object> properties = withApplicationCredentials(declaration.properties(), context);
 
         warnIfCredentialsSentInClear(properties);
         // the configuration of the application includes the file that declares the import when it is itself imported
@@ -151,15 +151,17 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
     /**
      * The AppRole credentials of an import are read from the properties of the application, not from its declaration.
      */
-    private Map<String, Object> withApplicationCredentials(Map<String, Object> properties, Environment environment, List<PropertySource> applicationSources) {
+    private Map<String, Object> withApplicationCredentials(Map<String, Object> properties, ImportContext<VaultImport> context) {
         Object authentication = properties.get(VaultClientConfiguration.PREFIX + ".authentication");
         if (authentication == null || !APPROLE.equalsIgnoreCase(authentication.toString())) {
             // the AppRole credentials, which may be placeholders of unset variables, are only resolved for an AppRole login
             return properties;
         }
         Map<String, Object> withCredentials = new LinkedHashMap<>(properties);
+        Environment environment = context.environment();
         try (PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
-            applicationSources.forEach(application::addPropertySource);
+            // the configuration of the application, with the files it imports before this import is resolved
+            RemoteConfigImportSources.withImportedFiles(context).forEach(application::addPropertySource);
             for (String property : RemoteConfigImportOptionBinder.propertyOnlyProperties(getProvider())) {
                 application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
             }
