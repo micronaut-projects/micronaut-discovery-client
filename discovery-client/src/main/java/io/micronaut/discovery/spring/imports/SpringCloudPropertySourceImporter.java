@@ -156,11 +156,11 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
     }
 
     /**
-     * @return The values that identify a declaration, without its retry policy
+     * @return The values that identify a declaration, as Core identifies it, its retry options included
      */
     private static List<Object> keyOf(SpringCloudImport declaration) {
         return Arrays.asList(declaration.connectionString(), declaration.properties(), declaration.applicationName(),
-            declaration.profiles(), declaration.label(), declaration.optional());
+            declaration.profiles(), declaration.label(), declaration.optional(), RemoteConfigImportSources.retryKey(declaration.retryPolicy()));
     }
 
     /**
