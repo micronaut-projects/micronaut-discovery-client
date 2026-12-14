@@ -63,7 +63,9 @@ class VaultAppRoleIntegrationSpec extends Specification {
         when:
         ApplicationContext context = ApplicationContext.run([
             'micronaut.config.import': "vault://${vaultContainer.host}:${vaultContainer.firstMappedPort}/application?kv-version=V2&secret-engine-name=secret" +
-                "&authentication=approle&role-id=${roleId}&secret-id=${secretId}"
+                "&authentication=approle",
+            'vault.client.app-role.role-id'  : roleId,
+            'vault.client.app-role.secret-id': secretId
         ], Environment.TEST)
 
         then:
@@ -98,7 +100,9 @@ class VaultAppRoleIntegrationSpec extends Specification {
         when:
         ApplicationContext.run([
             'micronaut.config.import': "vault://${vaultContainer.host}:${vaultContainer.firstMappedPort}/application?kv-version=V2&secret-engine-name=secret" +
-                "&authentication=approle&role-id=${roleId}&secret-id=not-the-secret"
+                "&authentication=approle",
+            'vault.client.app-role.role-id'  : roleId,
+            'vault.client.app-role.secret-id': 'not-the-secret'
         ], Environment.TEST)
 
         then:
