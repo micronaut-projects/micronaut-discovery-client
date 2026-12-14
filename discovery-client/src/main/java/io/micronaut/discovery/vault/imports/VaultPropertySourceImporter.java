@@ -161,7 +161,7 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
         Environment environment = context.environment();
         try (PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
             // the configuration of the application, with the files it imports before this import is resolved
-            RemoteConfigImportSources.withImportedFiles(context).forEach(application::addPropertySource);
+            RemoteConfigImportSources.withImportedFiles(context, getProvider()).forEach(application::addPropertySource);
             for (String property : RemoteConfigImportOptionBinder.propertyOnlyProperties(getProvider())) {
                 application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
             }
