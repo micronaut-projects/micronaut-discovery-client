@@ -35,7 +35,6 @@ import io.micronaut.discovery.imports.RemoteConfigImportSources;
 import io.micronaut.core.util.StringUtils;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -109,7 +108,10 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
         values.get("read-timeout", String.class).ifPresent(v -> properties.put("micronaut.http.services.springcloudconfig.read-timeout", v));
         values.get("connect-timeout", String.class).ifPresent(v -> properties.put("micronaut.http.services.springcloudconfig.connect-timeout", v));
 
-        return new SpringCloudImport(null, properties, applicationName, profiles, label(properties), values.get("optional", Boolean.class).orElse(false), retryPolicy);
+        SpringCloudImport declaration = new SpringCloudImport(null, properties, applicationName, profiles, label(properties),
+            values.get("optional", Boolean.class).orElse(false), retryPolicy);
+        occurrences.declared(declaration, values);
+        return declaration;
     }
 
     @Override
@@ -156,26 +158,6 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
     }
 
     /**
-     * @return The values that identify a declaration, as Core identifies it, its retry options included
-     */
-    private static List<Object> keyOf(SpringCloudImport declaration) {
-        return Arrays.asList(declaration.connectionString(), declaration.properties(), declaration.applicationName(),
-            declaration.profiles(), declaration.label(), declaration.optional(), RemoteConfigImportSources.retryKey(declaration.retryPolicy()));
-    }
-
-    /**
-     * @return Whether the fields of a structured declaration declare the import
-     */
-    private boolean declares(Map<String, Object> fields, ImportContext<SpringCloudImport> context) {
-        try {
-            return keyOf(newImportDeclaration(ConvertibleValues.of(fields)).declaration()).equals(keyOf(context.importDeclaration()));
-        } catch (RuntimeException e) {
-            // Core rejects the declaration
-            return false;
-        }
-    }
-
-    /**
      * The tokens and the request headers of an import are read from the properties of the application, not from its
      * declaration, and so are the Basic credentials when the import does not declare them.
      */
@@ -184,8 +166,7 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
         Map<String, Object> withCredentials = new LinkedHashMap<>(properties);
         try (PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
             // the configuration of the application, with the files it imports before this import is resolved
-            RemoteConfigImportSources.withImportedFiles(context, PROVIDER,
-                fields -> declares(fields, context), occurrences.of(context, keyOf(context.importDeclaration()))).forEach(application::addPropertySource);
+            RemoteConfigImportSources.withImportedFiles(context, PROVIDER, occurrences).forEach(application::addPropertySource);
             for (String property : APPLICATION_CREDENTIALS) {
                 application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
             }
