@@ -161,10 +161,11 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
      * The AppRole credentials of an import are read from the properties of the application, not from its declaration.
      */
     /**
-     * @return The values that identify a declaration, without its retry policy
+     * @return The values that identify a declaration, as Core identifies it, its retry options included
      */
     private static List<Object> keyOf(VaultImport declaration) {
-        return Arrays.asList(declaration.connectionString(), declaration.properties(), declaration.secretPath(), declaration.optional());
+        return Arrays.asList(declaration.connectionString(), declaration.properties(), declaration.secretPath(), declaration.optional(),
+            RemoteConfigImportSources.retryKey(declaration.retryPolicy()));
     }
 
     /**
