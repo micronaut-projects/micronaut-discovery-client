@@ -432,6 +432,34 @@ micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-ver
         context?.close()
     }
 
+    void 'a repeated optional vault import does not read the AppRole credentials of a file declared after it'() {
+        given: 'a file with the AppRole credentials, and one with other credentials'
+        Path before = tempDir.resolve('vault-repeated-before.properties')
+        Files.writeString(before, "vault.client.app-role.role-id=${MockingVaultAuthController.ROLE_ID}\nvault.client.app-role.secret-id=${MockingVaultAuthController.SECRET_ID}\n")
+        Path after = tempDir.resolve('vault-repeated-after.properties')
+        Files.writeString(after, "vault.client.app-role.role-id=${MockingVaultAuthController.OTHER_ROLE_ID}\nvault.client.app-role.secret-id=${MockingVaultAuthController.SECRET_ID}\n")
+        String missing = ("optional:vault://localhost:${vaultServer.port}/missing?kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}" +
+            "&authentication=approle").toString()
+
+        when: 'an optional import of a missing path is declared twice, between the two files'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': [
+                "file://${before.toAbsolutePath()}".toString(),
+                missing,
+                missing,
+                "file://${after.toAbsolutePath()}".toString()
+            ]
+        ])
+
+        then: 'Core resolves the declaration again, and both logins use the credentials of the file before it'
+        context.getRequiredProperty('vault.client.app-role.role-id', String) == MockingVaultAuthController.OTHER_ROLE_ID
+        !controller.roleIds.isEmpty()
+        controller.roleIds.every { it == MockingVaultAuthController.ROLE_ID }
+
+        cleanup:
+        context?.close()
+    }
+
     void 'a token vault import ignores AppRole credentials that reference unset variables'() {
         when: 'the application configures AppRole credentials from variables that are not set'
         ApplicationContext context = ApplicationContext.run([
