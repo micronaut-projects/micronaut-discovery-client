@@ -253,6 +253,29 @@ class SpringCloudConfigRequestHeadersSpec extends Specification {
         context?.close()
     }
 
+    void 'a structured springcloud import sends the headers of a file imported between it and another structured springcloud import'() {
+        given: 'a file with a request header'
+        Path headers = tempDir.resolve('config-server-between.properties')
+        Files.writeString(headers, 'spring.cloud.config.headers.X-Foo=from-file\n')
+        MockSpringCloudConfigHeaderEchoServer echo = configServer.applicationContext.getBean(MockSpringCloudConfigHeaderEchoServer)
+        echo.requests.clear()
+
+        when: 'an import, the file and an import of another application are declared in that order'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': [
+                [provider: 'springcloud', uri: configServer.URL.toString(), application: 'first', profiles: 'default'],
+                "file://${headers.toAbsolutePath()}".toString(),
+                [provider: 'springcloud', uri: configServer.URL.toString(), application: 'second', profiles: 'default']
+            ]
+        ])
+
+        then: 'only the import declared after the file sends its header, whenever the imports are loaded'
+        echo.requests.unique(false) == [['first', null], ['second', 'from-file']]
+
+        cleanup:
+        context?.close()
+    }
+
     void 'springcloud importer does not send the bearer token of a file imported after it'() {
         given: 'a file with a bearer token'
         Path credentials = tempDir.resolve('config-server-after.properties')

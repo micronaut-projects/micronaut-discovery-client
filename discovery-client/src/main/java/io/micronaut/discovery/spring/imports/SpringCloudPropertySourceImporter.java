@@ -35,6 +35,7 @@ import io.micronaut.discovery.imports.RemoteConfigImportSources;
 import io.micronaut.core.util.StringUtils;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +64,8 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
     private final RemoteConfigImportOptionBinder optionBinder = new RemoteConfigImportOptionBinder();
     private final RemoteConfigImporterContextFactory contextFactory = new RemoteConfigImporterContextFactory();
     private final SpringCloudImportSupport importSupport = new SpringCloudImportSupport();
+    // the importers belong to one load of the imports
+    private final RemoteConfigImportSources.Occurrences occurrences = new RemoteConfigImportSources.Occurrences();
     private @Nullable ApplicationContext applicationContext;
     private @Nullable Map<String, Object> cachedContextProperties;
 
@@ -146,15 +149,36 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
     }
 
     /**
+     * @return The values that identify a declaration, without its retry policy
+     */
+    private static List<Object> keyOf(SpringCloudImport declaration) {
+        return Arrays.asList(declaration.connectionString(), declaration.properties(), declaration.applicationName(),
+            declaration.profiles(), declaration.label(), declaration.optional());
+    }
+
+    /**
+     * @return Whether the fields of a structured declaration declare the import
+     */
+    private boolean declares(Map<String, Object> fields, ImportContext<SpringCloudImport> context) {
+        try {
+            return keyOf(newImportDeclaration(ConvertibleValues.of(fields)).declaration()).equals(keyOf(context.importDeclaration()));
+        } catch (RuntimeException e) {
+            // Core rejects the declaration
+            return false;
+        }
+    }
+
+    /**
      * The tokens and the request headers of an import are read from the properties of the application, not from its
      * declaration, and so are the Basic credentials when the import does not declare them.
      */
-    private static Map<String, Object> withApplicationCredentials(Map<String, Object> properties, ImportContext<SpringCloudImport> context) {
+    private Map<String, Object> withApplicationCredentials(Map<String, Object> properties, ImportContext<SpringCloudImport> context) {
         Environment environment = context.environment();
         Map<String, Object> withCredentials = new LinkedHashMap<>(properties);
         try (PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
             // the configuration of the application, with the files it imports before this import is resolved
-            RemoteConfigImportSources.withImportedFiles(context, PROVIDER).forEach(application::addPropertySource);
+            RemoteConfigImportSources.withImportedFiles(context, PROVIDER,
+                fields -> declares(fields, context), occurrences.of(context, keyOf(context.importDeclaration()))).forEach(application::addPropertySource);
             for (String property : APPLICATION_CREDENTIALS) {
                 application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
             }

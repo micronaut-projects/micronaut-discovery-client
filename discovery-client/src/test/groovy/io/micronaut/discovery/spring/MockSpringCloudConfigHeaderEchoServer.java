@@ -24,9 +24,11 @@ import io.micronaut.http.annotation.Get;
 import io.micronaut.http.annotation.Produces;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Mock Spring Cloud Config Server that echoes selected request headers back as configuration properties
@@ -39,6 +41,9 @@ public class MockSpringCloudConfigHeaderEchoServer {
     public static final String ENABLED = "enable.mock.spring-cloud-config-header-echo";
 
     private static final List<String> ECHOED_HEADERS = List.of("X-Foo", "X-Bar", "X-Tenant", "X.Tenant", "X-Config-Token", "Authorization");
+
+    /** The application and the X-Foo header of each request, in their order. */
+    public final List<List<String>> requests = new CopyOnWriteArrayList<>();
 
     @Get("/{applicationName}{/profiles}")
     @Produces(single = true)
@@ -53,6 +58,7 @@ public class MockSpringCloudConfigHeaderEchoServer {
     }
 
     private ConfigServerResponse echo(String applicationName, @Nullable String profiles, @Nullable String label, HttpHeaders headers) {
+        requests.add(Arrays.asList(applicationName, headers.get("X-Foo")));
         Map<String, Object> properties = new LinkedHashMap<>();
         properties.put("echo.application", applicationName);
         for (String header : ECHOED_HEADERS) {
