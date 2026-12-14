@@ -53,6 +53,11 @@ public class ConsulServiceWatchConfiguration extends HttpClientConfiguration imp
     public static final Duration DEFAULT_WAIT = Duration.ofSeconds(55);
 
     /**
+     * The shortest blocking query wait, since the {@code wait} parameter is sent in whole milliseconds.
+     */
+    public static final Duration MIN_WAIT = Duration.ofMillis(1);
+
+    /**
      * The default delay between two blocking queries of a service.
      */
     public static final Duration DEFAULT_DELAY = Duration.ofMillis(50);
@@ -106,12 +111,17 @@ public class ConsulServiceWatchConfiguration extends HttpClientConfiguration imp
 
     /**
      * The maximum time a blocking query waits for a change, sent as the {@code wait} parameter. Consul caps it at
-     * 10 minutes. Default value 55 seconds.
+     * 10 minutes. A wait shorter than a millisecond is raised to one millisecond, since it is sent in whole
+     * milliseconds. Default value 55 seconds.
      *
      * @param wait The blocking query wait
      */
     public void setWait(Duration wait) {
-        this.wait = wait != null && !wait.isNegative() && !wait.isZero() ? wait : DEFAULT_WAIT;
+        if (wait == null || wait.isNegative() || wait.isZero()) {
+            this.wait = DEFAULT_WAIT;
+        } else {
+            this.wait = wait.compareTo(MIN_WAIT) < 0 ? MIN_WAIT : wait;
+        }
     }
 
     /**
