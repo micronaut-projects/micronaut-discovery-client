@@ -114,6 +114,13 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
 
     @Override
     protected Optional<PropertySource> importRetryablePropertySource(ImportContext<SpringCloudImport> context) {
+        Optional<PropertySource> imported = importSpringCloud(context);
+        // as Core does, a later occurrence of the declaration is traced knowing whether this one imported a source
+        occurrences.imported(context, imported.isPresent());
+        return imported;
+    }
+
+    private Optional<PropertySource> importSpringCloud(ImportContext<SpringCloudImport> context) {
         SpringCloudImport declaration = context.importDeclaration();
         String applicationName = declaration.applicationName();
         String profiles = declaration.profiles();
