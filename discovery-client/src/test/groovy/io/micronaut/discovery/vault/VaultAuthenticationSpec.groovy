@@ -460,7 +460,7 @@ micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-ver
         context?.close()
     }
 
-    void 'structured vault imports that differ only in their retry options do not read the AppRole credentials of a later file'() {
+    void 'structured vault imports that differ only in their retry options do not read the AppRole credentials of a later file: #description'() {
         given: 'a file with the AppRole credentials, and one with other credentials'
         Path before = tempDir.resolve('vault-retry-before.properties')
         Files.writeString(before, "vault.client.app-role.role-id=${MockingVaultAuthController.ROLE_ID}\nvault.client.app-role.secret-id=${MockingVaultAuthController.SECRET_ID}\n")
@@ -473,8 +473,8 @@ micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-ver
         ApplicationContext context = ApplicationContext.run([
             'micronaut.config.import': [
                 "file://${before.toAbsolutePath()}".toString(),
-                approle + ['retry-attempts': 1],
-                approle + ['retry-attempts': 2],
+                approle + first,
+                approle + second,
                 "file://${after.toAbsolutePath()}".toString()
             ]
         ])
@@ -486,6 +486,11 @@ micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-ver
 
         cleanup:
         context?.close()
+
+        where:
+        description                         | first                  | second
+        'different retry attempts'          | ['retry-attempts': 1] | ['retry-attempts': 2]
+        'the default omitted and then given' | [:]                    | ['retry-attempts': 3]
     }
 
     void 'a token vault import ignores AppRole credentials that reference unset variables'() {
