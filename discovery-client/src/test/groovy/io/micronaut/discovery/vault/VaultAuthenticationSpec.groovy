@@ -460,6 +460,34 @@ micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-ver
         context?.close()
     }
 
+    void 'structured vault imports that differ only in their retry options do not read the AppRole credentials of a later file'() {
+        given: 'a file with the AppRole credentials, and one with other credentials'
+        Path before = tempDir.resolve('vault-retry-before.properties')
+        Files.writeString(before, "vault.client.app-role.role-id=${MockingVaultAuthController.ROLE_ID}\nvault.client.app-role.secret-id=${MockingVaultAuthController.SECRET_ID}\n")
+        Path after = tempDir.resolve('vault-retry-after.properties')
+        Files.writeString(after, "vault.client.app-role.role-id=${MockingVaultAuthController.OTHER_ROLE_ID}\nvault.client.app-role.secret-id=${MockingVaultAuthController.SECRET_ID}\n")
+        Map<String, Object> approle = [provider: 'vault', uri: "http://localhost:${vaultServer.port}".toString(), path: 'application',
+                                       authentication: 'approle', 'kv-version': 'V2', 'secret-engine-name': MockingVaultAuthController.ENGINE]
+
+        when: 'two AppRole imports that differ only in their retry attempts are declared between the two files'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': [
+                "file://${before.toAbsolutePath()}".toString(),
+                approle + ['retry-attempts': 1],
+                approle + ['retry-attempts': 2],
+                "file://${after.toAbsolutePath()}".toString()
+            ]
+        ])
+
+        then: 'both imports log in with the credentials of the file before them'
+        context.getRequiredProperty('auth-secret', String) == 'loaded-with-approle-client-token'
+        !controller.roleIds.isEmpty()
+        controller.roleIds.every { it == MockingVaultAuthController.ROLE_ID }
+
+        cleanup:
+        context?.close()
+    }
+
     void 'a token vault import ignores AppRole credentials that reference unset variables'() {
         when: 'the application configures AppRole credentials from variables that are not set'
         ApplicationContext context = ApplicationContext.run([
