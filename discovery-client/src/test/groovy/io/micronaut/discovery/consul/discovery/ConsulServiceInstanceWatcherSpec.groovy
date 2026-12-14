@@ -48,6 +48,7 @@ class ConsulServiceInstanceWatcherSpec extends Specification {
     List<ServiceInstancesChangedEvent> events = new CopyOnWriteArrayList<>()
     AtomicInteger calls = new AtomicInteger()
     AtomicLong index = new AtomicLong(1)
+    List<String> waits = new CopyOnWriteArrayList<>()
     volatile Closure<Mono<HttpResponse<List<ConsulHealthEntry>>>> respond
     ConsulServiceInstanceWatcher watcher
 
@@ -55,16 +56,20 @@ class ConsulServiceInstanceWatcherSpec extends Specification {
         watcher = createWatcher(null)
     }
 
-    private ConsulServiceInstanceWatcher createWatcher(Duration idleTimeout, Duration retryDelay = Duration.ofMillis(200)) {
+    private ConsulServiceInstanceWatcher createWatcher(Duration idleTimeout, Duration retryDelay = Duration.ofMillis(200),
+                                                   Duration blockingWait = Duration.ofSeconds(1)) {
         ConsulConfiguration consulConfiguration = new ConsulConfiguration()
         ConsulServiceWatchConfiguration watchConfiguration = new ConsulServiceWatchConfiguration(consulConfiguration)
         watchConfiguration.idleTimeout = idleTimeout
-        watchConfiguration.wait = Duration.ofSeconds(1)
+        watchConfiguration.wait = blockingWait
         watchConfiguration.retryDelay = retryDelay
         watchConfiguration.maxRetryDelay = Duration.ofSeconds(1)
         ConsulServiceWatchClient client = { String service, Boolean passing, List<String> tag, String dc, String filter,
                                             Boolean consistent, Boolean stale, Long queryIndex, String wait ->
             calls.incrementAndGet()
+            if (wait != null) {
+                waits << wait
+            }
             respond.call()
         } as ConsulServiceWatchClient
         ApplicationEventPublisher<ServiceInstancesChangedEvent> publisher = { event -> events << event } as ApplicationEventPublisher
@@ -323,6 +328,43 @@ class ConsulServiceInstanceWatcherSpec extends Specification {
         null                    | null
         Duration.ofSeconds(5)   | Duration.ofSeconds(55).plus(Duration.ofSeconds(55).dividedBy(16)).plusSeconds(6)
         Duration.ofMinutes(10)  | Duration.ofMinutes(10)
+    }
+
+    void 'a blocking query wait shorter than a millisecond is raised to one millisecond'() {
+        given:
+        ConsulServiceWatchConfiguration watchConfiguration = new ConsulServiceWatchConfiguration(new ConsulConfiguration())
+
+        when:
+        watchConfiguration.wait = wait
+
+        then:
+        watchConfiguration.wait == expected
+
+        where:
+        wait                        | expected
+        Duration.ofNanos(1)         | Duration.ofMillis(1)
+        Duration.ofNanos(500_000)   | Duration.ofMillis(1)
+        Duration.ofMillis(1)        | Duration.ofMillis(1)
+        Duration.ofNanos(1_500_000) | Duration.ofNanos(1_500_000)
+        Duration.ZERO               | ConsulServiceWatchConfiguration.DEFAULT_WAIT
+        Duration.ofMillis(-1)       | ConsulServiceWatchConfiguration.DEFAULT_WAIT
+        null                        | ConsulServiceWatchConfiguration.DEFAULT_WAIT
+    }
+
+    void 'a sub-millisecond blocking query wait is sent as one millisecond'() {
+        given:
+        watcher.close()
+        watcher = createWatcher(null, Duration.ofMillis(200), Duration.ofNanos(500_000))
+        respond = { healthy([:]) }
+
+        when:
+        lookup()
+
+        then: 'the queries after the first carry an index and the wait'
+        conditions.eventually {
+            assert !waits.isEmpty()
+        }
+        waits.every { it == '1ms' }
     }
 
     private List<ServiceInstance> lookup() {
