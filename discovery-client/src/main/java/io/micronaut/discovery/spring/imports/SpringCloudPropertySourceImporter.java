@@ -144,17 +144,22 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
      */
     private static Map<String, Object> withApplicationCredentials(Map<String, Object> properties, ImportContext<SpringCloudImport> context) {
         Environment environment = context.environment();
-        PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader());
-        RemoteConfigImportSources.of(context).forEach(application::addPropertySource);
         Map<String, Object> withCredentials = new LinkedHashMap<>(properties);
-        for (String property : RemoteConfigImportOptionBinder.propertyOnlyProperties(PROVIDER)) {
-            application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
-        }
-        application.getProperties(HEADERS, StringConvention.RAW).forEach((name, value) -> {
-            if (value != null) {
-                withCredentials.putIfAbsent(HEADERS_PREFIX + name, value.toString());
+        try (PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
+            RemoteConfigImportSources.of(context).forEach(application::addPropertySource);
+            for (String property : RemoteConfigImportOptionBinder.propertyOnlyProperties(PROVIDER)) {
+                application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
             }
-        });
+            application.getProperties(HEADERS, StringConvention.RAW).forEach((name, value) -> {
+                if (value != null) {
+                    withCredentials.putIfAbsent(HEADERS_PREFIX + name, value.toString());
+                }
+            });
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ConfigurationException("Failed to close the resolver of the Spring Cloud Config credentials: " + e.getMessage(), e);
+        }
         return withCredentials;
     }
 
