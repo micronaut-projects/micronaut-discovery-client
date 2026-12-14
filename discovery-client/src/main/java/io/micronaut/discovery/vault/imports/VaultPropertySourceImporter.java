@@ -123,6 +123,13 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
 
     @Override
     protected Optional<PropertySource> importRetryablePropertySource(ImportContext<VaultImport> context) {
+        Optional<PropertySource> imported = importVault(context);
+        // as Core does, a later occurrence of the declaration is traced knowing whether this one imported a source
+        occurrences.imported(context, imported.isPresent());
+        return imported;
+    }
+
+    private Optional<PropertySource> importVault(ImportContext<VaultImport> context) {
         VaultImport declaration = context.importDeclaration();
         List<PropertySource> applicationSources = RemoteConfigImportSources.of(context);
         Map<String, Object> properties = withApplicationCredentials(declaration.properties(), context);
