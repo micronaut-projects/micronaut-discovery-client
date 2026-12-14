@@ -154,7 +154,7 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
         Map<String, Object> withCredentials = new LinkedHashMap<>(properties);
         try (PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
             // the configuration of the application, with the files it imports before this import is resolved
-            RemoteConfigImportSources.withImportedFiles(context).forEach(application::addPropertySource);
+            RemoteConfigImportSources.withImportedFiles(context, PROVIDER).forEach(application::addPropertySource);
             for (String property : APPLICATION_CREDENTIALS) {
                 application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
             }
