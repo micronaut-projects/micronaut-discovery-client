@@ -315,6 +315,23 @@ micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-ver
         context?.close()
     }
 
+    void 'a token vault import ignores AppRole credentials that reference unset variables'() {
+        when: 'the application configures AppRole credentials from variables that are not set'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import'        : ("vault://localhost:${vaultServer.port}/application?token=${MockingVaultAuthController.STATIC_TOKEN}" +
+                "&kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}").toString(),
+            'vault.client.app-role.role-id'  : '${UNSET_VAULT_ROLE_ID_FOR_TEST}',
+            'vault.client.app-role.secret-id': '${UNSET_VAULT_SECRET_ID_FOR_TEST}'
+        ])
+
+        then: 'the import logs in with its static token'
+        context.getRequiredProperty('auth-secret', String) == 'loaded-with-static-token'
+        controller.logins.get() == 0
+
+        cleanup:
+        context?.close()
+    }
+
     void 'vault import declarations reject AppRole credentials without showing them'() {
         when:
         def importer = new VaultPropertySourceImporter()
