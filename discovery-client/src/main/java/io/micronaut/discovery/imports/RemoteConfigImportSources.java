@@ -92,23 +92,25 @@ public final class RemoteConfigImportSources {
      * As Core does, the property sources of the environment are followed in turn, and the imports each declares
      * depth-first, in the order they are declared. A file is imported once for each source of the environment whose
      * imports lead to it, at the order of that source, after it. The trace ends at the declaration of the import, for
-     * the source Core resolves it for, so the files imported after it are not visible to it. When the declaration is not found, all imported files are.
+     * the source Core resolves it for, so the files imported after it are not visible to it. When the declaration is
+     * not found, all imported files are.
      *
      * @param context    The import context
      * @param provider   The provider of the import
      * @param structured Whether the fields of a structured declaration declare the import
-     * @param occurrence The number of times Core resolved the declaration of the import before in this load, see
+     * @param occurrence The times Core resolved the declaration of the import before in this load, see
      *                   {@link Occurrences}
      * @return The property sources visible to the import, in their order of precedence
      */
     public static List<PropertySource> withImportedFiles(PropertySourceImporter.ImportContext<?> context, String provider,
-                                                         Predicate<Map<String, Object>> structured, int occurrence) {
+                                                         Predicate<Map<String, Object>> structured, Occurrence occurrence) {
         List<PropertySource> roots = new ArrayList<>(context.environment().getPropertySources());
         List<PropertySource> traced = new ArrayList<>(roots);
         PropertySource.Origin parentOrigin = context.parentOrigin();
         Trace trace = new Trace(context, provider, structured, parentOrigin == null ? null : parentOrigin.location(), occurrence);
         for (PropertySource root : roots) {
             // as Core does, the imports of a source are followed once for that source
+            trace.nextRoot();
             if (addImportedFiles(trace, root, root.getOrder(), traced, new HashSet<>())) {
                 break;
             }
@@ -130,8 +132,7 @@ public final class RemoteConfigImportSources {
         boolean declaring = source.getOrigin().location().equals(trace.parent());
         for (Object declared : declaredImports(context, source, traced)) {
             if (declared instanceof RemoteImport remote) {
-                // as Core does, an import is resolved once for a source
-                if (declaring && visited.add(remote) && remote.isImportOf(trace) && trace.matched()) {
+                if (declaring && remote.isImportOf(trace) && trace.matched()) {
                     return true;
                 }
             } else if (declared instanceof TracedImport imported && visited.add(imported.location())) {
@@ -514,46 +515,90 @@ public final class RemoteConfigImportSources {
      * @param provider   The provider of the import
      * @param structured Whether the fields of a structured declaration declare the import
      * @param parent     The location of the source that declares the import
-     * @param occurrence The number of times Core resolved the declaration before
-     * @param matches    The number of times the trace reached the declaration
+     * @param occurrence      The times Core resolved the declaration before
+     * @param matches         The number of times the trace reached the declaration where Core resolves it
+     * @param importedForRoot Whether the declaration imported a property source for the source traced
      */
     private record Trace(PropertySourceImporter.ImportContext<?> context, String provider, Predicate<Map<String, Object>> structured,
-                         @Nullable String parent, int occurrence, int[] matches) {
+                         @Nullable String parent, Occurrence occurrence, int[] matches, boolean[] importedForRoot) {
 
         Trace(PropertySourceImporter.ImportContext<?> context, String provider, Predicate<Map<String, Object>> structured,
-              @Nullable String parent, int occurrence) {
-            this(context, provider, structured, parent, occurrence, new int[1]);
+              @Nullable String parent, Occurrence occurrence) {
+            this(context, provider, structured, parent, occurrence, new int[1], new boolean[1]);
+        }
+
+        void nextRoot() {
+            importedForRoot[0] = false;
         }
 
         /**
+         * As Core does, a declaration is resolved again for a source until it imports a property source.
+         *
          * @return Whether the declaration reached is the one Core is resolving
          */
         boolean matched() {
-            return matches[0]++ == occurrence;
+            if (importedForRoot[0]) {
+                return false;
+            }
+            List<Boolean> previous = occurrence.previous();
+            int index = matches[0]++;
+            if (index == previous.size()) {
+                return true;
+            }
+            if (index < previous.size() && previous.get(index)) {
+                importedForRoot[0] = true;
+            }
+            return false;
         }
     }
 
     /**
-     * Counts the times Core resolves each declaration in a load, so that a declaration in a file imported by several
-     * property sources is traced to the source Core resolves it for. An importer keeps one for the load it belongs to.
+     * Records the times Core resolves each declaration in a load, and whether each imported a property source, so
+     * that a declaration resolved several times is traced to the resolution Core is making. An importer keeps one for
+     * the load it belongs to.
      */
     public static final class Occurrences {
 
-        private final Map<Object, Integer> byDeclaration = new IdentityHashMap<>();
-        private final Map<List<Object>, Integer> counts = new HashMap<>();
+        private final Map<Object, Slot> byDeclaration = new IdentityHashMap<>();
+        private final Map<List<Object>, List<Boolean>> outcomes = new HashMap<>();
 
         /**
          * @param context The import context
          * @param key     The values of the declaration that identify it
-         * @return The number of times Core resolved the declaration of the import before, from the same location. The
-         * retries of an import share its declaration, and so its occurrence.
+         * @return The times Core resolved the declaration of the import before, from the same location. The retries of
+         * an import share its declaration, and so its occurrence.
          */
-        public synchronized int of(PropertySourceImporter.ImportContext<?> context, Object key) {
-            return byDeclaration.computeIfAbsent(context.importDeclaration(), declaration -> {
+        public synchronized Occurrence of(PropertySourceImporter.ImportContext<?> context, Object key) {
+            Slot slot = byDeclaration.computeIfAbsent(context.importDeclaration(), declaration -> {
                 PropertySource.Origin parent = context.parentOrigin();
                 List<Object> located = Arrays.asList(parent == null ? null : parent.location(), context.connectionString(), key);
-                return counts.merge(located, 1, Integer::sum) - 1;
+                List<Boolean> resolved = outcomes.computeIfAbsent(located, k -> new ArrayList<>());
+                resolved.add(false);
+                return new Slot(resolved, resolved.size() - 1);
             });
+            return new Occurrence(List.copyOf(slot.outcomes().subList(0, slot.index())));
         }
+
+        /**
+         * @param context  The import context
+         * @param imported Whether the import returned a property source
+         */
+        public synchronized void imported(PropertySourceImporter.ImportContext<?> context, boolean imported) {
+            Slot slot = byDeclaration.get(context.importDeclaration());
+            if (slot != null) {
+                slot.outcomes().set(slot.index(), imported);
+            }
+        }
+
+        private record Slot(List<Boolean> outcomes, int index) {
+        }
+    }
+
+    /**
+     * The times Core resolved the declaration of an import before in a load.
+     *
+     * @param previous Whether each of them returned a property source, in their order
+     */
+    public record Occurrence(List<Boolean> previous) {
     }
 }
