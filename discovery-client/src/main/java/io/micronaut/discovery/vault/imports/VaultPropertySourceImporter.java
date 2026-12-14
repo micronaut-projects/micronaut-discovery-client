@@ -36,7 +36,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.net.URI;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -118,7 +117,9 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
         CLIENT_OPTIONS.forEach((option, property) ->
             values.get(option, String.class).ifPresent(v -> properties.put(property, v)));
 
-        return new VaultImport(null, properties, secretPath, values.get("optional", Boolean.class).orElse(false), retryPolicy);
+        VaultImport declaration = new VaultImport(null, properties, secretPath, values.get("optional", Boolean.class).orElse(false), retryPolicy);
+        occurrences.declared(declaration, values);
+        return declaration;
     }
 
     @Override
@@ -161,26 +162,6 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
     /**
      * The AppRole credentials of an import are read from the properties of the application, not from its declaration.
      */
-    /**
-     * @return The values that identify a declaration, as Core identifies it, its retry options included
-     */
-    private static List<Object> keyOf(VaultImport declaration) {
-        return Arrays.asList(declaration.connectionString(), declaration.properties(), declaration.secretPath(), declaration.optional(),
-            RemoteConfigImportSources.retryKey(declaration.retryPolicy()));
-    }
-
-    /**
-     * @return Whether the fields of a structured declaration declare the import
-     */
-    private boolean declares(Map<String, Object> fields, ImportContext<VaultImport> context) {
-        try {
-            return keyOf(newImportDeclaration(ConvertibleValues.of(fields)).declaration()).equals(keyOf(context.importDeclaration()));
-        } catch (RuntimeException e) {
-            // Core rejects the declaration
-            return false;
-        }
-    }
-
     private Map<String, Object> withApplicationCredentials(Map<String, Object> properties, ImportContext<VaultImport> context) {
         Object authentication = properties.get(VaultClientConfiguration.PREFIX + ".authentication");
         if (authentication == null || !APPROLE.equalsIgnoreCase(authentication.toString())) {
@@ -191,8 +172,7 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
         Environment environment = context.environment();
         try (PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
             // the configuration of the application, with the files it imports before this import is resolved
-            RemoteConfigImportSources.withImportedFiles(context, getProvider(),
-                fields -> declares(fields, context), occurrences.of(context, keyOf(context.importDeclaration()))).forEach(application::addPropertySource);
+            RemoteConfigImportSources.withImportedFiles(context, getProvider(), occurrences).forEach(application::addPropertySource);
             for (String property : RemoteConfigImportOptionBinder.propertyOnlyProperties(getProvider())) {
                 application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
             }
