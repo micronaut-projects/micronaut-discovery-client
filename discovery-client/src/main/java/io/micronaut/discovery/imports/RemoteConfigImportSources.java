@@ -29,6 +29,7 @@ import io.micronaut.core.io.file.FileSystemResourceLoader;
 import io.micronaut.core.io.scan.ClassPathResourceLoader;
 import io.micronaut.core.order.OrderUtil;
 import io.micronaut.core.util.ConnectionString;
+import io.micronaut.retry.RetryPolicy;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.InvalidPathException;
@@ -83,6 +84,16 @@ public final class RemoteConfigImportSources {
         // stable: a file read again at the tier of a source comes after it, so it overrides it, as imports do
         OrderUtil.sortOrdered(sources);
         return sources;
+    }
+
+    /**
+     * @param retryPolicy The retry policy of an import
+     * @return The settings of the policy, which identify an import as Core does with its retry options. The retry
+     * predicate is left out, as each declaration has one of its own.
+     */
+    public static List<Object> retryKey(RetryPolicy retryPolicy) {
+        return Arrays.asList(retryPolicy.maxAttempts(), retryPolicy.delay(), retryPolicy.maxDelay(), retryPolicy.multiplier(),
+            retryPolicy.jitter(), retryPolicy.capturedException(), retryPolicy.includes(), retryPolicy.excludes());
     }
 
     /**
