@@ -36,6 +36,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.net.URI;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -69,6 +70,8 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
     private final RemoteConfigImportOptionBinder optionBinder = new RemoteConfigImportOptionBinder();
     private final RemoteConfigImporterContextFactory contextFactory = new RemoteConfigImporterContextFactory();
     private final VaultImportSupport importSupport = new VaultImportSupport();
+    // the importers belong to one load of the imports
+    private final RemoteConfigImportSources.Occurrences occurrences = new RemoteConfigImportSources.Occurrences();
     private @Nullable ApplicationContext applicationContext;
     private @Nullable Map<String, Object> cachedContextProperties;
     // the configuration of the application the importer context was built with
@@ -134,7 +137,7 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
         ConnectionString connectionString = declaration.connectionString();
         String name = connectionString != null
             ? RemoteConfigImportOptionBinder.redactedLocation(connectionString, SENSITIVE_OPTIONS)
-            : context.getCanonicalLocation();
+            : getProvider() + ":" + declaration.secretPath();
         return Optional.of(PropertySource.of(name, imported, EnvironmentPropertySource.POSITION + 100));
     }
 
@@ -150,6 +153,25 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
     /**
      * The AppRole credentials of an import are read from the properties of the application, not from its declaration.
      */
+    /**
+     * @return The values that identify a declaration, without its retry policy
+     */
+    private static List<Object> keyOf(VaultImport declaration) {
+        return Arrays.asList(declaration.connectionString(), declaration.properties(), declaration.secretPath(), declaration.optional());
+    }
+
+    /**
+     * @return Whether the fields of a structured declaration declare the import
+     */
+    private boolean declares(Map<String, Object> fields, ImportContext<VaultImport> context) {
+        try {
+            return keyOf(newImportDeclaration(ConvertibleValues.of(fields)).declaration()).equals(keyOf(context.importDeclaration()));
+        } catch (RuntimeException e) {
+            // Core rejects the declaration
+            return false;
+        }
+    }
+
     private Map<String, Object> withApplicationCredentials(Map<String, Object> properties, ImportContext<VaultImport> context) {
         Object authentication = properties.get(VaultClientConfiguration.PREFIX + ".authentication");
         if (authentication == null || !APPROLE.equalsIgnoreCase(authentication.toString())) {
@@ -160,7 +182,8 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
         Environment environment = context.environment();
         try (PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
             // the configuration of the application, with the files it imports before this import is resolved
-            RemoteConfigImportSources.withImportedFiles(context, getProvider()).forEach(application::addPropertySource);
+            RemoteConfigImportSources.withImportedFiles(context, getProvider(),
+                fields -> declares(fields, context), occurrences.of(context, keyOf(context.importDeclaration()))).forEach(application::addPropertySource);
             for (String property : RemoteConfigImportOptionBinder.propertyOnlyProperties(getProvider())) {
                 application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
             }
