@@ -38,6 +38,7 @@ import io.micronaut.runtime.server.EmbeddedServer
 import org.slf4j.LoggerFactory
 import reactor.core.publisher.Mono
 import reactor.core.publisher.Sinks
+import reactor.test.scheduler.VirtualTimeScheduler
 import spock.lang.Specification
 import spock.lang.Unroll
 
@@ -101,6 +102,7 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
 
     void cleanup() {
         logger.detachAppender(appender)
+        VirtualTimeScheduler.reset()
     }
 
     void 'a heartbeat Eureka does not acknowledge re-registers the instance as UP'() {
@@ -467,7 +469,10 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
     void 'a status reported while a re-registration whose response is lost was in flight is reported again (#outcome)'() {
         given: 'fail-fast is disabled, so a lost registration response does not stop the server'
         registrationConfiguration.failFast = false
-        registrationConfiguration.timeout = Duration.ofMillis(200)
+
+        and: 'the registration timeout, if any, runs on virtual time, so only the test decides when it fires'
+        registrationConfiguration.timeout = timeout
+        VirtualTimeScheduler scheduler = VirtualTimeScheduler.getOrSet()
         Sinks.One<HttpStatus> upRegistration = Sinks.one()
         List<Mono<HttpStatus>> statusUpdates = [Mono.empty(), Mono.just(HttpStatus.OK), Mono.just(HttpStatus.OK)]
         // released once the outcome reached the registration publisher, after every hook between them ran
@@ -485,7 +490,7 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
         autoRegistration.pulsate(instance, HealthStatus.DOWN)
 
         and: 'the response to the UP re-registration, which Eureka may have applied, is lost'
-        loseResponse(upRegistration)
+        loseResponse(upRegistration, scheduler)
 
         then: 'the failure or the cancellation reached the registration'
         settled.await(5, TimeUnit.SECONDS)
@@ -497,8 +502,10 @@ class EurekaAutoRegistrationRecoverySpec extends Specification {
         reported == [InstanceInfo.Status.UP, InstanceInfo.Status.DOWN, InstanceInfo.Status.DOWN]
 
         where:
-        outcome                         | loseResponse
-        'the response fails'            | { Sinks.One<HttpStatus> registration -> registration.tryEmitError(new HttpClientException('Connection reset')) }
-        'the registration times out'    | { Sinks.One<HttpStatus> registration -> /* never answered: the registration timeout cancels it */ }
+        outcome                      | timeout                | loseResponse
+        // no timeout, so only the error can end the registration
+        'the response fails'         | null                   | { Sinks.One<HttpStatus> registration, VirtualTimeScheduler virtualTime -> registration.tryEmitError(new HttpClientException('Connection reset')) }
+        // never answered: the timeout fires only once virtual time passes it, after the DOWN status was reported
+        'the registration times out' | Duration.ofMillis(200) | { Sinks.One<HttpStatus> registration, VirtualTimeScheduler virtualTime -> virtualTime.advanceTimeBy(Duration.ofMillis(200)) }
     }
 }
