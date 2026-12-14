@@ -87,14 +87,23 @@ public final class RemoteConfigImportSources {
     }
 
     /**
-     * @return The fields of a structured declaration that identify it, as Core identifies it: all of them, as written,
-     * but whether it is optional. The provider is matched on its own.
+     * @return The identity of a scalar declaration, as Core identifies it: its canonical form, whether it is optional
+     * left out
+     */
+    private static String scalarIdentityOf(ConnectionString declaration) {
+        String canonical = declaration.getCanonicalForm();
+        return canonical.startsWith(OPTIONAL_PREFIX) ? canonical.substring(OPTIONAL_PREFIX.length()) : canonical;
+    }
+
+    /**
+     * @return The fields of a structured declaration that identify it, as Core identifies it: all of them as written,
+     * the provider included, but whether it is optional
      */
     private static Map<String, String> identityOf(Map<?, ?> fields) {
         Map<String, String> identity = new TreeMap<>();
         fields.forEach((name, value) -> {
             String field = String.valueOf(name);
-            if (!PROVIDER_FIELD.equals(field) && !"optional".equals(field)) {
+            if (!"optional".equals(field)) {
                 identity.put(field, String.valueOf(identityValue(value)));
             }
         });
@@ -519,7 +528,7 @@ public final class RemoteConfigImportSources {
             }
             ConnectionString declared = trace.context().connectionString();
             if (declared != null) {
-                return declared.equals(connectionString);
+                return connectionString != null && scalarIdentityOf(declared).equals(scalarIdentityOf(connectionString));
             }
             return fields != null && trace.structured().test(fields);
         }
@@ -607,7 +616,8 @@ public final class RemoteConfigImportSources {
             Slot slot = byDeclaration.computeIfAbsent(context.importDeclaration(), declaration -> {
                 PropertySource.Origin parent = context.parentOrigin();
                 // as Core does, a scalar declaration is identified by its location and a structured one by its fields
-                Object key = context.connectionString() != null ? context.connectionString() : structuredFields.get(declaration);
+                ConnectionString connectionString = context.connectionString();
+                Object key = connectionString != null ? scalarIdentityOf(connectionString) : structuredFields.get(declaration);
                 List<Object> located = Arrays.asList(parent == null ? null : parent.location(), key);
                 List<Boolean> resolved = outcomes.computeIfAbsent(located, k -> new ArrayList<>());
                 resolved.add(false);

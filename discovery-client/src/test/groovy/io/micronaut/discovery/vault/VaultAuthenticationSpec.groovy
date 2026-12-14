@@ -460,7 +460,7 @@ micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-ver
         context?.close()
     }
 
-    void 'structured vault imports that differ only in their retry options do not read the AppRole credentials of a later file: #description'() {
+    void 'structured vault imports that differ only in a declared field do not read the AppRole credentials of a later file: #description'() {
         given: 'a file with the AppRole credentials, and one with other credentials'
         Path before = tempDir.resolve('vault-retry-before.properties')
         Files.writeString(before, "vault.client.app-role.role-id=${MockingVaultAuthController.ROLE_ID}\nvault.client.app-role.secret-id=${MockingVaultAuthController.SECRET_ID}\n")
@@ -469,7 +469,7 @@ micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-ver
         Map<String, Object> approle = [provider: 'vault', uri: "http://localhost:${vaultServer.port}".toString(), path: 'application',
                                        authentication: 'approle', 'kv-version': 'V2', 'secret-engine-name': MockingVaultAuthController.ENGINE]
 
-        when: 'two AppRole imports that differ only in their retry attempts are declared between the two files'
+        when: 'two AppRole imports that differ only in one declared field are declared between the two files'
         ApplicationContext context = ApplicationContext.run([
             'micronaut.config.import': [
                 "file://${before.toAbsolutePath()}".toString(),
@@ -491,6 +491,7 @@ micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-ver
         description                         | first                  | second
         'different retry attempts'          | ['retry-attempts': 1] | ['retry-attempts': 2]
         'the default omitted and then given' | [:]                    | ['retry-attempts': 3]
+        'the provider spelled differently'   | [:]                    | [provider: 'VAULT']
     }
 
     void 'a token vault import ignores AppRole credentials that reference unset variables'() {
