@@ -253,6 +253,49 @@ class SpringCloudConfigRequestHeadersSpec extends Specification {
         context?.close()
     }
 
+    void 'springcloud importer does not send the bearer token of a file imported after it'() {
+        given: 'a file with a bearer token'
+        Path credentials = tempDir.resolve('config-server-after.properties')
+        Files.writeString(credentials, 'spring.cloud.config.bearer-token=late-oauth-token\n')
+
+        when: 'the application imports the Config Server and then the file'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': [
+                "springcloud://localhost:${configServer.port}/myapp/default".toString(),
+                "file://${credentials.toAbsolutePath()}".toString()
+            ]
+        ])
+
+        then: 'the request that loads the configuration carries no authorization'
+        context.getRequiredProperty('echo.application', String) == 'myapp'
+        !context.containsProperty('echo.authorization')
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'springcloud importer gives the bearer token of a file imported by two property sources the higher precedence'() {
+        given: 'a file with a bearer token'
+        Path credentials = tempDir.resolve('config-server-shared.properties')
+        Files.writeString(credentials, 'spring.cloud.config.bearer-token=file-oauth-token\n')
+        String file = "file://${credentials.toAbsolutePath()}".toString()
+
+        when: 'a source imports the file, a source above it sets another token, and the highest imports the file and the Config Server'
+        ApplicationContext context = ApplicationContext.builder()
+            .propertySources(
+                PropertySource.of('low', ['micronaut.config.import': [file]], 100),
+                PropertySource.of('intermediate', ['spring.cloud.config.bearer-token': 'intermediate-token'], 200),
+                PropertySource.of('high', ['micronaut.config.import': [file,
+                    "springcloud://localhost:${configServer.port}/myapp/default".toString()]], 300))
+            .start()
+
+        then: 'the token of the file imported by the highest source overrides the intermediate one'
+        context.getRequiredProperty('echo.authorization', String) == 'Bearer file-oauth-token'
+
+        cleanup:
+        context?.close()
+    }
+
     void 'springcloud importer sends the bearer token of a file imported before it with the first request'() {
         given: 'a file with the bearer token'
         Path credentials = tempDir.resolve('config-server.properties')
