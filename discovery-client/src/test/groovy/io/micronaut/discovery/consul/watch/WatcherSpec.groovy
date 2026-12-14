@@ -1166,13 +1166,36 @@ class WatcherSpec extends Specification {
         def live = ((Map) watcherField("listeners")).get("path/to/yaml")
 
         and: 'the callbacks of the replaced watch run only now, as if they paused before taking the lock'
-        callWatcher("onNext", [String, Object, long] as Class[], "path/to/yaml", List.of(keyValue), replaced)
+        callWatcher("onNext", [String, Object, long] as Class[], "path/to/yaml", keyValue, replaced)
         callWatcher("onError", [String, Throwable, long] as Class[], "path/to/yaml", new RuntimeException("late"), replaced)
 
         then: 'they neither publish nor replace the subscription of the restarted watch'
         live != null
         ((Map) watcherField("listeners")).get("path/to/yaml").is(live)
         0 * propertiesChangeHandler._
+    }
+
+    void "test that a response processed while a listener of another path stops the watcher does not set the index of the restarted watch"() {
+        given: 'a watcher whose queries wait'
+        watcher = new ConfigurationsWatcher(List.of("path/to/yaml"), consulClient, blockingQueriesConfiguration, propertiesChangeHandler, propertySourceReader, watchConfiguration)
+        blockingQueriesConfiguration.getDelayDuration() >> Duration.ofHours(1)
+        def keyValue = new KeyValue(1234, "path/to/yaml", base64Encoder.encodeToString("foo.bar: value".getBytes()))
+
+        when: 'a response passed the generation check, then a listener of another path stops the watcher'
+        watcher.start()
+        long generation = ((AtomicLong) watcherField("generation")).get()
+        def checkedState = watcherField("state")
+        watcher.stop()
+
+        and: 'the response is processed only now, then the watcher is started again'
+        def stateType = Class.forName(AbstractWatcher.name + '$WatchState')
+        callWatcher("processNext", [String, Object, long, stateType] as Class[], "path/to/yaml", keyValue, generation, checkedState)
+        watcher.start()
+
+        then: 'the first query of the restarted watch does not block on the index read by the stopped watch'
+        2 * consulClient.watchValues("path/to/yaml", false, null) >> Mono.never()
+        0 * consulClient.watchValues("path/to/yaml", false, 1234)
+        watcher.indexedValue("path/to/yaml") == null
     }
 
     private Object watcherField(String name) {

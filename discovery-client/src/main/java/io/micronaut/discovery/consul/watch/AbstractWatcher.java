@@ -62,13 +62,6 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
     private final WatchConfiguration watchConfiguration;
 
     private final Map<String, Disposable> listeners = new ConcurrentHashMap<>();
-    private final Map<String, Long> retryCounts = new ConcurrentHashMap<>();
-    private final Set<String> missingPaths = ConcurrentHashMap.newKeySet();
-    private final Set<String> resetIndexPaths = ConcurrentHashMap.newKeySet();
-    private final Set<String> reconcilePaths = ConcurrentHashMap.newKeySet();
-    private final Set<String> refreshPendingPaths = ConcurrentHashMap.newKeySet();
-
-    private final Map<String, V> lastReadValues = new ConcurrentHashMap<>();
     // callbacks hold the read lock while they process a value, so stopping waits for them and none publishes after
     private final ReentrantReadWriteLock lifecycleLock = new ReentrantReadWriteLock();
     // changed by each stop, so a callback that a listener stopped the watcher from makes no further change
@@ -78,6 +71,10 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
     private final ReentrantLock publicationLock = new ReentrantLock();
 
     private final Base64.Decoder base64Decoder = Base64.getDecoder();
+    // the state of the watch of the current generation, replaced by each stop after the generation changes: a callback
+    // that passed its generation check before a listener of another path stopped the watcher writes to the state of
+    // the stopped watch, never to the one a restart reads, e.g. the index of its first blocking query
+    private volatile WatchState<V> state = new WatchState<>();
     private volatile boolean started = false;
     private volatile boolean isInit = false;
 
@@ -166,12 +163,8 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
             }
         });
         listeners.clear();
-        retryCounts.clear();
-        missingPaths.clear();
-        resetIndexPaths.clear();
-        reconcilePaths.clear();
-        refreshPendingPaths.clear();
-        lastReadValues.clear();
+        // replaced after the generation changed, so a callback that reads the new state sees the new generation
+        state = new WatchState<>();
         kvHolder.clear();
     }
 
@@ -240,10 +233,11 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
      * @return The last value read, or {@code null}
      */
     protected final V indexedValue(final String kvPath) {
-        if (resetIndexPaths.contains(kvPath)) {
+        final var watchState = state;
+        if (watchState.resetIndexPaths().contains(kvPath)) {
             return null;
         }
-        return lastReadValues.get(kvPath);
+        return watchState.lastReadValues().get(kvPath);
     }
 
     /**
@@ -253,41 +247,42 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
     private void onNext(final String kvPath, final V next, final long watchGeneration) {
         lifecycleLock.readLock().lock();
         try {
+            // the state is read before the generation is checked, so it is the state of that generation
+            final var watchState = state;
             if (started && generation.get() == watchGeneration) {
-                processNext(kvPath, next);
+                processNext(kvPath, next, watchGeneration, watchState);
             }
         } finally {
             lifecycleLock.readLock().unlock();
         }
     }
 
-    private void processNext(final String kvPath, final V next) {
+    private void processNext(final String kvPath, final V next, final long currentGeneration, final WatchState<V> watchState) {
         // reset retry on success
-        final var retries = retryCounts.put(kvPath, 0L);
+        final var retries = watchState.retryCounts().put(kvPath, 0L);
         if (retries != null && retries > 0) {
             LOG.info("Watching kvPath={} recovered after {} failed attempt(s)", kvPath, retries);
         }
-        resetIndexPaths.remove(kvPath);
-        missingPaths.remove(kvPath);
+        watchState.resetIndexPaths().remove(kvPath);
+        watchState.missingPaths().remove(kvPath);
 
         // the last value read gives the index of the next blocking query, even if it cannot be parsed
-        final var lastRead = lastReadValues.put(kvPath, next);
+        final var lastRead = watchState.lastReadValues().put(kvPath, next);
         // the last value successfully applied is the reference to compute the changes
         final var applied = kvHolder.get(kvPath);
 
-        final long currentGeneration = generation.get();
-        if (refreshPendingPaths.contains(kvPath)) {
+        if (watchState.refreshPendingPaths().contains(kvPath)) {
             // the refresh of the imported configuration failed: try again, even if the value has not changed
-            handleInit(kvPath, next, true, currentGeneration);
+            handleInit(kvPath, next, true, currentGeneration, watchState);
         } else if (applied != null && areEqual(applied, next)) {
             handleNoChange(kvPath);
         } else if (lastRead != null && areEqual(lastRead, next)) {
             // the value that could not be applied has not changed, wait for the next change
             handleNoChange(kvPath);
         } else if (applied == null) {
-            handleInit(kvPath, next, reconcilePaths.contains(kvPath), currentGeneration);
+            handleInit(kvPath, next, watchState.reconcilePaths().contains(kvPath), currentGeneration, watchState);
         } else {
-            handleChange(kvPath, next, applied, currentGeneration);
+            handleChange(kvPath, next, applied, currentGeneration, watchState);
         }
         if (generation.get() != currentGeneration) {
             // a listener of the published changes stopped the watcher
@@ -309,25 +304,27 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
     private void onError(final String kvPath, final Throwable throwable, final long watchGeneration) {
         lifecycleLock.readLock().lock();
         try {
+            // the state is read before the generation is checked, so it is the state of that generation
+            final var watchState = state;
             if (started && generation.get() == watchGeneration) {
-                processError(kvPath, throwable);
+                processError(kvPath, throwable, watchState);
             }
         } finally {
             lifecycleLock.readLock().unlock();
         }
     }
 
-    private void processError(final String kvPath, final Throwable throwable) {
+    private void processError(final String kvPath, final Throwable throwable, final WatchState<V> watchState) {
         if (!kvHolder.containsKey(kvPath)) {
             // nothing has been read since the bootstrap, so the first value read must be reconciled with it
-            reconcilePaths.add(kvPath);
+            watchState.reconcilePaths().add(kvPath);
         }
         if (isNotFound(throwable)) {
             // Consul is reachable: reset the retries and keep polling the path until it is created
-            retryCounts.put(kvPath, 0L);
-            resetIndexPaths.add(kvPath);
+            watchState.retryCounts().put(kvPath, 0L);
+            watchState.resetIndexPaths().add(kvPath);
             final var pollDelay = watchConfiguration.getMaxRetryDelay();
-            if (missingPaths.add(kvPath)) {
+            if (watchState.missingPaths().add(kvPath)) {
                 LOG.atLevel(watchConfiguration.getKvNotFoundLogLevel())
                     .log("No KV found with kvPath={}, checking again every {}ms", kvPath, pollDelay.toMillis());
             } else {
@@ -338,13 +335,13 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
             LOG.warn("Timeout for kvPath={}", kvPath);
             watchKvPath(kvPath, Mono.delay(blockingQueriesConfiguration.getDelayDuration()));
         } else {
-            retryAfterError(kvPath, throwable);
+            retryAfterError(kvPath, throwable, watchState);
         }
     }
 
-    private void retryAfterError(final String kvPath, final Throwable throwable) {
+    private void retryAfterError(final String kvPath, final Throwable throwable, final WatchState<V> watchState) {
         final var maxRetries = watchConfiguration.getMaxRetryAttempts();
-        final var retry = this.retryCounts.merge(kvPath, 1L, Long::sum);
+        final var retry = watchState.retryCounts().merge(kvPath, 1L, Long::sum);
         if (maxRetries < 0 || retry <= maxRetries) {
             final var duration = calculateRetryDelay(retry);
             if (maxRetries < 0) {
@@ -353,7 +350,7 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
                 LOG.warn("Error watching kvPath={}, retrying watch ({}/{}) after delay={}ms: {}", kvPath, retry, maxRetries, duration.toMillis(), throwable.getMessage());
             }
             // the Consul server may have been recreated with a lower index, so don't block on the next query
-            resetIndexPaths.add(kvPath);
+            watchState.resetIndexPaths().add(kvPath);
             // Add delay before retrying to avoid hammering the server
             watchKvPath(kvPath, Mono.delay(duration));
         } else {
@@ -396,7 +393,8 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
         return Duration.ofMillis(Math.clamp(cappedDelay + jitter, 0L, maxDelayMs));
     }
 
-    private void handleInit(final String kvPath, final V next, final boolean reconcile, final long currentGeneration) {
+    private void handleInit(final String kvPath, final V next, final boolean reconcile, final long currentGeneration,
+                            final WatchState<V> watchState) {
         LOG.debug("Init watcher for kvPath={}", kvPath);
         final Map<String, Object> nextValue;
         try {
@@ -404,15 +402,15 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
         } catch (final RuntimeException e) {
             logReadFailure(kvPath, e);
             // the configuration loaded at startup is kept: reconcile with it once the value is corrected
-            reconcilePaths.add(kvPath);
+            watchState.reconcilePaths().add(kvPath);
             return;
         }
         // after an outage, a missing path or a value that could not be read, the value may have changed since the
         // bootstrap: reconcile it with what has been loaded
         publish(currentGeneration, () -> {
-            refreshPendingPaths.remove(kvPath);
+            watchState.refreshPendingPaths().remove(kvPath);
             final var loaded = !reconcile
-                || propertiesChangeHandler.reconcile(kvPath, nextValue, () -> onRefreshFailure(kvPath, currentGeneration));
+                || propertiesChangeHandler.reconcile(kvPath, nextValue, () -> onRefreshFailure(kvPath, currentGeneration, watchState));
             if (generation.get() != currentGeneration) {
                 return;
             }
@@ -421,14 +419,14 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
                 LOG.info("KV path {} is available, its configuration is loaded when the application restarts", kvPath);
             }
             kvHolder.put(kvPath, next);
-            reconcilePaths.remove(kvPath);
+            watchState.reconcilePaths().remove(kvPath);
         });
     }
 
-    private void onRefreshFailure(final String kvPath, final long failedGeneration) {
+    private void onRefreshFailure(final String kvPath, final long failedGeneration, final WatchState<V> watchState) {
         publish(failedGeneration, () -> {
             LOG.warn("The imported configuration of kvPath={} is refreshed again with its next read", kvPath);
-            refreshPendingPaths.add(kvPath);
+            watchState.refreshPendingPaths().add(kvPath);
         });
     }
 
@@ -484,7 +482,8 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
         LOG.debug("Nothing changed for kvPath={}", kvPath);
     }
 
-    private void handleChange(final String kvPath, final V next, final V previous, final long currentGeneration) {
+    private void handleChange(final String kvPath, final V next, final V previous, final long currentGeneration,
+                              final WatchState<V> watchState) {
         LOG.debug("Changes detected for kvPath={}", kvPath);
         final Map<String, Object> previousValue;
         final Map<String, Object> nextValue;
@@ -500,7 +499,7 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
         publish(currentGeneration, () -> {
             // a failed refresh of an imported configuration is attempted again with the next read
             propertiesChangeHandler.handleChanges(kvPath, previousValue, nextValue,
-                () -> onRefreshFailure(kvPath, currentGeneration));
+                () -> onRefreshFailure(kvPath, currentGeneration, watchState));
             if (generation.get() == currentGeneration) {
                 kvHolder.put(kvPath, next);
             }
@@ -509,6 +508,30 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
 
     protected final byte[] decodeValue(final KeyValue keyValue) {
         return base64Decoder.decode(keyValue.getValue());
+    }
+
+    /**
+     * The bookkeeping of the watched KV paths during one generation of the watch.
+     *
+     * @param retryCounts         The failed attempts of each path since its last successful read
+     * @param missingPaths        The paths found missing
+     * @param resetIndexPaths     The paths whose next query must not block
+     * @param reconcilePaths      The paths whose next value must be reconciled with the loaded configuration
+     * @param refreshPendingPaths The paths whose imported configuration must be refreshed again
+     * @param lastReadValues      The last value read of each path
+     * @param <V>                 The type of KeyValue to watch
+     */
+    private record WatchState<V>(Map<String, Long> retryCounts,
+                                 Set<String> missingPaths,
+                                 Set<String> resetIndexPaths,
+                                 Set<String> reconcilePaths,
+                                 Set<String> refreshPendingPaths,
+                                 Map<String, V> lastReadValues) {
+
+        WatchState() {
+            this(new ConcurrentHashMap<>(), ConcurrentHashMap.newKeySet(), ConcurrentHashMap.newKeySet(),
+                ConcurrentHashMap.newKeySet(), ConcurrentHashMap.newKeySet(), new ConcurrentHashMap<>());
+        }
     }
 
 }
