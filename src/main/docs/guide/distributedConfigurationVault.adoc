@@ -100,14 +100,6 @@ Treat import URIs with embedded credentials as sensitive values and store them a
 |`?authentication=approle`
 |Authentication method: `token` (default), `approle` or `kubernetes`. See <<vaultAuthentication, Vault authentication>>.
 
-|`role-id`
-|`?role-id=...`
-|AppRole role ID.
-
-|`secret-id`
-|`?secret-id=...`
-|AppRole secret ID.
-
 |`app-role-path`
 |`?app-role-path=approle`
 |Path the AppRole auth method is mounted at.
@@ -235,21 +227,26 @@ vault:
 |File containing the service account token.
 |===
 
-The same options are available on `vault://` import URIs:
+The same options are available on `vault://` import URIs, except the AppRole credentials: an import reads the role ID and secret ID from the `vault.client.app-role.role-id` and `vault.client.app-role.secret-id` properties of the application, and fails if it declares `role-id` or `secret-id` itself.
 
 .Importing configuration with AppRole authentication
 [configuration]
 ----
 micronaut:
   config:
-    import: "vault://vault.example.com:8200/application?secure=true&kv-version=V2&authentication=approle&role-id=${VAULT_ROLE_ID}&secret-id=${VAULT_SECRET_ID}"
+    import: "vault://vault.example.com:8200/application?secure=true&kv-version=V2&authentication=approle"
+vault:
+  client:
+    app-role:
+      role-id: ${VAULT_ROLE_ID}
+      secret-id: ${VAULT_SECRET_ID}
 ----
 
-The credentials are sent to Vault with the login request, so use `secure=true` (or an `https://` `uri` in a structured import) whenever Vault is not on the local host: a warning is logged when credentials would be sent over plain HTTP to another host. The values of `token`, `role-id` and `secret-id`, and the user info of the URI, are masked in the name of the property source of the import, but take them from placeholders, as above, rather than writing them in the configuration.
+The credentials are sent to Vault with the login request, so use `secure=true` (or an `https://` `uri` in a structured import) whenever Vault is not on the local host: a warning is logged when credentials would be sent over plain HTTP to another host. Take credentials from placeholders, as above, rather than writing them in the configuration.
 
 === Custom authentication
 
-To obtain the token in another way, for example with an auth method that is not supported out of the box, register a bean that implements api:discovery.vault.config.auth.VaultTokenSupplier[]. A user-defined bean takes precedence over the built-in one. The api:discovery.vault.config.auth.VaultAuthHttpClient[] can be used to call any `auth/{path}/login` endpoint, and api:discovery.vault.config.auth.AbstractVaultLoginTokenSupplier[] provides a base class that shares a login between concurrent callers and reuses the client token until its lease ends. When the token is obtained for a `vault://` import, the supplier is created in the context of the importer, which is configured with the configuration of the application, except the `micronaut.config.import`, `micronaut.config-client`, `vault`, `consul` and `spring.cloud.config` settings: the import declaration defines those.
+To obtain the token in another way, for example with an auth method that is not supported out of the box, register a bean that implements api:discovery.vault.config.auth.VaultTokenSupplier[]. A user-defined bean takes precedence over the built-in one. The api:discovery.vault.config.auth.VaultAuthHttpClient[] can be used to call any `auth/{path}/login` endpoint, and api:discovery.vault.config.auth.AbstractVaultLoginTokenSupplier[] provides a base class that shares a login between concurrent callers and reuses the client token until its lease ends. When the token is obtained for a `vault://` import, the supplier is created in the context of the importer, which is configured with the configuration of the application, except the `micronaut.config.import`, `micronaut.config-client`, `vault`, `consul` and `spring.cloud.config` settings: the import declaration defines those, apart from the AppRole credentials described above.
 
 snippet::io.micronaut.discovery.docs.GcpVaultTokenSupplier[tags="imports,class", project-base="test-suite-docs", title="A token supplier for the Vault GCP auth method"]
 <1> Required when the legacy bootstrap configuration client is used.

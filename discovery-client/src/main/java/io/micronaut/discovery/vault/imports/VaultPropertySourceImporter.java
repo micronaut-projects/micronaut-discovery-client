@@ -28,7 +28,9 @@ import io.micronaut.discovery.vault.config.VaultClientConfiguration;
 import io.micronaut.retry.RetryPolicy;
 
 import io.micronaut.context.ApplicationContext;
+import io.micronaut.context.env.Environment;
 import io.micronaut.context.env.EnvironmentPropertySource;
+import io.micronaut.context.env.PropertySourcePropertyResolver;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,12 +55,10 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
     private static final String VAULT_URI = VaultClientConfiguration.PREFIX + ".uri";
     private static final String TOKEN = "token";
     private static final String HTTP = "http://";
-    private static final Set<String> SENSITIVE_OPTIONS = Set.of(TOKEN, "role-id", "secret-id");
+    private static final Set<String> SENSITIVE_OPTIONS = Set.of(TOKEN);
     private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "[::1]", "::1");
     private static final Map<String, String> CLIENT_OPTIONS = Map.of(
         "authentication", VaultClientConfiguration.PREFIX + ".authentication",
-        "role-id", VaultClientConfiguration.VaultClientAppRoleConfiguration.PREFIX + ".role-id",
-        "secret-id", VaultClientConfiguration.VaultClientAppRoleConfiguration.PREFIX + ".secret-id",
         "app-role-path", VaultClientConfiguration.VaultClientAppRoleConfiguration.PREFIX + ".path",
         "kubernetes-role", VaultClientConfiguration.VaultClientKubernetesConfiguration.PREFIX + ".role",
         "kubernetes-path", VaultClientConfiguration.VaultClientKubernetesConfiguration.PREFIX + ".path",
@@ -92,6 +92,9 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
 
     @Override
     protected VaultImport newImportDeclaration(ConvertibleValues<Object> values, RetryPolicy retryPolicy) {
+        for (String option : values.names()) {
+            RemoteConfigImportOptionBinder.rejectPropertyOnlyOption(getProvider(), option);
+        }
         String uri = values.get("uri", String.class)
             .or(() -> values.get("url", String.class))
             .filter(v -> !v.isBlank())
@@ -117,11 +120,12 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
     @Override
     protected Optional<PropertySource> importRetryablePropertySource(ImportContext<VaultImport> context) {
         VaultImport declaration = context.importDeclaration();
-        Map<String, Object> properties = declaration.properties();
+        List<PropertySource> applicationSources = RemoteConfigImportSources.of(context);
+        Map<String, Object> properties = withApplicationCredentials(declaration.properties(), context.environment(), applicationSources);
 
         warnIfCredentialsSentInClear(properties);
         // the configuration of the application includes the file that declares the import when it is itself imported
-        ApplicationContext importerContext = getOrCreateContext(properties, RemoteConfigImportSources.of(context));
+        ApplicationContext importerContext = getOrCreateContext(properties, applicationSources);
         Map<String, Object> imported = importSupport.load(importerContext, declaration.secretPath(), declaration.optional());
         if (imported.isEmpty()) {
             return Optional.empty();
@@ -141,6 +145,19 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
             applicationContext = null;
             cachedContextProperties = null;
         }
+    }
+
+    /**
+     * The AppRole credentials of an import are read from the properties of the application, not from its declaration.
+     */
+    private Map<String, Object> withApplicationCredentials(Map<String, Object> properties, Environment environment, List<PropertySource> applicationSources) {
+        Map<String, Object> withCredentials = new LinkedHashMap<>(properties);
+        PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader());
+        applicationSources.forEach(application::addPropertySource);
+        for (String property : RemoteConfigImportOptionBinder.propertyOnlyProperties(getProvider())) {
+            application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
+        }
+        return withCredentials;
     }
 
     private Map<String, Object> buildContextProperties(ConnectionString connectionString) {
