@@ -383,6 +383,55 @@ micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-ver
         context?.close()
     }
 
+    void 'a structured vault import reads the AppRole credentials of a file imported between it and another structured vault import'() {
+        given: 'a file with the AppRole credentials'
+        Path credentials = tempDir.resolve('vault-between.properties')
+        Files.writeString(credentials, "vault.client.app-role.role-id=${MockingVaultAuthController.ROLE_ID}\nvault.client.app-role.secret-id=${MockingVaultAuthController.SECRET_ID}\n")
+        String uri = "http://localhost:${vaultServer.port}".toString()
+
+        when: 'a static token import, the file and an AppRole import for another path are declared in that order'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': [
+                [provider: 'vault', uri: uri, path: 'application', token: MockingVaultAuthController.STATIC_TOKEN,
+                 'kv-version': 'V2', 'secret-engine-name': MockingVaultAuthController.ENGINE],
+                "file://${credentials.toAbsolutePath()}".toString(),
+                [provider: 'vault', uri: uri, path: 'myapp', authentication: 'approle',
+                 'kv-version': 'V2', 'secret-engine-name': MockingVaultAuthController.ENGINE]
+            ]
+        ])
+
+        then: 'the AppRole import logs in with the credentials of the file'
+        context.getRequiredProperty('myapp-secret', String) == 'present'
+        controller.roleIds == [MockingVaultAuthController.ROLE_ID]
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'a vault import declared in a file imported by two property sources reads the credentials of each'() {
+        given: 'a file declaring the import, and a file with credentials for each source'
+        Path declaring = tempDir.resolve('vault-declaring.properties')
+        Files.writeString(declaring, "micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}&authentication=approle\n")
+        Path lowCredentials = tempDir.resolve('vault-low.properties')
+        Files.writeString(lowCredentials, "vault.client.app-role.role-id=${MockingVaultAuthController.ROLE_ID}\nvault.client.app-role.secret-id=${MockingVaultAuthController.SECRET_ID}\n")
+        Path highCredentials = tempDir.resolve('vault-high.properties')
+        Files.writeString(highCredentials, "vault.client.app-role.role-id=${MockingVaultAuthController.OTHER_ROLE_ID}\nvault.client.app-role.secret-id=${MockingVaultAuthController.SECRET_ID}\n")
+
+        when: 'each source imports its credentials and then the declaring file'
+        ApplicationContext context = ApplicationContext.builder()
+            .propertySources(
+                PropertySource.of('low', ['micronaut.config.import': ["file://${lowCredentials.toAbsolutePath()}".toString(), "file://${declaring.toAbsolutePath()}".toString()]], 100),
+                PropertySource.of('high', ['micronaut.config.import': ["file://${highCredentials.toAbsolutePath()}".toString(), "file://${declaring.toAbsolutePath()}".toString()]], 300))
+            .start()
+
+        then: 'Core resolves the import for each source, and each login uses the credentials of that source'
+        context.getRequiredProperty('auth-secret', String) == 'loaded-with-approle-client-token'
+        controller.roleIds == [MockingVaultAuthController.ROLE_ID, MockingVaultAuthController.OTHER_ROLE_ID]
+
+        cleanup:
+        context?.close()
+    }
+
     void 'a token vault import ignores AppRole credentials that reference unset variables'() {
         when: 'the application configures AppRole credentials from variables that are not set'
         ApplicationContext context = ApplicationContext.run([
