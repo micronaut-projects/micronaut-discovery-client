@@ -79,12 +79,25 @@ class RemoteConfigImportOptionsSpec extends Specification {
         ]
     }
 
+    void 'rejects the AppRole credentials of a vault import URI without showing them'() {
+        when:
+        binder.bind(ConnectionString.parse("vault://localhost:8200/application?authentication=approle&$option=s3cr3t-value"))
+
+        then:
+        ConfigurationException e = thrown()
+        e.message.contains(property)
+        !e.message.contains('s3cr3t-value')
+
+        where:
+        option      | property
+        'role-id'   | 'vault.client.app-role.role-id'
+        'secret-id' | 'vault.client.app-role.secret-id'
+    }
+
     void 'binds vault authentication options'() {
         expect:
-        binder.bind(ConnectionString.parse('vault://localhost:8200/application?authentication=approle&role-id=role&secret-id=secret&app-role-path=custom')) == [
+        binder.bind(ConnectionString.parse('vault://localhost:8200/application?authentication=approle&app-role-path=custom')) == [
             'vault.client.authentication': 'approle',
-            'vault.client.app-role.role-id': 'role',
-            'vault.client.app-role.secret-id': 'secret',
             'vault.client.app-role.path': 'custom'
         ]
 

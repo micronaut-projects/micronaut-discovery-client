@@ -19,6 +19,7 @@ import io.micronaut.context.exceptions.ConfigurationException;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.util.ConnectionString;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -68,6 +69,17 @@ public final class RemoteConfigImportOptionBinder {
         "connect-timeout", "connect-timeout"
     );
 
+    /**
+     * Credentials that an import does not take, as its declaration names the property source it imports: they are
+     * read from these properties of the application.
+     */
+    private static final Map<String, Map<String, String>> PROPERTY_ONLY_OPTIONS = Map.of(
+        PROVIDER_VAULT, Map.of(
+            "role-id", "vault.client.app-role.role-id",
+            "secret-id", "vault.client.app-role.secret-id"
+        )
+    );
+
     private static final Map<String, Map<String, String>> PROVIDER_OPTIONS = Map.of(
         PROVIDER_CONSUL, Map.of(
             "format", "consul.client.config.format",
@@ -85,8 +97,6 @@ public final class RemoteConfigImportOptionBinder {
             Map.entry(FAIL_FAST, "vault.client.fail-fast"),
             Map.entry("secure", VAULT_IMPORT_SECURE),
             Map.entry("authentication", "vault.client.authentication"),
-            Map.entry("role-id", "vault.client.app-role.role-id"),
-            Map.entry("secret-id", "vault.client.app-role.secret-id"),
             Map.entry("app-role-path", "vault.client.app-role.path"),
             Map.entry("kubernetes-role", "vault.client.kubernetes.role"),
             Map.entry("kubernetes-path", "vault.client.kubernetes.path"),
@@ -113,6 +123,7 @@ public final class RemoteConfigImportOptionBinder {
         Map<String, Object> bound = new LinkedHashMap<>();
         bindUserInfo(connectionString, protocol, bound);
         for (Map.Entry<String, String> option : connectionString.options().entrySet()) {
+            rejectPropertyOnlyOption(protocol, option.getKey());
             bindOption(connectionString, protocol, providerOptions, option.getKey(), option.getValue(), bound);
         }
 
@@ -204,6 +215,29 @@ public final class RemoteConfigImportOptionBinder {
             out.append('?').append(options);
         }
         return out.toString();
+    }
+
+    /**
+     * @param provider The provider of an import
+     * @return The properties of the application that the credentials of its imports are read from
+     */
+    public static Collection<String> propertyOnlyProperties(String provider) {
+        return PROPERTY_ONLY_OPTIONS.getOrDefault(provider, Map.of()).values();
+    }
+
+    /**
+     * Rejects an option of an import whose value is a credential that is read from a property only.
+     *
+     * @param provider The provider of the import
+     * @param option The option of the import
+     * @throws ConfigurationException if the option is a credential read from a property only
+     */
+    public static void rejectPropertyOnlyOption(String provider, String option) {
+        String property = PROPERTY_ONLY_OPTIONS.getOrDefault(provider, Map.of()).get(option);
+        if (property != null) {
+            throw new ConfigurationException("The option '" + option + "' of a " + provider
+                + " config import is not supported: set the " + property + " property instead, for example from an environment variable");
+        }
     }
 
     private static boolean isSpringCloudHeaderOption(String key) {
