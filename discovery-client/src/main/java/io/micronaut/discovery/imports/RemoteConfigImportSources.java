@@ -25,11 +25,11 @@ import io.micronaut.context.env.PropertySourceImporter;
 import io.micronaut.context.env.PropertySourcePropertyResolver;
 import io.micronaut.context.exceptions.ConfigurationException;
 import io.micronaut.core.annotation.Internal;
+import io.micronaut.core.convert.value.ConvertibleValues;
 import io.micronaut.core.io.file.FileSystemResourceLoader;
 import io.micronaut.core.io.scan.ClassPathResourceLoader;
 import io.micronaut.core.order.OrderUtil;
 import io.micronaut.core.util.ConnectionString;
-import io.micronaut.retry.RetryPolicy;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.InvalidPathException;
@@ -87,13 +87,18 @@ public final class RemoteConfigImportSources {
     }
 
     /**
-     * @param retryPolicy The retry policy of an import
-     * @return The settings of the policy, which identify an import as Core does with its retry options. The retry
-     * predicate is left out, as each declaration has one of its own.
+     * @return The fields of a structured declaration that identify it, as Core identifies it: all of them, as written,
+     * but whether it is optional. The provider is matched on its own.
      */
-    public static List<Object> retryKey(RetryPolicy retryPolicy) {
-        return Arrays.asList(retryPolicy.maxAttempts(), retryPolicy.delay(), retryPolicy.maxDelay(), retryPolicy.multiplier(),
-            retryPolicy.jitter(), retryPolicy.capturedException(), retryPolicy.includes(), retryPolicy.excludes());
+    private static Map<String, String> identityOf(Map<?, ?> fields) {
+        Map<String, String> identity = new TreeMap<>();
+        fields.forEach((name, value) -> {
+            String field = String.valueOf(name);
+            if (!PROVIDER_FIELD.equals(field) && !"optional".equals(field)) {
+                identity.put(field, String.valueOf(identityValue(value)));
+            }
+        });
+        return identity;
     }
 
     /**
@@ -106,15 +111,16 @@ public final class RemoteConfigImportSources {
      * the source Core resolves it for, so the files imported after it are not visible to it. When the declaration is
      * not found, all imported files are.
      *
-     * @param context    The import context
-     * @param provider   The provider of the import
-     * @param structured Whether the fields of a structured declaration declare the import
-     * @param occurrence The times Core resolved the declaration of the import before in this load, see
-     *                   {@link Occurrences}
+     * @param context     The import context
+     * @param provider    The provider of the import
+     * @param occurrences The declarations the importer created in this load, and the times Core resolved them
      * @return The property sources visible to the import, in their order of precedence
      */
     public static List<PropertySource> withImportedFiles(PropertySourceImporter.ImportContext<?> context, String provider,
-                                                         Predicate<Map<String, Object>> structured, Occurrence occurrence) {
+                                                         Occurrences occurrences) {
+        Occurrence occurrence = occurrences.of(context);
+        Map<String, String> declared = occurrences.fieldsOf(context);
+        Predicate<Map<String, Object>> structured = fields -> declared != null && declared.equals(identityOf(fields));
         List<PropertySource> roots = new ArrayList<>(context.environment().getPropertySources());
         List<PropertySource> traced = new ArrayList<>(roots);
         PropertySource.Origin parentOrigin = context.parentOrigin();
@@ -572,17 +578,37 @@ public final class RemoteConfigImportSources {
 
         private final Map<Object, Slot> byDeclaration = new IdentityHashMap<>();
         private final Map<List<Object>, List<Boolean>> outcomes = new HashMap<>();
+        private final Map<Object, Map<String, String>> structuredFields = new IdentityHashMap<>();
+
+        /**
+         * Records the fields of a structured declaration, which identify it as Core does.
+         *
+         * @param declaration The declaration an importer created
+         * @param values      The fields of the declaration, as Core passed them
+         */
+        public synchronized void declared(Object declaration, ConvertibleValues<?> values) {
+            structuredFields.put(declaration, identityOf(values.asMap()));
+        }
 
         /**
          * @param context The import context
-         * @param key     The values of the declaration that identify it
+         * @return The fields that identify a structured declaration, or {@code null} for a scalar one
+         */
+        synchronized @Nullable Map<String, String> fieldsOf(PropertySourceImporter.ImportContext<?> context) {
+            return structuredFields.get(context.importDeclaration());
+        }
+
+        /**
+         * @param context The import context
          * @return The times Core resolved the declaration of the import before, from the same location. The retries of
          * an import share its declaration, and so its occurrence.
          */
-        public synchronized Occurrence of(PropertySourceImporter.ImportContext<?> context, Object key) {
+        synchronized Occurrence of(PropertySourceImporter.ImportContext<?> context) {
             Slot slot = byDeclaration.computeIfAbsent(context.importDeclaration(), declaration -> {
                 PropertySource.Origin parent = context.parentOrigin();
-                List<Object> located = Arrays.asList(parent == null ? null : parent.location(), context.connectionString(), key);
+                // as Core does, a scalar declaration is identified by its location and a structured one by its fields
+                Object key = context.connectionString() != null ? context.connectionString() : structuredFields.get(declaration);
+                List<Object> located = Arrays.asList(parent == null ? null : parent.location(), key);
                 List<Boolean> resolved = outcomes.computeIfAbsent(located, k -> new ArrayList<>());
                 resolved.add(false);
                 return new Slot(resolved, resolved.size() - 1);
