@@ -336,6 +336,53 @@ micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-ver
         context?.close()
     }
 
+    void 'a vault import does not read the AppRole credentials of a file imported after it'() {
+        given: 'a file with the AppRole credentials, and one with other credentials'
+        Path before = tempDir.resolve('vault-before.properties')
+        Files.writeString(before, "vault.client.app-role.role-id=${MockingVaultAuthController.ROLE_ID}\nvault.client.app-role.secret-id=${MockingVaultAuthController.SECRET_ID}\n")
+        Path after = tempDir.resolve('vault-after.properties')
+        Files.writeString(after, 'vault.client.app-role.role-id=wrong-role\nvault.client.app-role.secret-id=wrong-secret\n')
+
+        when: 'the application imports the first file, then Vault, then the other file'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': [
+                "file://${before.toAbsolutePath()}".toString(),
+                ("vault://localhost:${vaultServer.port}/application?kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}" +
+                    "&authentication=approle").toString(),
+                "file://${after.toAbsolutePath()}".toString()
+            ]
+        ])
+
+        then: 'the import logs in with the credentials of the file imported before it'
+        context.getRequiredProperty('auth-secret', String) == 'loaded-with-approle-client-token'
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'a file imported by two property sources gives its AppRole credentials the higher precedence'() {
+        given: 'a file with the AppRole credentials'
+        Path credentials = tempDir.resolve('vault-shared-credentials.properties')
+        Files.writeString(credentials, "vault.client.app-role.role-id=${MockingVaultAuthController.ROLE_ID}\nvault.client.app-role.secret-id=${MockingVaultAuthController.SECRET_ID}\n")
+        String file = "file://${credentials.toAbsolutePath()}".toString()
+
+        when: 'a source imports the file, a source above it sets other credentials, and the highest imports the file and Vault'
+        ApplicationContext context = ApplicationContext.builder()
+            .propertySources(
+                PropertySource.of('low', ['micronaut.config.import': [file]], 100),
+                PropertySource.of('intermediate', ['vault.client.app-role.role-id': 'wrong-role', 'vault.client.app-role.secret-id': 'wrong-secret'], 200),
+                PropertySource.of('high', ['micronaut.config.import': [file,
+                    ("vault://localhost:${vaultServer.port}/application?kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}" +
+                        "&authentication=approle").toString()]], 300))
+            .start()
+
+        then: 'the credentials of the file imported by the highest source override the intermediate ones'
+        context.getRequiredProperty('auth-secret', String) == 'loaded-with-approle-client-token'
+
+        cleanup:
+        context?.close()
+    }
+
     void 'a token vault import ignores AppRole credentials that reference unset variables'() {
         when: 'the application configures AppRole credentials from variables that are not set'
         ApplicationContext context = ApplicationContext.run([
