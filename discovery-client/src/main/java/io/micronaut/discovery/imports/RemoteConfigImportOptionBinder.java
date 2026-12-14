@@ -55,7 +55,7 @@ public final class RemoteConfigImportOptionBinder {
     private static final String VAULT_TOKEN = "vault.client.token";
     private static final String SPRING_CLOUD_CONFIG_USERNAME = "spring.cloud.config.username";
     private static final String SPRING_CLOUD_CONFIG_PASSWORD = "spring.cloud.config.password";
-    private static final String SPRING_CLOUD_HEADER_OPTION_PREFIX = "header.";
+    private static final List<String> SPRING_CLOUD_HEADER_OPTION_PREFIXES = List.of("header.", "headers.");
     private static final String SPRING_CLOUD_CONFIG_HEADERS_PREFIX = "spring.cloud.config.headers.";
 
     private static final Map<String, String> COMMON_OPTIONS = Map.of(
@@ -77,6 +77,10 @@ public final class RemoteConfigImportOptionBinder {
         PROVIDER_VAULT, Map.of(
             "role-id", "vault.client.app-role.role-id",
             "secret-id", "vault.client.app-role.secret-id"
+        ),
+        PROVIDER_SPRING_CLOUD, Map.of(
+            "token", "spring.cloud.config.token",
+            "bearer-token", "spring.cloud.config.bearer-token"
         )
     );
 
@@ -107,8 +111,6 @@ public final class RemoteConfigImportOptionBinder {
             "label", "spring.cloud.config.label",
             "username", SPRING_CLOUD_CONFIG_USERNAME,
             "password", SPRING_CLOUD_CONFIG_PASSWORD,
-            "token", "spring.cloud.config.token",
-            "bearer-token", "spring.cloud.config.bearer-token",
             FAIL_FAST, "spring.cloud.config.fail-fast"
         )
     );
@@ -143,8 +145,6 @@ public final class RemoteConfigImportOptionBinder {
             } else {
                 bound.computeIfAbsent(normalizedCommon, ignored -> value);
             }
-        } else if (PROVIDER_SPRING_CLOUD.equals(protocol) && isSpringCloudHeaderOption(key)) {
-            bound.put(SPRING_CLOUD_CONFIG_HEADERS_PREFIX + key.substring(SPRING_CLOUD_HEADER_OPTION_PREFIX.length()), value);
         } else {
             String propertyName = providerOptions.get(key);
             if (propertyName == null) {
@@ -234,14 +234,21 @@ public final class RemoteConfigImportOptionBinder {
      */
     public static void rejectPropertyOnlyOption(String provider, String option) {
         String property = PROPERTY_ONLY_OPTIONS.getOrDefault(provider, Map.of()).get(option);
+        if (property == null && PROVIDER_SPRING_CLOUD.equals(provider)) {
+            // the request headers: header.<name> of a URI, headers or headers.<name> of a structured declaration
+            for (String prefix : SPRING_CLOUD_HEADER_OPTION_PREFIXES) {
+                if (option.startsWith(prefix) && option.length() > prefix.length()) {
+                    property = SPRING_CLOUD_CONFIG_HEADERS_PREFIX + option.substring(prefix.length());
+                }
+            }
+            if ("headers".equals(option)) {
+                property = SPRING_CLOUD_CONFIG_HEADERS_PREFIX + "<name>";
+            }
+        }
         if (property != null) {
             throw new ConfigurationException("The option '" + option + "' of a " + provider
                 + " config import is not supported: set the " + property + " property instead, for example from an environment variable");
         }
-    }
-
-    private static boolean isSpringCloudHeaderOption(String key) {
-        return key.startsWith(SPRING_CLOUD_HEADER_OPTION_PREFIX) && key.length() > SPRING_CLOUD_HEADER_OPTION_PREFIX.length();
     }
 
     private static ConfigurationException unsupportedOption(ConnectionString connectionString, String option, Set<String> supportedOptions) {

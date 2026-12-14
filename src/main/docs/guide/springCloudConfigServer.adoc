@@ -73,35 +73,28 @@ micronaut:
 
 Besides Basic authentication, the Spring Cloud Config client can send the following with every request to the Config Server:
 
-* `token` - sent as the `X-Config-Token` header, which the Config Server forwards to backends such as https://docs.spring.io/spring-cloud-config/reference/server/environment-repository/vault-backend.html[HashiCorp Vault].
-* `bearer-token` - sent as `Authorization: Bearer <token>`, for example for a Config Server protected by OAuth2.
-* `header.<name>` (import URI) or `headers` (configuration) - arbitrary request headers, matching Spring Cloud Config's `spring.cloud.config.headers.*`.
+* `spring.cloud.config.token` - sent as the `X-Config-Token` header, which the Config Server forwards to backends such as https://docs.spring.io/spring-cloud-config/reference/server/environment-repository/vault-backend.html[HashiCorp Vault].
+* `spring.cloud.config.bearer-token` - sent as `Authorization: Bearer <token>`, for example for a Config Server protected by OAuth2.
+* `spring.cloud.config.headers.*` - arbitrary request headers, matching Spring Cloud Config's `spring.cloud.config.headers.*`.
+
+These are properties of the application, also for a `springcloud://` import: an import reads them from the configuration of the application, and fails if its URI declares `token`, `bearer-token` or `header.<name>`, or its structured declaration `token`, `bearer-token` or `headers`. Set them from placeholders rather than writing the values in the configuration.
 
 .Importing with a config token, bearer token and a custom header
 [configuration]
 ----
 micronaut:
   config:
-    import: "springcloud://configserver:9000/hello-world/default?token=s.vaulttoken&bearer-token=oauth-access-token&header.X-Tenant=acme"
+    import: "springcloud://configserver:9000/hello-world/default"
+spring:
+  cloud:
+    config:
+      token: ${CONFIG_SERVER_TOKEN}
+      bearer-token: ${CONFIG_SERVER_BEARER_TOKEN}
+      headers:
+        X-Tenant: acme
 ----
 
-As with Basic credentials, use a structured import declaration with an `https` URI to send the tokens over HTTPS. Structured import declarations accept the same options, with `headers` as a map:
-
-.Structured import with tokens and headers
-[configuration]
-----
-micronaut:
-  config:
-    import:
-      - provider: springcloud
-        uri: "https://configserver:9000"
-        application: hello-world
-        profiles: default
-        token: s.vaulttoken
-        bearer-token: oauth-access-token
-        headers:
-          X-Tenant: acme
-----
+As with Basic credentials, use a structured import declaration with an `https` URI to send the tokens over HTTPS.
 
 Only one source of the `Authorization` header may be configured: Basic credentials (`username`/`password` or URI user-info), `bearer-token`, or an `Authorization` entry in the headers. Combining them fails with a `ConfigurationException`. The check also applies to requests sent by injecting the Spring Cloud Config client directly. The `X-Config-Token` header and other custom headers can be combined with any of them. Header names are used as configured, so they may contain dots.
 
@@ -155,18 +148,6 @@ NOTE: Query parameter values are used as written in the import URI and are not U
 |`password`
 |`?password=secret`
 |Optional Basic-auth password. Prefer URI user-info instead.
-
-|`token`
-|`?token=s.vaulttoken`
-|Optional token sent as the `X-Config-Token` header, for example for the Config Server's Vault backend.
-
-|`bearer-token`
-|`?bearer-token=abc`
-|Optional token sent as `Authorization: Bearer <token>`. Cannot be combined with Basic-auth credentials.
-
-|`header.<name>`
-|`?header.X-Tenant=acme`
-|Optional request header sent with every Config Server request. Repeat for multiple headers.
 
 |`retry-attempts`
 |`?retry-attempts=3`

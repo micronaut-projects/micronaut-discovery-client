@@ -18,10 +18,8 @@ package io.micronaut.discovery.spring
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.env.Environment
 import io.micronaut.context.env.PropertySource
-import io.micronaut.context.env.PropertySourceImporter
+import io.micronaut.context.env.ConfigImportPropertySourcesLocator
 import io.micronaut.context.exceptions.ConfigurationException
-import io.micronaut.core.util.ConnectionString
-import io.micronaut.discovery.spring.imports.SpringCloudPropertySourceImporter
 import io.micronaut.context.annotation.Requires
 import io.micronaut.context.annotation.Value
 import io.micronaut.discovery.spring.config.SpringCloudClientConfiguration
@@ -124,10 +122,14 @@ class SpringCloudConfigRequestHeadersSpec extends Specification {
         'bearer token and header'         | ['spring.cloud.config.bearer-token': 'oauth-token', 'spring.cloud.config.headers.authorization': 'Bearer x']
     }
 
-    void 'springcloud importer sends headers, config token and bearer token from URI options'() {
+    void 'springcloud importer sends the headers, config token and bearer token of the application configuration'() {
         when:
         ApplicationContext context = ApplicationContext.run([
-            'micronaut.config.import': "springcloud://localhost:${configServer.port}/myapp/default?token=vault-token&bearer-token=oauth-token&header.X-Foo=foo&header.X-Bar=bar"
+            'micronaut.config.import'            : "springcloud://localhost:${configServer.port}/myapp/default",
+            'spring.cloud.config.token'          : 'vault-token',
+            'spring.cloud.config.bearer-token'   : 'oauth-token',
+            'spring.cloud.config.headers.X-Foo'  : 'foo',
+            'spring.cloud.config.headers.X-Bar'  : 'bar'
         ])
 
         then:
@@ -144,7 +146,8 @@ class SpringCloudConfigRequestHeadersSpec extends Specification {
     void 'springcloud importer sends headers together with user-info basic authorization'() {
         when:
         ApplicationContext context = ApplicationContext.run([
-            'micronaut.config.import': "springcloud://user:secured@localhost:${configServer.port}/myapp/default?label=main&header.X-Foo=foo"
+            'micronaut.config.import'          : "springcloud://user:secured@localhost:${configServer.port}/myapp/default?label=main",
+            'spring.cloud.config.headers.X-Foo': 'foo'
         ])
 
         then:
@@ -155,18 +158,18 @@ class SpringCloudConfigRequestHeadersSpec extends Specification {
         context?.close()
     }
 
-    void 'springcloud importer supports headers and tokens in structured import declarations'() {
+    void 'springcloud importer sends the headers and tokens of the application configuration with a structured import declaration'() {
         when:
         ApplicationContext context = ApplicationContext.run([
             'micronaut.config.import': [[
                 provider    : 'springcloud',
                 uri         : configServer.URL.toString(),
                 application : 'myapp',
-                profiles    : 'default',
-                token       : 'vault-token',
-                'bearer-token': 'oauth-token',
-                headers     : ['X-Foo': 'foo']
-            ]]
+                profiles    : 'default'
+            ]],
+            'spring.cloud.config.token'        : 'vault-token',
+            'spring.cloud.config.bearer-token' : 'oauth-token',
+            'spring.cloud.config.headers.X-Foo': 'foo'
         ])
 
         then:
@@ -181,7 +184,8 @@ class SpringCloudConfigRequestHeadersSpec extends Specification {
     void 'springcloud importer rejects basic authorization combined with a bearer token'() {
         when:
         ApplicationContext.run([
-            'micronaut.config.import': "springcloud://user:secured@localhost:${configServer.port}/myapp/default?bearer-token=oauth-token"
+            'micronaut.config.import'         : "springcloud://user:secured@localhost:${configServer.port}/myapp/default",
+            'spring.cloud.config.bearer-token': 'oauth-token'
         ])
 
         then:
@@ -203,46 +207,54 @@ class SpringCloudConfigRequestHeadersSpec extends Specification {
         context?.close()
     }
 
-    void 'springcloud importer sends the headers of an indexed import declaration'() {
+    void 'springcloud import declarations reject tokens and headers without showing them'() {
         when:
-        ApplicationContext context = ApplicationContext.run([
-            'micronaut.config.import[0].provider'        : 'springcloud',
-            'micronaut.config.import[0].uri'             : configServer.URL.toString(),
-            'micronaut.config.import[0].application'     : 'myapp',
-            'micronaut.config.import[0].profiles'        : 'default',
-            'micronaut.config.import[0].headers.X-Tenant': 'acme'
-        ])
+        ApplicationContext.run(declaration)
 
         then:
-        context.getRequiredProperty('echo.x-tenant', String) == 'acme'
+        ConfigurationException e = thrown()
+        e.message.contains(property)
+        !e.message.contains('s3cr3t-value')
+
+        where:
+        declaration                                                                                                            | property
+        ['micronaut.config.import': "springcloud://localhost:${configServer.port}/myapp/default?token=s3cr3t-value".toString()]        | 'spring.cloud.config.token'
+        ['micronaut.config.import': "springcloud://localhost:${configServer.port}/myapp/default?bearer-token=s3cr3t-value".toString()] | 'spring.cloud.config.bearer-token'
+        ['micronaut.config.import': "springcloud://localhost:${configServer.port}/myapp/default?header.X-Foo=s3cr3t-value".toString()] | 'spring.cloud.config.headers.X-Foo'
+        indexed('token')                                                                                                       | 'spring.cloud.config.token'
+        indexed('headers.X-Tenant')                                                                                            | 'spring.cloud.config.headers.X-Tenant'
+    }
+
+    void 'the property source registered for a springcloud import is named without the tokens and headers'() {
+        when: 'the tokens and a header are configured as properties of the application'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import'          : "springcloud://localhost:${configServer.port}/myapp/default?label=main".toString(),
+            'spring.cloud.config.token'        : 'vault-s3cr3t',
+            'spring.cloud.config.headers.X-Foo': 'header-s3cr3t'
+        ])
+        // the imported sources as Core names them and adds them to the environment, which does not list them
+        PropertySource source = new ConfigImportPropertySourcesLocator().load(context.environment).find { it.get('echo.application') != null }
+
+        then: 'the source Core registers names neither of them'
+        context.getRequiredProperty('echo.x-config-token', String) == 'vault-s3cr3t'
+        context.getRequiredProperty('echo.x-foo', String) == 'header-s3cr3t'
+        source != null
+        source.name.startsWith("springcloud://localhost:${configServer.port}/myapp/default")
+        source.origin.location() == source.name
+        [source.name, source.origin.location()].every { String value -> !value.contains('vault-s3cr3t') && !value.contains('header-s3cr3t') }
 
         cleanup:
         context?.close()
     }
 
-    void 'the springcloud import property source is named without the credentials of the import URI'() {
-        given:
-        def importer = new SpringCloudPropertySourceImporter()
-        def connectionString = ConnectionString.parse("springcloud://user:secured@localhost:${configServer.port}/myapp/default?token=vault-token&header.X-Foo=foo&label=main")
-        def declaration = importer.newImportDeclaration(connectionString)
-        ApplicationContext application = ApplicationContext.builder().bootstrapEnvironment(false).build()
-        def importContext = [
-            environment      : { -> application.environment },
-            connectionString : { -> connectionString },
-            importDeclaration: { -> declaration },
-            parentOrigin     : { -> null }
-        ] as PropertySourceImporter.ImportContext
-
-        when:
-        PropertySource source = importer.importPropertySource(importContext).orElseThrow()
-
-        then:
-        source.get('echo.x-config-token') == 'vault-token'
-        source.name == "springcloud://localhost:${configServer.port}/myapp/default?header.X-Foo=******&label=main&token=******".toString()
-        !source.name.contains('secured')
-
-        cleanup:
-        importer.close()
+    private Map<String, Object> indexed(String option) {
+        [
+            'micronaut.config.import[0].provider'   : 'springcloud',
+            'micronaut.config.import[0].uri'        : configServer.URL.toString(),
+            'micronaut.config.import[0].application': 'myapp',
+            'micronaut.config.import[0].profiles'   : 'default',
+            ("micronaut.config.import[0].${option}".toString()): 's3cr3t-value'
+        ]
     }
 
     void 'a direct client call rejects ambiguous authorization configuration'() {

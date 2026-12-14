@@ -27,11 +27,14 @@ import io.micronaut.discovery.spring.config.SpringCloudClientConfiguration;
 import io.micronaut.retry.RetryPolicy;
 
 import io.micronaut.context.ApplicationContext;
+import io.micronaut.context.env.Environment;
 import io.micronaut.context.env.EnvironmentPropertySource;
+import io.micronaut.context.env.PropertySourcePropertyResolver;
+import io.micronaut.core.naming.conventions.StringConvention;
+import io.micronaut.discovery.imports.RemoteConfigImportSources;
 import io.micronaut.core.util.StringUtils;
 import org.jspecify.annotations.Nullable;
 
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -45,10 +48,9 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
 
     private static final String PROVIDER = "springcloud";
     private static final String LABEL = "spring.cloud.config.label";
-    private static final String HEADERS_PREFIX = SpringCloudClientConfiguration.PREFIX + ".headers.";
-    private static final String HEADERS_KEY_PREFIX = "headers.";
-    private static final String HEADER_OPTION_PREFIX = "header.";
-    private static final Set<String> SENSITIVE_OPTIONS = Set.of("password", "token", "bearer-token");
+    private static final String HEADERS = SpringCloudClientConfiguration.PREFIX + ".headers";
+    private static final String HEADERS_PREFIX = HEADERS + ".";
+    private static final Set<String> SENSITIVE_OPTIONS = Set.of("password");
     private static final int DEFAULT_PORT = 8888;
 
     private final RemoteConfigImportOptionBinder optionBinder = new RemoteConfigImportOptionBinder();
@@ -74,6 +76,9 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
 
     @Override
     protected SpringCloudImport newImportDeclaration(ConvertibleValues<Object> values, RetryPolicy retryPolicy) {
+        for (String option : values.names()) {
+            RemoteConfigImportOptionBinder.rejectPropertyOnlyOption(PROVIDER, option);
+        }
         String uri = values.get("uri", String.class)
             .or(() -> values.get("url", String.class))
             .filter(v -> !v.isBlank())
@@ -90,20 +95,6 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
         values.get("label", String.class).ifPresent(v -> properties.put(LABEL, v));
         values.get("username", String.class).ifPresent(v -> properties.put("spring.cloud.config.username", v));
         values.get("password", String.class).ifPresent(v -> properties.put("spring.cloud.config.password", v));
-        values.get("token", String.class).ifPresent(v -> properties.put(SpringCloudClientConfiguration.PREFIX + ".token", v));
-        values.get("bearer-token", String.class).ifPresent(v -> properties.put(SpringCloudClientConfiguration.PREFIX + ".bearer-token", v));
-        values.get("headers", Map.class).ifPresent(headers -> headers.forEach((name, value) -> {
-            if (name != null && value != null) {
-                properties.put(HEADERS_PREFIX + name, value.toString());
-            }
-        }));
-        // an indexed declaration such as micronaut.config.import[0].headers.X-Tenant has flat header keys
-        for (String name : values.names()) {
-            if (name.startsWith(HEADERS_KEY_PREFIX) && name.length() > HEADERS_KEY_PREFIX.length()) {
-                values.get(name, String.class).ifPresent(value ->
-                    properties.put(HEADERS_PREFIX + name.substring(HEADERS_KEY_PREFIX.length()), value));
-            }
-        }
         values.get("fail-fast", Boolean.class).ifPresent(v -> properties.put("spring.cloud.config.fail-fast", v));
         values.get("read-timeout", String.class).ifPresent(v -> properties.put("micronaut.http.services.springcloudconfig.read-timeout", v));
         values.get("connect-timeout", String.class).ifPresent(v -> properties.put("micronaut.http.services.springcloudconfig.connect-timeout", v));
@@ -116,7 +107,7 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
         SpringCloudImport declaration = context.importDeclaration();
         String applicationName = declaration.applicationName();
         String profiles = declaration.profiles();
-        Map<String, Object> properties = declaration.properties();
+        Map<String, Object> properties = withApplicationCredentials(declaration.properties(), context);
 
         ApplicationContext importerContext = getOrCreateContext(properties);
         Map<String, Object> imported = importSupport.load(importerContext, applicationName, profiles, declaration.label(), declaration.optional());
@@ -126,7 +117,7 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
         // the canonical location contains the credentials given in the import URI
         ConnectionString connectionString = declaration.connectionString();
         String propertySourceName = connectionString != null
-            ? RemoteConfigImportOptionBinder.redactedLocation(connectionString, sensitiveOptions(connectionString))
+            ? RemoteConfigImportOptionBinder.redactedLocation(connectionString, SENSITIVE_OPTIONS)
             : PROVIDER + "://" + applicationName + '/' + profiles;
         return Optional.of(PropertySource.of(propertySourceName, imported, EnvironmentPropertySource.POSITION + 100));
     }
@@ -148,17 +139,23 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
     }
 
     /**
-     * @param connectionString The import connection string
-     * @return The options whose values are credentials: the password, the tokens and the headers
+     * The tokens and the request headers of an import are read from the properties of the application, not from its
+     * declaration.
      */
-    private static Set<String> sensitiveOptions(ConnectionString connectionString) {
-        Set<String> sensitive = new HashSet<>(SENSITIVE_OPTIONS);
-        for (String option : connectionString.options().keySet()) {
-            if (option.startsWith(HEADER_OPTION_PREFIX)) {
-                sensitive.add(option);
-            }
+    private static Map<String, Object> withApplicationCredentials(Map<String, Object> properties, ImportContext<SpringCloudImport> context) {
+        Environment environment = context.environment();
+        PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader());
+        RemoteConfigImportSources.of(context).forEach(application::addPropertySource);
+        Map<String, Object> withCredentials = new LinkedHashMap<>(properties);
+        for (String property : RemoteConfigImportOptionBinder.propertyOnlyProperties(PROVIDER)) {
+            application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
         }
-        return sensitive;
+        application.getProperties(HEADERS, StringConvention.RAW).forEach((name, value) -> {
+            if (value != null) {
+                withCredentials.putIfAbsent(HEADERS_PREFIX + name, value.toString());
+            }
+        });
+        return withCredentials;
     }
 
     private @Nullable String label(Map<String, Object> properties) {

@@ -128,14 +128,20 @@ class RemoteConfigImportOptionsSpec extends Specification {
         ]
     }
 
-    void 'binds spring cloud config token, bearer token and request headers'() {
-        expect:
-        binder.bind(ConnectionString.parse('springcloud://localhost:8888/myapp/default?token=vault&bearer-token=oauth&header.X-Foo=foo&header.X-Bar=bar')) == [
-            'spring.cloud.config.token': 'vault',
-            'spring.cloud.config.bearer-token': 'oauth',
-            'spring.cloud.config.headers.X-Foo': 'foo',
-            'spring.cloud.config.headers.X-Bar': 'bar'
-        ]
+    void 'rejects the tokens and request headers of a springcloud import URI without showing them'() {
+        when:
+        binder.bind(ConnectionString.parse("springcloud://localhost:8888/myapp/default?$option=s3cr3t-value"))
+
+        then:
+        ConfigurationException e = thrown()
+        e.message.contains(property)
+        !e.message.contains('s3cr3t-value')
+
+        where:
+        option         | property
+        'token'        | 'spring.cloud.config.token'
+        'bearer-token' | 'spring.cloud.config.bearer-token'
+        'header.X-Foo' | 'spring.cloud.config.headers.X-Foo'
     }
 
     void 'rejects header option without a header name'() {
