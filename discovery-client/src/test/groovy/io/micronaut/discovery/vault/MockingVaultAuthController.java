@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -44,6 +45,7 @@ public class MockingVaultAuthController {
     public static final String KUBERNETES_JWT = "k8s-service-account-jwt";
     public static final String KUBERNETES_TOKEN = "k8s-client-token";
     public static final String ROLE_ID = "my-role-id";
+    public static final String OTHER_ROLE_ID = "my-other-role-id";
     public static final String SECRET_ID = "my-secret-id";
     public static final String APPROLE_TOKEN = "approle-client-token";
     public static final String STATIC_TOKEN = "static-token";
@@ -56,6 +58,8 @@ public class MockingVaultAuthController {
 
     public final List<String> namespaces = new CopyOnWriteArrayList<>();
     public final AtomicInteger logins = new AtomicInteger();
+    /** The role IDs of the AppRole logins, in their order. */
+    public final List<Object> roleIds = new CopyOnWriteArrayList<>();
     /** The lease of the issued tokens, in seconds. */
     public volatile long leaseSeconds = 3600;
     /** Whether a secret ID can only be used for one login. */
@@ -64,6 +68,7 @@ public class MockingVaultAuthController {
 
     public void reset() {
         logins.set(0);
+        roleIds.clear();
         namespaces.clear();
         leaseSeconds = 3600;
         singleUseSecretId = false;
@@ -79,8 +84,11 @@ public class MockingVaultAuthController {
             && KUBERNETES_JWT.equals(body.get("jwt"))) {
             return HttpResponse.ok(loginResponse(KUBERNETES_TOKEN));
         }
+        if (body.containsKey("role_id")) {
+            roleIds.add(body.get("role_id"));
+        }
         if ((mount.equals("approle") || mount.equals("custom-approle"))
-            && ROLE_ID.equals(body.get("role_id"))
+            && (ROLE_ID.equals(body.get("role_id")) || OTHER_ROLE_ID.equals(body.get("role_id")))
             && SECRET_ID.equals(body.get("secret_id"))
             && (!singleUseSecretId || usedSecretIds.add(body.get("secret_id")))) {
             return HttpResponse.ok(loginResponse(APPROLE_TOKEN));

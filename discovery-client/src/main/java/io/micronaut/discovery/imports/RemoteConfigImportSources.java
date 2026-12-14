@@ -35,7 +35,9 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +45,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -88,21 +91,25 @@ public final class RemoteConfigImportSources {
      * <p>
      * As Core does, the property sources of the environment are followed in turn, and the imports each declares
      * depth-first, in the order they are declared. A file is imported once for each source of the environment whose
-     * imports lead to it, at the order of that source, after it. The trace ends at the declaration of the import, so
-     * the files imported after it are not visible to it. When the declaration is not found, all imported files are.
+     * imports lead to it, at the order of that source, after it. The trace ends at the declaration of the import, for
+     * the source Core resolves it for, so the files imported after it are not visible to it. When the declaration is not found, all imported files are.
      *
-     * @param context  The import context
-     * @param provider The provider of the import
+     * @param context    The import context
+     * @param provider   The provider of the import
+     * @param structured Whether the fields of a structured declaration declare the import
+     * @param occurrence The number of times Core resolved the declaration of the import before in this load, see
+     *                   {@link Occurrences}
      * @return The property sources visible to the import, in their order of precedence
      */
-    public static List<PropertySource> withImportedFiles(PropertySourceImporter.ImportContext<?> context, String provider) {
+    public static List<PropertySource> withImportedFiles(PropertySourceImporter.ImportContext<?> context, String provider,
+                                                         Predicate<Map<String, Object>> structured, int occurrence) {
         List<PropertySource> roots = new ArrayList<>(context.environment().getPropertySources());
         List<PropertySource> traced = new ArrayList<>(roots);
         PropertySource.Origin parentOrigin = context.parentOrigin();
-        String parent = parentOrigin == null ? null : parentOrigin.location();
+        Trace trace = new Trace(context, provider, structured, parentOrigin == null ? null : parentOrigin.location(), occurrence);
         for (PropertySource root : roots) {
-            // as Core does, the files imported by a source are followed once for that source
-            if (addImportedFiles(context, provider, parent, root, root.getOrder(), traced, new HashSet<>())) {
+            // as Core does, the imports of a source are followed once for that source
+            if (addImportedFiles(trace, root, root.getOrder(), traced, new HashSet<>())) {
                 break;
             }
         }
@@ -114,16 +121,17 @@ public final class RemoteConfigImportSources {
     /**
      * @return Whether the declaration of the import was reached
      */
-    private static boolean addImportedFiles(PropertySourceImporter.ImportContext<?> context, String provider, @Nullable String parent,
-                                            PropertySource source, int order, List<PropertySource> traced, Set<String> visited) {
+    private static boolean addImportedFiles(Trace trace, PropertySource source, int order, List<PropertySource> traced, Set<Object> visited) {
         if (!(source instanceof ImportCapablePropertySource)) {
             // Core reads no imports from it
             return false;
         }
-        boolean declaring = source.getOrigin().location().equals(parent);
+        PropertySourceImporter.ImportContext<?> context = trace.context();
+        boolean declaring = source.getOrigin().location().equals(trace.parent());
         for (Object declared : declaredImports(context, source, traced)) {
             if (declared instanceof RemoteImport remote) {
-                if (declaring && remote.isImportOf(context, provider)) {
+                // as Core does, an import is resolved once for a source
+                if (declaring && visited.add(remote) && remote.isImportOf(trace) && trace.matched()) {
                     return true;
                 }
             } else if (declared instanceof TracedImport imported && visited.add(imported.location())) {
@@ -132,7 +140,7 @@ public final class RemoteConfigImportSources {
                 if (file.isPresent()) {
                     PropertySource atRoot = atOrder(file.get(), order);
                     traced.add(atRoot);
-                    if (addImportedFiles(context, provider, parent, atRoot, order, traced, visited)) {
+                    if (addImportedFiles(trace, atRoot, order, traced, visited)) {
                         return true;
                     }
                 }
@@ -340,7 +348,7 @@ public final class RemoteConfigImportSources {
             String protocol = parsed.getProtocol();
             if (!FILE_PROVIDER.equalsIgnoreCase(protocol) && !CLASSPATH_PROVIDER.equalsIgnoreCase(protocol)) {
                 // Core parses the declaration as written, with its optional prefix
-                return Optional.of(new RemoteImport(protocol, ConnectionString.parse(full)));
+                return Optional.of(new RemoteImport(protocol, ConnectionString.parse(full), null));
             }
             return Optional.ofNullable(canonicalLocation(parsed, parent))
                 .map(location -> new TracedImport(location, location));
@@ -372,7 +380,7 @@ public final class RemoteConfigImportSources {
         // Core finds the provider of a declaration whatever its case, and names the import by the provider as written
         boolean file = provider instanceof String name && FILE_PROVIDER.equalsIgnoreCase(name);
         if (!file && !(provider instanceof String name && CLASSPATH_PROVIDER.equalsIgnoreCase(name))) {
-            return provider instanceof String name ? Optional.of(new RemoteImport(name, null)) : Optional.empty();
+            return provider instanceof String name ? Optional.of(new RemoteImport(name, null, values)) : Optional.empty();
         }
         if (!file && !(provider instanceof String name && CLASSPATH_PROVIDER.equalsIgnoreCase(name)) || !(resourcePath instanceof String path) || path.isBlank()) {
             return Optional.empty();
@@ -483,16 +491,69 @@ public final class RemoteConfigImportSources {
      *
      * @param provider         The provider of the import
      * @param connectionString The declaration, unless the import is structured
+     * @param fields           The fields of a structured declaration
      */
-    private record RemoteImport(String provider, @Nullable ConnectionString connectionString) {
+    private record RemoteImport(String provider, @Nullable ConnectionString connectionString, @Nullable Map<String, Object> fields) {
 
-        boolean isImportOf(PropertySourceImporter.ImportContext<?> context, String importProvider) {
-            ConnectionString declared = context.connectionString();
-            if (!provider.equalsIgnoreCase(importProvider)) {
+        boolean isImportOf(Trace trace) {
+            if (!provider.equalsIgnoreCase(trace.provider())) {
                 return false;
             }
-            // a structured import is matched by its provider: the first of its provider the source declares
-            return declared == null ? connectionString == null : declared.equals(connectionString);
+            ConnectionString declared = trace.context().connectionString();
+            if (declared != null) {
+                return declared.equals(connectionString);
+            }
+            return fields != null && trace.structured().test(fields);
+        }
+    }
+
+    /**
+     * The trace of the imports that lead to the declaration of an import.
+     *
+     * @param context    The import context
+     * @param provider   The provider of the import
+     * @param structured Whether the fields of a structured declaration declare the import
+     * @param parent     The location of the source that declares the import
+     * @param occurrence The number of times Core resolved the declaration before
+     * @param matches    The number of times the trace reached the declaration
+     */
+    private record Trace(PropertySourceImporter.ImportContext<?> context, String provider, Predicate<Map<String, Object>> structured,
+                         @Nullable String parent, int occurrence, int[] matches) {
+
+        Trace(PropertySourceImporter.ImportContext<?> context, String provider, Predicate<Map<String, Object>> structured,
+              @Nullable String parent, int occurrence) {
+            this(context, provider, structured, parent, occurrence, new int[1]);
+        }
+
+        /**
+         * @return Whether the declaration reached is the one Core is resolving
+         */
+        boolean matched() {
+            return matches[0]++ == occurrence;
+        }
+    }
+
+    /**
+     * Counts the times Core resolves each declaration in a load, so that a declaration in a file imported by several
+     * property sources is traced to the source Core resolves it for. An importer keeps one for the load it belongs to.
+     */
+    public static final class Occurrences {
+
+        private final Map<Object, Integer> byDeclaration = new IdentityHashMap<>();
+        private final Map<List<Object>, Integer> counts = new HashMap<>();
+
+        /**
+         * @param context The import context
+         * @param key     The values of the declaration that identify it
+         * @return The number of times Core resolved the declaration of the import before, from the same location. The
+         * retries of an import share its declaration, and so its occurrence.
+         */
+        public synchronized int of(PropertySourceImporter.ImportContext<?> context, Object key) {
+            return byDeclaration.computeIfAbsent(context.importDeclaration(), declaration -> {
+                PropertySource.Origin parent = context.parentOrigin();
+                List<Object> located = Arrays.asList(parent == null ? null : parent.location(), context.connectionString(), key);
+                return counts.merge(located, 1, Integer::sum) - 1;
+            });
         }
     }
 }
