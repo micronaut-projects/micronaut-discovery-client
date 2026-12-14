@@ -23,6 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
@@ -74,7 +75,7 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
     // the state of the watch of the current generation, replaced by each stop after the generation changes: a callback
     // that passed its generation check before a listener of another path stopped the watcher writes to the state of
     // the stopped watch, never to the one a restart reads, e.g. the index of its first blocking query
-    private volatile WatchState<V> state = new WatchState<>();
+    private final AtomicReference<WatchState<V>> state = new AtomicReference<>(new WatchState<>());
     private volatile boolean started = false;
     private volatile boolean isInit = false;
 
@@ -164,7 +165,7 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
         });
         listeners.clear();
         // replaced after the generation changed, so a callback that reads the new state sees the new generation
-        state = new WatchState<>();
+        state.set(new WatchState<>());
         kvHolder.clear();
     }
 
@@ -233,7 +234,7 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
      * @return The last value read, or {@code null}
      */
     protected final V indexedValue(final String kvPath) {
-        final var watchState = state;
+        final var watchState = state.get();
         if (watchState.resetIndexPaths().contains(kvPath)) {
             return null;
         }
@@ -248,7 +249,7 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
         lifecycleLock.readLock().lock();
         try {
             // the state is read before the generation is checked, so it is the state of that generation
-            final var watchState = state;
+            final var watchState = state.get();
             if (started && generation.get() == watchGeneration) {
                 processNext(kvPath, next, watchGeneration, watchState);
             }
@@ -305,7 +306,7 @@ abstract sealed class AbstractWatcher<V> implements Watcher permits Configuratio
         lifecycleLock.readLock().lock();
         try {
             // the state is read before the generation is checked, so it is the state of that generation
-            final var watchState = state;
+            final var watchState = state.get();
             if (started && generation.get() == watchGeneration) {
                 processError(kvPath, throwable, watchState);
             }

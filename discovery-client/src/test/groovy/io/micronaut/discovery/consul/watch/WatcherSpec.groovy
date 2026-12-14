@@ -1184,7 +1184,7 @@ class WatcherSpec extends Specification {
         when: 'a response passed the generation check, then a listener of another path stops the watcher'
         watcher.start()
         long generation = ((AtomicLong) watcherField("generation")).get()
-        def checkedState = watcherField("state")
+        def checkedState = ((java.util.concurrent.atomic.AtomicReference) watcherField("state")).get()
         watcher.stop()
 
         and: 'the response is processed only now, then the watcher is started again'
