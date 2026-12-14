@@ -315,6 +315,27 @@ micronaut.config.import=vault://localhost:${vaultServer.port}/application?kv-ver
         context?.close()
     }
 
+    void 'a vault import reads the AppRole credentials of a file imported before it'() {
+        given: 'a file with the AppRole credentials'
+        Path credentials = tempDir.resolve('vault-credentials.properties')
+        Files.writeString(credentials, "vault.client.app-role.role-id=${MockingVaultAuthController.ROLE_ID}\nvault.client.app-role.secret-id=${MockingVaultAuthController.SECRET_ID}\n")
+
+        when: 'the application imports the file and then Vault'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': [
+                "file://${credentials.toAbsolutePath()}".toString(),
+                ("vault://localhost:${vaultServer.port}/application?kv-version=V2&secret-engine-name=${MockingVaultAuthController.ENGINE}" +
+                    "&authentication=approle").toString()
+            ]
+        ])
+
+        then: 'the import logs in with the credentials of the file'
+        context.getRequiredProperty('auth-secret', String) == 'loaded-with-approle-client-token'
+
+        cleanup:
+        context?.close()
+    }
+
     void 'a token vault import ignores AppRole credentials that reference unset variables'() {
         when: 'the application configures AppRole credentials from variables that are not set'
         ApplicationContext context = ApplicationContext.run([
