@@ -54,6 +54,7 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
     private static final Logger LOG = LoggerFactory.getLogger(VaultPropertySourceImporter.class);
     private static final String VAULT_URI = VaultClientConfiguration.PREFIX + ".uri";
     private static final String TOKEN = "token";
+    private static final String APPROLE = "approle";
     private static final String HTTP = "http://";
     private static final Set<String> SENSITIVE_OPTIONS = Set.of(TOKEN);
     private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "[::1]", "::1");
@@ -151,11 +152,21 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
      * The AppRole credentials of an import are read from the properties of the application, not from its declaration.
      */
     private Map<String, Object> withApplicationCredentials(Map<String, Object> properties, Environment environment, List<PropertySource> applicationSources) {
+        Object authentication = properties.get(VaultClientConfiguration.PREFIX + ".authentication");
+        if (authentication == null || !APPROLE.equalsIgnoreCase(authentication.toString())) {
+            // the AppRole credentials, which may be placeholders of unset variables, are only resolved for an AppRole login
+            return properties;
+        }
         Map<String, Object> withCredentials = new LinkedHashMap<>(properties);
-        PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader());
-        applicationSources.forEach(application::addPropertySource);
-        for (String property : RemoteConfigImportOptionBinder.propertyOnlyProperties(getProvider())) {
-            application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
+        try (PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
+            applicationSources.forEach(application::addPropertySource);
+            for (String property : RemoteConfigImportOptionBinder.propertyOnlyProperties(getProvider())) {
+                application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
+            }
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ConfigurationException("Failed to close the resolver of the Vault AppRole credentials: " + e.getMessage(), e);
         }
         return withCredentials;
     }
