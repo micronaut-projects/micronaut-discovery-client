@@ -268,7 +268,7 @@ micronaut:
 
 The token is read from the `VAULT_TOKEN` environment variable, as with the default token authentication of any import.
 
-An import only uses the settings of its declaration, so `vault.client.namespace` does not apply to it. With the legacy bootstrap configuration (`micronaut.config-client.enabled: true`), set `vault.client.namespace` instead:
+A Vault import takes its namespace from its declaration, so `vault.client.namespace` does not apply to it. With the legacy bootstrap configuration (`micronaut.config-client.enabled: true`), set `vault.client.namespace` instead:
 
 .Reading configuration from a Vault namespace with the legacy bootstrap configuration
 [configuration]
