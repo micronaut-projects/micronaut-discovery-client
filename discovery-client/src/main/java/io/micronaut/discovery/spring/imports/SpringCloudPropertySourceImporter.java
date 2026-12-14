@@ -36,9 +36,11 @@ import io.micronaut.core.util.StringUtils;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Property source importer for explicit Spring Cloud Config Server paths.
@@ -51,6 +53,11 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
     private static final String HEADERS = SpringCloudClientConfiguration.PREFIX + ".headers";
     private static final String HEADERS_PREFIX = HEADERS + ".";
     private static final Set<String> SENSITIVE_OPTIONS = Set.of("password");
+    // read from the configuration of the application, unless the import declares the Basic credentials
+    private static final List<String> APPLICATION_CREDENTIALS = Stream.concat(
+        RemoteConfigImportOptionBinder.propertyOnlyProperties(PROVIDER).stream(),
+        Stream.of(SpringCloudClientConfiguration.PREFIX + ".username", SpringCloudClientConfiguration.PREFIX + ".password")
+    ).toList();
     private static final int DEFAULT_PORT = 8888;
 
     private final RemoteConfigImportOptionBinder optionBinder = new RemoteConfigImportOptionBinder();
@@ -140,14 +147,15 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
 
     /**
      * The tokens and the request headers of an import are read from the properties of the application, not from its
-     * declaration.
+     * declaration, and so are the Basic credentials when the import does not declare them.
      */
     private static Map<String, Object> withApplicationCredentials(Map<String, Object> properties, ImportContext<SpringCloudImport> context) {
         Environment environment = context.environment();
         Map<String, Object> withCredentials = new LinkedHashMap<>(properties);
         try (PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
-            RemoteConfigImportSources.of(context).forEach(application::addPropertySource);
-            for (String property : RemoteConfigImportOptionBinder.propertyOnlyProperties(PROVIDER)) {
+            // the configuration of the application, with the files it imports before this import is resolved
+            RemoteConfigImportSources.withImportedFiles(context).forEach(application::addPropertySource);
+            for (String property : APPLICATION_CREDENTIALS) {
                 application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
             }
             application.getProperties(HEADERS, StringConvention.RAW).forEach((name, value) -> {

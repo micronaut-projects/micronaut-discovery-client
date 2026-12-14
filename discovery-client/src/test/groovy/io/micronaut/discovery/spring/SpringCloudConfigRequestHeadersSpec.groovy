@@ -34,9 +34,12 @@ import io.micronaut.runtime.server.EmbeddedServer
 import spock.lang.AutoCleanup
 import spock.lang.Shared
 import spock.lang.Specification
+import spock.lang.TempDir
 import spock.util.environment.RestoreSystemProperties
 
 import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * Verifies custom headers, the {@code X-Config-Token} header and bearer authorization
@@ -44,6 +47,9 @@ import java.nio.charset.StandardCharsets
  */
 @RestoreSystemProperties
 class SpringCloudConfigRequestHeadersSpec extends Specification {
+
+    @TempDir
+    Path tempDir
 
     private static final String BASIC_USER_SECURED = 'Basic ' + Base64.encoder.encodeToString('user:secured'.getBytes(StandardCharsets.UTF_8))
 
@@ -242,6 +248,51 @@ class SpringCloudConfigRequestHeadersSpec extends Specification {
         source.name.startsWith("springcloud://localhost:${configServer.port}/myapp/default")
         source.origin.location() == source.name
         [source.name, source.origin.location()].every { String value -> !value.contains('vault-s3cr3t') && !value.contains('header-s3cr3t') }
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'springcloud importer sends the bearer token of a file imported before it with the first request'() {
+        given: 'a file with the bearer token'
+        Path credentials = tempDir.resolve('config-server.properties')
+        Files.writeString(credentials, 'spring.cloud.config.bearer-token=file-oauth-token\n')
+
+        when: 'the application imports the file and then the Config Server'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import': [
+                "file://${credentials.toAbsolutePath()}".toString(),
+                "springcloud://localhost:${configServer.port}/myapp/default".toString()
+            ]
+        ])
+
+        then: 'the request that loads the configuration carries the token'
+        context.getRequiredProperty('echo.authorization', String) == 'Bearer file-oauth-token'
+
+        cleanup:
+        context?.close()
+    }
+
+    void 'the property source registered for a structured springcloud import with Basic credentials is named without them'() {
+        when: 'the Basic credentials are configured as properties of the application'
+        ApplicationContext context = ApplicationContext.run([
+            'micronaut.config.import'     : [[
+                provider   : 'springcloud',
+                uri        : configServer.URL.toString(),
+                application: 'myapp',
+                profiles   : 'default'
+            ]],
+            'spring.cloud.config.username': 'user',
+            'spring.cloud.config.password': 'secured'
+        ])
+        // the imported sources as Core names them and adds them to the environment, which does not list them
+        PropertySource source = new ConfigImportPropertySourcesLocator().load(context.environment).find { it.get('echo.application') != null }
+
+        then: 'the request is authenticated and the source Core registers names neither credential'
+        context.getRequiredProperty('echo.authorization', String) == BASIC_USER_SECURED
+        source != null
+        source.origin.location() == source.name
+        [source.name, source.origin.location()].every { String value -> !value.contains('secured') }
 
         cleanup:
         context?.close()
