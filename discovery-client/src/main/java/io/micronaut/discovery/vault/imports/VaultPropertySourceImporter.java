@@ -53,13 +53,14 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
     private static final int DEFAULT_PORT = 8200;
     private static final Logger LOG = LoggerFactory.getLogger(VaultPropertySourceImporter.class);
     private static final String VAULT_URI = VaultClientConfiguration.PREFIX + ".uri";
+    private static final String AUTHENTICATION = VaultClientConfiguration.PREFIX + ".authentication";
     private static final String TOKEN = "token";
     private static final String APPROLE = "approle";
     private static final String HTTP = "http://";
     private static final Set<String> SENSITIVE_OPTIONS = Set.of(TOKEN);
     private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "[::1]", "::1");
     private static final Map<String, String> AUTHENTICATION_OPTIONS = Map.of(
-        "authentication", VaultClientConfiguration.PREFIX + ".authentication",
+        "authentication", AUTHENTICATION,
         "app-role-path", VaultClientConfiguration.VaultClientAppRoleConfiguration.PREFIX + ".path",
         "kubernetes-role", VaultClientConfiguration.VaultClientKubernetesConfiguration.PREFIX + ".role",
         "kubernetes-path", VaultClientConfiguration.VaultClientKubernetesConfiguration.PREFIX + ".path",
@@ -162,7 +163,7 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
      * The AppRole credentials of an import are read from the properties of the application, not from its declaration.
      */
     private Map<String, Object> withApplicationCredentials(Map<String, Object> properties, ImportContext<VaultImport> context) {
-        Object authentication = properties.get(VaultClientConfiguration.PREFIX + ".authentication");
+        Object authentication = properties.get(AUTHENTICATION);
         if (authentication == null || !APPROLE.equalsIgnoreCase(authentication.toString())) {
             // the AppRole credentials, which may be placeholders of unset variables, are only resolved for an AppRole login
             return properties;
@@ -223,7 +224,7 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
         if (uri == null || !uri.toString().regionMatches(true, 0, HTTP, 0, HTTP.length())) {
             return;
         }
-        Object authentication = properties.get(VaultClientConfiguration.PREFIX + ".authentication");
+        Object authentication = properties.get(AUTHENTICATION);
         boolean credentials = properties.containsKey(VaultClientConfiguration.PREFIX + ".token")
             || authentication != null && !TOKEN.equalsIgnoreCase(authentication.toString());
         if (!credentials) {

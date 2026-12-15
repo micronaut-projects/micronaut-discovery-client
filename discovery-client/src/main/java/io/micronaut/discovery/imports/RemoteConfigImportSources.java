@@ -161,19 +161,28 @@ public final class RemoteConfigImportSources {
                 if (declaring && remote.isImportOf(trace) && trace.matched()) {
                     return true;
                 }
-            } else if (declared instanceof TracedImport imported && visited.add(imported.location())) {
+            } else if (declared instanceof TracedImport imported && visited.add(imported.location())
+                && addImportedFile(trace, imported, order, traced, visited)) {
                 // each file is read once for a source, which also ends an import cycle
-                Optional<PropertySource> file = readImportedFile(context, imported);
-                if (file.isPresent()) {
-                    PropertySource atRoot = atOrder(file.get(), order);
-                    traced.add(atRoot);
-                    if (addImportedFiles(trace, atRoot, order, traced, visited)) {
-                        return true;
-                    }
-                }
+                return true;
             }
         }
         return false;
+    }
+
+    /**
+     * Adds an imported file and the files it imports in turn.
+     *
+     * @return Whether the declaration of the import was reached
+     */
+    private static boolean addImportedFile(Trace trace, TracedImport imported, int order, List<PropertySource> traced, Set<Object> visited) {
+        Optional<PropertySource> file = readImportedFile(trace.context(), imported);
+        if (file.isEmpty()) {
+            return false;
+        }
+        PropertySource atRoot = atOrder(file.get(), order);
+        traced.add(atRoot);
+        return addImportedFiles(trace, atRoot, order, traced, visited);
     }
 
     /**
@@ -390,50 +399,74 @@ public final class RemoteConfigImportSources {
      * the imported source by the provider and the fields of the declaration, and reads it from its resource path.
      */
     private static Optional<Object> structuredImport(Map<?, ?> fields, PropertyPlaceholderResolver placeholders) {
+        Map<String, Object> values = resolvedFields(fields, placeholders);
+        if (values == null) {
+            // a declaration whose placeholders cannot be resolved is not followed
+            return Optional.empty();
+        }
+        Object provider = values.get(PROVIDER_FIELD);
+        if (!(provider instanceof String name)) {
+            return Optional.empty();
+        }
+        // Core finds the provider of a declaration whatever its case, and names the import by the provider as written
+        boolean file = FILE_PROVIDER.equalsIgnoreCase(name);
+        if (!file && !CLASSPATH_PROVIDER.equalsIgnoreCase(name)) {
+            return Optional.of(new RemoteImport(name, null, values));
+        }
+        if (!(values.get(RESOURCE_PATH) instanceof String path) || path.isBlank()) {
+            return Optional.empty();
+        }
+        String read = readLocation(path, file);
+        if (read == null) {
+            return Optional.empty();
+        }
+        Map<String, Object> identity = new TreeMap<>(values);
+        identity.remove("optional");
+        return Optional.of(new TracedImport(name + ":" + identityValue(identity), read));
+    }
+
+    /**
+     * @return The fields of a structured declaration with their placeholders resolved, or {@code null} when a
+     * placeholder cannot be resolved
+     */
+    private static @Nullable Map<String, Object> resolvedFields(Map<?, ?> fields, PropertyPlaceholderResolver placeholders) {
         Map<String, Object> values = new TreeMap<>();
         for (Map.Entry<?, ?> field : fields.entrySet()) {
             Object value = field.getValue();
             if (value instanceof CharSequence text) {
-                // a declaration whose placeholders cannot be resolved is not followed
                 value = placeholders.resolvePlaceholders(text.toString()).orElse(null);
                 if (value == null) {
-                    return Optional.empty();
+                    return null;
                 }
             }
             values.put(String.valueOf(field.getKey()), value);
         }
-        Object provider = values.get(PROVIDER_FIELD);
-        Object resourcePath = values.get(RESOURCE_PATH);
-        // Core finds the provider of a declaration whatever its case, and names the import by the provider as written
-        boolean file = provider instanceof String name && FILE_PROVIDER.equalsIgnoreCase(name);
-        if (!file && !(provider instanceof String name && CLASSPATH_PROVIDER.equalsIgnoreCase(name))) {
-            return provider instanceof String name ? Optional.of(new RemoteImport(name, null, values)) : Optional.empty();
-        }
-        if (!file && !(provider instanceof String name && CLASSPATH_PROVIDER.equalsIgnoreCase(name)) || !(resourcePath instanceof String path) || path.isBlank()) {
-            return Optional.empty();
-        }
-        String read;
+        return values;
+    }
+
+    /**
+     * @return The location Core reads the resource path of a structured file or classpath import from, or
+     * {@code null} when Core rejects the path
+     */
+    private static @Nullable String readLocation(String path, boolean file) {
         try {
             Path normalized = Path.of(path).normalize();
             for (Path segment : normalized) {
                 if ("..".equals(segment.toString())) {
                     // Core rejects the declaration
-                    return Optional.empty();
+                    return null;
                 }
             }
             if (file) {
-                read = FileSystemResourceLoader.PREFIX + normalized;
-            } else if (path.startsWith("/")) {
-                return Optional.empty();
-            } else {
-                read = ClassPathResourceLoader.PREFIX + normalized.toString().replace('\\', '/');
+                return FileSystemResourceLoader.PREFIX + normalized;
             }
+            if (path.startsWith("/")) {
+                return null;
+            }
+            return ClassPathResourceLoader.PREFIX + normalized.toString().replace('\\', '/');
         } catch (InvalidPathException e) {
-            return Optional.empty();
+            return null;
         }
-        Map<String, Object> identity = new TreeMap<>(values);
-        identity.remove("optional");
-        return Optional.of(new TracedImport(provider + ":" + identityValue(identity), read));
     }
 
     /**
@@ -541,20 +574,19 @@ public final class RemoteConfigImportSources {
      * @param provider   The provider of the import
      * @param structured Whether the fields of a structured declaration declare the import
      * @param parent     The location of the source that declares the import
-     * @param occurrence      The times Core resolved the declaration before
-     * @param matches         The number of times the trace reached the declaration where Core resolves it
-     * @param importedForRoot Whether the declaration imported a property source for the source traced
+     * @param occurrence The times Core resolved the declaration before
+     * @param progress   How far the trace has followed the resolutions of the declaration
      */
     private record Trace(PropertySourceImporter.ImportContext<?> context, String provider, Predicate<Map<String, Object>> structured,
-                         @Nullable String parent, Occurrence occurrence, int[] matches, boolean[] importedForRoot) {
+                         @Nullable String parent, Occurrence occurrence, Progress progress) {
 
         Trace(PropertySourceImporter.ImportContext<?> context, String provider, Predicate<Map<String, Object>> structured,
               @Nullable String parent, Occurrence occurrence) {
-            this(context, provider, structured, parent, occurrence, new int[1], new boolean[1]);
+            this(context, provider, structured, parent, occurrence, new Progress());
         }
 
         void nextRoot() {
-            importedForRoot[0] = false;
+            progress.importedForRoot = false;
         }
 
         /**
@@ -563,19 +595,35 @@ public final class RemoteConfigImportSources {
          * @return Whether the declaration reached is the one Core is resolving
          */
         boolean matched() {
-            if (importedForRoot[0]) {
+            if (progress.importedForRoot) {
                 return false;
             }
             List<Boolean> previous = occurrence.previous();
-            int index = matches[0]++;
+            int index = progress.matches++;
             if (index == previous.size()) {
                 return true;
             }
-            if (index < previous.size() && previous.get(index)) {
-                importedForRoot[0] = true;
+            if (index < previous.size() && Boolean.TRUE.equals(previous.get(index))) {
+                progress.importedForRoot = true;
             }
             return false;
         }
+    }
+
+    /**
+     * How far a trace has followed the resolutions of a declaration.
+     */
+    private static final class Progress {
+
+        /**
+         * The number of times the trace reached the declaration where Core resolves it.
+         */
+        private int matches;
+
+        /**
+         * Whether the declaration imported a property source for the source traced.
+         */
+        private boolean importedForRoot;
     }
 
     /**
