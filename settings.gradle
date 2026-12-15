@@ -31,6 +31,14 @@ include 'test-suite-docs-python'
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
+micronautBuild {
+    useStandardizedProjectNames = true
+    importMicronautCatalog()
+    importMicronautCatalog("micronaut-serde")
+    importMicronautCatalog("micronaut-reactor")
+    importMicronautCatalog("micronaut-validation")
+}
+
 dependencyResolutionManagement {
     repositories {
         maven {
@@ -40,12 +48,4 @@ dependencyResolutionManagement {
         gradlePluginPortal()
         mavenCentral()
     }
-}
-
-micronautBuild {
-    useStandardizedProjectNames = true
-    importMicronautCatalog()
-    importMicronautCatalog("micronaut-serde")
-    importMicronautCatalog("micronaut-reactor")
-    importMicronautCatalog("micronaut-validation")
 }
