@@ -1,12 +1,3 @@
 plugins {
     id "io.micronaut.build.internal.parent"
 }
-
-repositories {
-    mavenLocal()
-    maven {
-        name = providers.gradleProperty('mavenCentralMirrorName').get()
-        url = uri(providers.gradleProperty('mavenCentralMirrorUrl').get())
-    }
-    mavenCentral()
-}

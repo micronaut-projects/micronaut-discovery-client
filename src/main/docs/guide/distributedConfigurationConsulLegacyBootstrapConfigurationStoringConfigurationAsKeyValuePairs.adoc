@@ -2,7 +2,9 @@
 
 One option is to store keys and values directly in Consul. In this mode, Micronaut looks for configuration in the Consul `/config` directory by default.
 
-TIP: You can alter the path by setting `consul.client.config.path`.
+TIP: You can alter the path by setting `consul.client.config.path`. Give the path without a leading slash, for example `consul.client.config.path=config`. The directories in the table below are shown relative to the root of the Consul key/value store.
+
+NOTE: Consul keys do not start with a slash. Since Micronaut Core 5.3 the HTTP client no longer collapses a double slash in a request path, so a key such as `/config/application/foo.bar` passed to `ConsulClient.putValue` or `readValues` (or a `consul.client.config.path` starting with `/`) is sent as `/v1/kv//config/...` and addresses a different key from `config/application/foo.bar`. Use `config/application/foo.bar` instead.
 
 Within the configured path, Micronaut resolves values from the following directories in order of precedence:
 

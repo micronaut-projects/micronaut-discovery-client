@@ -149,7 +149,7 @@ datasource:
     }
 
     private void writeNativeValue(String env, String name, String value) {
-        Flux.from(consulClient.putValue("/config/${env}/${name}", value)).blockFirst()
+        Flux.from(consulClient.putValue("config/${env}/${name}", value)).blockFirst()
     }
 
     private void writeFileValue(String root, String name, String value) {

@@ -169,6 +169,6 @@ class MockConfigurationDiscoverySpec extends Specification {
     }
 
     private void writeValue(String env, String name, String value) {
-        Flux.from(client.putValue("/config/$env/$name", value)).blockFirst()
+        Flux.from(client.putValue("config/$env/$name", value)).blockFirst()
     }
 }
