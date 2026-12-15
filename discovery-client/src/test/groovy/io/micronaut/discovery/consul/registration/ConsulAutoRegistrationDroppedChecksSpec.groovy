@@ -35,6 +35,7 @@ import reactor.test.scheduler.VirtualTimeScheduler
 import spock.lang.AutoCleanup
 import spock.lang.Shared
 import spock.lang.Specification
+import spock.lang.Timeout
 import spock.util.concurrent.PollingConditions
 
 import java.time.Duration
@@ -226,6 +227,8 @@ class ConsulAutoRegistrationDroppedChecksSpec extends Specification {
         stopping == failing
     }
 
+    // advancing the virtual time runs the timeout on this thread, so a registration that blocked it would hang the test
+    @Timeout(30)
     void 'a fail-fast registration that times out releases itself before the queued registration starts'() {
         given: 'registrations that time out'
         ApplicationContext timingOut = ApplicationContext.run([
