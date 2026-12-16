@@ -8,6 +8,8 @@ The api:discovery.consul.registration.ConsulAutoRegistration[] class listens for
 
 With this arrangement the responsibility is on the Micronaut application to send TTL callbacks to Consul on a regular basis.
 
+If the Consul agent loses the check or the service, for example after the agent restarts without its data, the next heartbeat registers the service again. The recreated check starts in the state that heartbeat reports: passing for an UP heartbeat, and critical for a DOWN heartbeat, so an unhealthy instance is not advertised as healthy. Following heartbeats update the check with the configured `consul.client.registration.check.id`, or `service:<service id>` by default. Once the application has started to de-register the service, for example during shutdown, a heartbeat answered afterwards does not register it again.
+
 If you prefer you can push the responsibility for health checks to Consul itself by registering an HTTP check:
 
 .Consul HTTP Check Configuration
