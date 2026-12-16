@@ -60,6 +60,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(io.micronaut.context.env.Environment,io.micronaut.discovery.consul.client.v1.ConsulClient,io.micronaut.health.HeartbeatConfiguration,io.micronaut.discovery.consul.ConsulConfiguration,io.micronaut.discovery.ServiceInstanceIdGenerator)" tabindex="0">ConsulAutoRegistration(Environment, ConsulClient, HeartbeatConfiguration, ConsulConfiguration, ServiceInstanceIdGenerator)</a></li>
+<li><a href="#%3Cinit%3E(io.micronaut.context.env.Environment,io.micronaut.discovery.consul.client.v1.ConsulClient,io.micronaut.health.HeartbeatConfiguration,io.micronaut.discovery.consul.ConsulConfiguration,io.micronaut.discovery.ServiceInstanceIdGenerator,java.util.List,java.util.List)" tabindex="0">ConsulAutoRegistration(Environment, ConsulClient, HeartbeatConfiguration, ConsulConfiguration, ServiceInstanceIdGenerator, List, List)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -129,7 +130,20 @@ loadScripts(document, 'script');</script>
  io.micronaut.health.HeartbeatConfiguration&nbsp;heartbeatConfiguration,
  <a href="../ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a>&nbsp;consulConfiguration,
  io.micronaut.discovery.ServiceInstanceIdGenerator&nbsp;idGenerator)</code></div>
-<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-last even-row-color">
+<div class="block"><span class="deprecated-label">Deprecated.</span>
+<div class="deprecation-comment">Use <a href="#%3Cinit%3E(io.micronaut.context.env.Environment,io.micronaut.discovery.consul.client.v1.ConsulClient,io.micronaut.health.HeartbeatConfiguration,io.micronaut.discovery.consul.ConsulConfiguration,io.micronaut.discovery.ServiceInstanceIdGenerator,java.util.List,java.util.List)"><code>ConsulAutoRegistration(Environment, ConsulClient, HeartbeatConfiguration, ConsulConfiguration, ServiceInstanceIdGenerator, List, List)</code></a> instead</div>
+</div>
+</div>
+<div class="col-first odd-row-color"><code>protected </code></div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(io.micronaut.context.env.Environment,io.micronaut.discovery.consul.client.v1.ConsulClient,io.micronaut.health.HeartbeatConfiguration,io.micronaut.discovery.consul.ConsulConfiguration,io.micronaut.discovery.ServiceInstanceIdGenerator,java.util.List,java.util.List)" class="member-name-link">ConsulAutoRegistration</a><wbr>(io.micronaut.context.env.Environment&nbsp;environment,
+ <a href="../client/v1/ConsulClient.html" title="interface in io.micronaut.discovery.consul.client.v1">ConsulClient</a>&nbsp;consulClient,
+ io.micronaut.health.HeartbeatConfiguration&nbsp;heartbeatConfiguration,
+ <a href="../ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a>&nbsp;consulConfiguration,
+ io.micronaut.discovery.ServiceInstanceIdGenerator&nbsp;idGenerator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ConsulCheckConfiguration.html" title="class in io.micronaut.discovery.consul.registration">ConsulCheckConfiguration</a>&gt;&nbsp;checkConfigurations,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ConsulCheckCustomizer.html" title="interface in io.micronaut.discovery.consul.registration">ConsulCheckCustomizer</a>&gt;&nbsp;checkCustomizers)</code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -184,11 +198,15 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="&lt;init&gt;(io.micronaut.context.env.Environment,io.micronaut.discovery.consul.client.v1.ConsulClient,io.micronaut.health.HeartbeatConfiguration,io.micronaut.discovery.consul.ConsulConfiguration,io.micronaut.discovery.ServiceInstanceIdGenerator)">
 <h3>ConsulAutoRegistration</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">protected</span>&nbsp;<span class="element-name">ConsulAutoRegistration</span><wbr><span class="parameters">(io.micronaut.context.env.Environment&nbsp;environment,
+<div class="member-signature"><span class="annotations"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Deprecated.html" title="class or interface in java.lang" class="external-link">@Deprecated</a>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Deprecated.html#since()" title="class or interface in java.lang" class="external-link">since</a>="5.3.0")
+</span><span class="modifiers">protected</span>&nbsp;<span class="element-name">ConsulAutoRegistration</span><wbr><span class="parameters">(io.micronaut.context.env.Environment&nbsp;environment,
  <a href="../client/v1/ConsulClient.html" title="interface in io.micronaut.discovery.consul.client.v1">ConsulClient</a>&nbsp;consulClient,
  io.micronaut.health.HeartbeatConfiguration&nbsp;heartbeatConfiguration,
  <a href="../ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a>&nbsp;consulConfiguration,
  io.micronaut.discovery.ServiceInstanceIdGenerator&nbsp;idGenerator)</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated.</span>
+<div class="deprecation-comment">Use <a href="#%3Cinit%3E(io.micronaut.context.env.Environment,io.micronaut.discovery.consul.client.v1.ConsulClient,io.micronaut.health.HeartbeatConfiguration,io.micronaut.discovery.consul.ConsulConfiguration,io.micronaut.discovery.ServiceInstanceIdGenerator,java.util.List,java.util.List)"><code>ConsulAutoRegistration(Environment, ConsulClient, HeartbeatConfiguration, ConsulConfiguration, ServiceInstanceIdGenerator, List, List)</code></a> instead</div>
+</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>environment</code> - The environment</dd>
@@ -196,6 +214,33 @@ loadScripts(document, 'script');</script>
 <dd><code>heartbeatConfiguration</code> - The heartbeat configuration</dd>
 <dd><code>consulConfiguration</code> - The Consul configuration</dd>
 <dd><code>idGenerator</code> - The id generator</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="&lt;init&gt;(io.micronaut.context.env.Environment,io.micronaut.discovery.consul.client.v1.ConsulClient,io.micronaut.health.HeartbeatConfiguration,io.micronaut.discovery.consul.ConsulConfiguration,io.micronaut.discovery.ServiceInstanceIdGenerator,java.util.List,java.util.List)">
+<h3>ConsulAutoRegistration</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Inject
+</span><span class="modifiers">protected</span>&nbsp;<span class="element-name">ConsulAutoRegistration</span><wbr><span class="parameters">(io.micronaut.context.env.Environment&nbsp;environment,
+ <a href="../client/v1/ConsulClient.html" title="interface in io.micronaut.discovery.consul.client.v1">ConsulClient</a>&nbsp;consulClient,
+ io.micronaut.health.HeartbeatConfiguration&nbsp;heartbeatConfiguration,
+ <a href="../ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a>&nbsp;consulConfiguration,
+ io.micronaut.discovery.ServiceInstanceIdGenerator&nbsp;idGenerator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ConsulCheckConfiguration.html" title="class in io.micronaut.discovery.consul.registration">ConsulCheckConfiguration</a>&gt;&nbsp;checkConfigurations,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ConsulCheckCustomizer.html" title="interface in io.micronaut.discovery.consul.registration">ConsulCheckCustomizer</a>&gt;&nbsp;checkCustomizers)</span></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>environment</code> - The environment</dd>
+<dd><code>consulClient</code> - The Consul client</dd>
+<dd><code>heartbeatConfiguration</code> - The heartbeat configuration</dd>
+<dd><code>consulConfiguration</code> - The Consul configuration</dd>
+<dd><code>idGenerator</code> - The id generator</dd>
+<dd><code>checkConfigurations</code> - The additional checks configured under <a href="ConsulCheckConfiguration.html#PREFIX">"consul.client.registration.checks"</a></dd>
+<dd><code>checkCustomizers</code> - The customizers of the registered checks</dd>
+<dt>Since:</dt>
+<dd>5.3.0</dd>
 </dl>
 </div>
 </section>

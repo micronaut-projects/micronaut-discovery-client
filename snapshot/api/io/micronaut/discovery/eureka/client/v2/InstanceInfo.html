@@ -139,7 +139,11 @@ loadScripts(document, 'script');</script>
 implements <a href="ConfigurableInstanceInfo.html" title="interface in io.micronaut.discovery.eureka.client.v2">ConfigurableInstanceInfo</a></span></div>
 <div class="block">Represents an application instance in Eureka. See https://github.com/Netflix/eureka/wiki/Eureka-REST-operations.
 <p>
-Based on https://github.com/Netflix/eureka/blob/master/eureka-client/src/main/java/com/netflix/appinfo/InstanceInfo.java</div>
+Based on https://github.com/Netflix/eureka/blob/master/eureka-client/src/main/java/com/netflix/appinfo/InstanceInfo.java
+
+<p>
+The Eureka REST API wraps a single instance in an <code>instance</code> member. The <a href="EurekaClient.html" title="interface in io.micronaut.discovery.eureka.client.v2"><code>EurekaClient</code></a> adds and
+removes that wrapper, so this type maps the instance itself and can also be used inside an <a href="ApplicationInfo.html" title="class in io.micronaut.discovery.eureka.client.v2"><code>ApplicationInfo</code></a>.</div>
 <dl class="notes">
 <dt>Since:</dt>
 <dd>1.0</dd>

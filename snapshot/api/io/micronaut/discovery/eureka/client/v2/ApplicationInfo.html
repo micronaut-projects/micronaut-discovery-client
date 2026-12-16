@@ -77,7 +77,10 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public class </span><span class="element-name type-name-label">ApplicationInfo</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Models application info exposed by Eureka.</div>
+<div class="block">Models application info exposed by Eureka.
+<p>
+The Eureka REST API wraps a single application in an <code>application</code> member. The <a href="EurekaClient.html" title="interface in io.micronaut.discovery.eureka.client.v2"><code>EurekaClient</code></a> adds
+and removes that wrapper, so this type maps the application itself.</div>
 <dl class="notes">
 <dt>Since:</dt>
 <dd>1.0</dd>

@@ -71,6 +71,8 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#getConsistencyMode()" tabindex="0">getConsistencyMode()</a></li>
+<li><a href="#setConsistencyMode(io.micronaut.discovery.consul.client.v1.ConsistencyMode)" tabindex="0">setConsistencyMode(ConsistencyMode)</a></li>
 <li><a href="#getDatacenter()" tabindex="0">getDatacenter()</a></li>
 <li><a href="#setDatacenter(java.lang.String)" tabindex="0">setDatacenter(String)</a></li>
 </ol>
@@ -166,11 +168,19 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getDatacenter()" class="member-name-link">getDatacenter</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="client/v1/ConsistencyMode.html" title="enum class in io.micronaut.discovery.consul.client.v1">ConsistencyMode</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getConsistencyMode()" class="member-name-link">getConsistencyMode</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">The consistency mode used to read configuration from the Consul KV store.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getDatacenter()" class="member-name-link">getDatacenter</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">The data center to use to read configuration.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setConsistencyMode(io.micronaut.discovery.consul.client.v1.ConsistencyMode)" class="member-name-link">setConsistencyMode</a><wbr>(<a href="client/v1/ConsistencyMode.html" title="enum class in io.micronaut.discovery.consul.client.v1">ConsistencyMode</a>&nbsp;consistencyMode)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setDatacenter(java.lang.String)" class="member-name-link">setDatacenter</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;datacenter)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
@@ -235,6 +245,36 @@ loadScripts(document, 'script');</script>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="getConsistencyMode()">
+<h3>getConsistencyMode</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="client/v1/ConsistencyMode.html" title="enum class in io.micronaut.discovery.consul.client.v1">ConsistencyMode</a></span>&nbsp;<span class="element-name">getConsistencyMode</span>()</div>
+<div class="block">The consistency mode used to read configuration from the Consul KV store. Defaults to
+<a href="client/v1/ConsistencyMode.html#DEFAULT"><code>ConsistencyMode.DEFAULT</code></a>, which sends neither the <code>consistent</code> nor the <code>stale</code> flag.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>The consistency mode</dd>
+<dt>Since:</dt>
+<dd>5.3.0</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="setConsistencyMode(io.micronaut.discovery.consul.client.v1.ConsistencyMode)">
+<h3>setConsistencyMode</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setConsistencyMode</span><wbr><span class="parameters">(<a href="client/v1/ConsistencyMode.html" title="enum class in io.micronaut.discovery.consul.client.v1">ConsistencyMode</a>&nbsp;consistencyMode)</span></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>consistencyMode</code> - The consistency mode used to read configuration from the Consul KV store</dd>
+<dt>Since:</dt>
+<dd>5.3.0</dd>
+</dl>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="getDatacenter()">
 <h3>getDatacenter</h3>

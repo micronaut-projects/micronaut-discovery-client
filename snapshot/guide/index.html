@@ -113,21 +113,27 @@
         
         <div class="toc-item" style="margin-left:10px" id="toc-item-serviceDiscoveryConsulControllingIpHostRegistration"><a href="#serviceDiscoveryConsulControllingIpHostRegistration"><strong>4.6</strong><span>Controlling IP/Host Registration</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-distributedConfigurationConsul"><a href="#distributedConfigurationConsul"><strong>4.7</strong><span>Distributed Configuration with Consul</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-serviceDiscoveryConsulConnectingOverHttps"><a href="#serviceDiscoveryConsulConnectingOverHttps"><strong>4.7</strong><span>Connecting to Consul over HTTPS</span></a></div>
         
-        <div class="toc-item" style="margin-left:20px" id="toc-item-distributedConfigurationConsulImportingConsulConfiguration"><a href="#distributedConfigurationConsulImportingConsulConfiguration"><strong>4.7.1</strong><span>Importing Consul Configuration</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-serviceDiscoveryConsulDisablingConsul"><a href="#serviceDiscoveryConsulDisablingConsul"><strong>4.8</strong><span>Disabling Consul</span></a></div>
         
-        <div class="toc-item" style="margin-left:20px" id="toc-item-distributedConfigurationConsulConsulImportUriReference"><a href="#distributedConfigurationConsulConsulImportUriReference"><strong>4.7.2</strong><span>Consul Import URI Reference</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-distributedConfigurationConsul"><a href="#distributedConfigurationConsul"><strong>4.9</strong><span>Distributed Configuration with Consul</span></a></div>
         
-        <div class="toc-item" style="margin-left:20px" id="toc-item-distributedConfigurationConsulLegacyBootstrapConfiguration"><a href="#distributedConfigurationConsulLegacyBootstrapConfiguration"><strong>4.7.3</strong><span>Legacy Bootstrap Configuration</span></a></div>
+        <div class="toc-item" style="margin-left:20px" id="toc-item-distributedConfigurationConsulImportingConsulConfiguration"><a href="#distributedConfigurationConsulImportingConsulConfiguration"><strong>4.9.1</strong><span>Importing Consul Configuration</span></a></div>
         
-        <div class="toc-item" style="margin-left:30px" id="toc-item-distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsKeyValuePairs"><a href="#distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsKeyValuePairs"><strong>4.7.3.1</strong><span>Storing Configuration as Key/Value Pairs</span></a></div>
+        <div class="toc-item" style="margin-left:20px" id="toc-item-distributedConfigurationConsulConsulImportUriReference"><a href="#distributedConfigurationConsulConsulImportUriReference"><strong>4.9.2</strong><span>Consul Import URI Reference</span></a></div>
         
-        <div class="toc-item" style="margin-left:30px" id="toc-item-distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationInYamlJsonOrPropertiesFormat"><a href="#distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationInYamlJsonOrPropertiesFormat"><strong>4.7.3.2</strong><span>Storing Configuration in YAML, JSON, or Properties Format</span></a></div>
+        <div class="toc-item" style="margin-left:20px" id="toc-item-distributedConfigurationConsulRetryingConsulImports"><a href="#distributedConfigurationConsulRetryingConsulImports"><strong>4.9.3</strong><span>Retrying Consul Imports</span></a></div>
         
-        <div class="toc-item" style="margin-left:30px" id="toc-item-distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsFileReferences"><a href="#distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsFileReferences"><strong>4.7.3.3</strong><span>Storing Configuration as File References</span></a></div>
+        <div class="toc-item" style="margin-left:20px" id="toc-item-distributedConfigurationConsulLegacyBootstrapConfiguration"><a href="#distributedConfigurationConsulLegacyBootstrapConfiguration"><strong>4.9.4</strong><span>Legacy Bootstrap Configuration</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-serviceDiscoveryConsulConsulWatch"><a href="#serviceDiscoveryConsulConsulWatch"><strong>4.8</strong><span>Consul Watch</span></a></div>
+        <div class="toc-item" style="margin-left:30px" id="toc-item-distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsKeyValuePairs"><a href="#distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsKeyValuePairs"><strong>4.9.4.1</strong><span>Storing Configuration as Key/Value Pairs</span></a></div>
+        
+        <div class="toc-item" style="margin-left:30px" id="toc-item-distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationInYamlJsonOrPropertiesFormat"><a href="#distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationInYamlJsonOrPropertiesFormat"><strong>4.9.4.2</strong><span>Storing Configuration in YAML, JSON, or Properties Format</span></a></div>
+        
+        <div class="toc-item" style="margin-left:30px" id="toc-item-distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsFileReferences"><a href="#distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsFileReferences"><strong>4.9.4.3</strong><span>Storing Configuration as File References</span></a></div>
+        
+        <div class="toc-item" style="margin-left:10px" id="toc-item-serviceDiscoveryConsulConsulWatch"><a href="#serviceDiscoveryConsulConsulWatch"><strong>4.10</strong><span>Consul Watch</span></a></div>
         
         <div class="toc-item" style="margin-left:0px" id="toc-item-serviceDiscoveryEureka"><a href="#serviceDiscoveryEureka"><strong>5</strong><span>Eureka Support</span></a></div>
         
@@ -622,7 +628,7 @@ You could also simply set <code>consul.client.host</code> and <code>consul.clien
 </table>
 </div>
 <div class="paragraph">
-<p>By default registering with Consul is disabled hence you should set <code>consul.client.registration.enabled</code> to <code>true</code>. Note that you may wish to do this only in your production configuration.</p>
+<p>Registration is enabled by default (<code>consul.client.registration.enabled</code> defaults to <code>true</code>) once Consul is configured. Set it to <code>false</code> in environments that should not register, such as tests. See <a href="#serviceDiscoveryConsulDisablingConsul">Disabling Consul</a> for the other Consul features you may want to switch off.</p>
 </div>
 <div class="admonitionblock warning">
 <table>
@@ -717,6 +723,8 @@ id = "${random.shortuuid}"</code></pre>
 </div>
 
 
+<div id="preamble">
+<div class="sectionbody">
 <div class="paragraph">
 <p>The <a href="../api/io/micronaut/discovery/consul/ConsulConfiguration.html">ConsulConfiguration</a> class features a range of customization options for altering how an instance registers with Consul. You can customize the tags, the retry attempts, the fail fast behaviour and so on.</p>
 </div>
@@ -875,6 +883,317 @@ consul {
 </li>
 </ul>
 </div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_registering_additional_checks">Registering Additional Checks</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Besides the default TTL or HTTP check (see <a href="#serviceDiscoveryConsulConsulHealthChecks">Consul Health Checks</a>) you can register additional <a href="https://developer.hashicorp.com/consul/docs/services/usage/checks">checks</a> with the service, for example to let Consul monitor a dependency of the application separately from its overall health. Since 5.3.0, each entry under <code>consul.client.registration.checks</code> registers an additional check, configured by <a href="../api/io/micronaut/discovery/consul/registration/ConsulCheckConfiguration.html">ConsulCheckConfiguration</a>:</p>
+</div>
+<div class="openblock">
+<div class="title">Registering Additional Consul Checks</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">consul.client.registration.checks.database.tcp=localhost:5432
+consul.client.registration.checks.database.interval=10s
+consul.client.registration.checks.database.timeout=1s
+consul.client.registration.checks.readiness.http=/health/readiness
+consul.client.registration.checks.readiness.interval=15s
+consul.client.registration.checks.readiness.headers.X-Api-Key[0]=secret
+consul.client.registration.checks.grpc.grpc=localhost:9090
+consul.client.registration.checks.grpc.grpc-use-tls=true
+consul.client.registration.checks.batch.ttl=5m
+consul.client.registration.checks.batch.notes=Updated by the nightly batch job</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">consul:
+  client:
+    registration:
+      checks:
+        database:
+          tcp: localhost:5432
+          interval: 10s
+          timeout: 1s
+        readiness:
+          http: /health/readiness
+          interval: 15s
+          headers:
+            X-Api-Key:
+              - secret
+        grpc:
+          grpc: localhost:9090
+          grpc-use-tls: true
+        batch:
+          ttl: 5m
+          notes: Updated by the nightly batch job</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[consul.client.registration.checks.database]
+tcp = "localhost:5432"
+interval = "10s"
+timeout = "1s"
+
+[consul.client.registration.checks.readiness]
+http = "/health/readiness"
+interval = "15s"
+
+[consul.client.registration.checks.readiness.headers]
+X-Api-Key = ["secret"]
+
+[consul.client.registration.checks.grpc]
+grpc = "localhost:9090"
+grpc-use-tls = true
+
+[consul.client.registration.checks.batch]
+ttl = "5m"
+notes = "Updated by the nightly batch job"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">consul {
+  client {
+    registration {
+      checks {
+        database {
+          tcp = "localhost:5432"
+          interval = "10s"
+          timeout = "1s"
+        }
+        readiness {
+          http = "/health/readiness"
+          interval = "15s"
+          headers {
+            XApiKey = ["secret"]
+          }
+        }
+        grpc {
+          grpc = "localhost:9090"
+          grpcUseTls = true
+        }
+        batch {
+          ttl = "5m"
+          notes = "Updated by the nightly batch job"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  consul {
+    client {
+      registration {
+        checks {
+          database {
+            tcp = "localhost:5432"
+            interval = "10s"
+            timeout = "1s"
+          }
+          readiness {
+            http = "/health/readiness"
+            interval = "15s"
+            headers {
+              X-Api-Key = ["secret"]
+            }
+          }
+          grpc {
+            grpc = "localhost:9090"
+            grpc-use-tls = true
+          }
+          batch {
+            ttl = "5m"
+            notes = "Updated by the nightly batch job"
+          }
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "consul": {
+    "client": {
+      "registration": {
+        "checks": {
+          "database": {
+            "tcp": "localhost:5432",
+            "interval": "10s",
+            "timeout": "1s"
+          },
+          "readiness": {
+            "http": "/health/readiness",
+            "interval": "15s",
+            "headers": {
+              "X-Api-Key": ["secret"]
+            }
+          },
+          "grpc": {
+            "grpc": "localhost:9090",
+            "grpc-use-tls": true
+          },
+          "batch": {
+            "ttl": "5m",
+            "notes": "Updated by the nightly batch job"
+          }
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Each check must define exactly one of <code>http</code>, <code>tcp</code>, <code>grpc</code> or <code>ttl</code>, which determines the type of the check:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>http</code> - the URL Consul sends a request to. A value without a scheme, such as <code>/health/readiness</code>, is resolved against the URL of the registered server. Its query may contain absolute URLs, such as <code>/ready?target=https://example.org</code>. Use <code>method</code>, <code>headers</code> and <code>tls-skip-verify</code> to customize the request.</p>
+</li>
+<li>
+<p><code>tcp</code> - the <code>host:port</code> Consul opens a TCP connection to.</p>
+</li>
+<li>
+<p><code>grpc</code> - the endpoint of a service that implements the <a href="https://github.com/grpc/grpc/blob/master/doc/health-checking.md">gRPC health checking protocol</a>, optionally followed by <code>/</code> and the name of the service. Set <code>grpc-use-tls</code> to use TLS.</p>
+</li>
+<li>
+<p><code>ttl</code> - registers a TTL check. The application is responsible for updating the check before the TTL expires, for example with <code>ConsulClient.pass(checkId)</code>. Like the other methods of the client it returns a <code>Publisher</code> that does nothing until it is subscribed to, so subscribe to it, for example with <code>Mono.from(consulClient.pass(checkId)).subscribe()</code>, or return it from a reactive method that is subscribed.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>HTTP, TCP and gRPC checks run every <code>interval</code> (15 seconds by default) and can define a <code>timeout</code>. Durations are sent to Consul with their full precision, down to nanoseconds. All checks support <code>notes</code>, the initial <code>status</code>, <code>deregister-critical-service-after</code> and <code>enabled</code>. The name of the configuration entry is the name of the check, and the ID of the check defaults to <code>service:&lt;service id&gt;:&lt;name&gt;</code>, which keeps it unique when several instances of the application register with the same Consul agent. Use <code>id</code> to set a different ID.</p>
+</div>
+<div class="paragraph">
+<p>Keep in mind that the checks run on the Consul agent, so hosts such as <code>localhost</code> are resolved by the agent.</p>
+</div>
+<div class="sect2">
+<h3 id="_customizing_checks_programmatically">Customizing Checks Programmatically</h3>
+<div class="paragraph">
+<p>To add, modify or remove checks in code, register a bean of type <a href="../api/io/micronaut/discovery/consul/registration/ConsulCheckCustomizer.html">ConsulCheckCustomizer</a>. Customizers are invoked every time the service registers, after the default check and the configured checks were created:</p>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Adding a Consul Check Programmatically</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import io.micronaut.discovery.ServiceInstance;
+import io.micronaut.discovery.consul.client.v1.ConsulCheck;
+import io.micronaut.discovery.consul.registration.ConsulCheckCustomizer;
+import jakarta.inject.Singleton;
+
+import java.util.List;
+
+@Singleton
+class RedisCheckCustomizer implements ConsulCheckCustomizer {
+
+    @Override
+    public void customize(ServiceInstance instance, String serviceId, List&lt;ConsulCheck&gt; checks) {
+        ConsulCheck check = new ConsulCheck();
+        check.setId("service:" + serviceId + ":redis");
+        check.setName("redis");
+        check.setTcp("localhost:6379");
+        check.setInterval("10s");
+        checks.add(check);
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Adding a Consul Check Programmatically</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">from jakarta.inject import Singleton
+from micronaut.discovery import ServiceInstance
+from micronaut.discovery.consul.client.v1 import ConsulCheck
+from micronaut.discovery.consul.registration import ConsulCheckCustomizer
+
+@Singleton
+class RedisCheckCustomizer(ConsulCheckCustomizer):
+
+    def customize(self, instance: ServiceInstance, service_id: str, checks: list[ConsulCheck]) -&gt; None:
+        check = ConsulCheck()
+        check.setId(f"service:{service_id}:redis")
+        check.setName("redis")
+        check.setTcp("localhost:6379")
+        check.setInterval("10s")
+        checks.append(check)</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Adding a Consul Check Programmatically</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="kotlin">import io.micronaut.discovery.ServiceInstance
+import io.micronaut.discovery.consul.client.v1.ConsulCheck
+import io.micronaut.discovery.consul.registration.ConsulCheckCustomizer
+import jakarta.inject.Singleton
+
+@Singleton
+class RedisCheckCustomizer : ConsulCheckCustomizer {
+
+    override fun customize(instance: ServiceInstance, serviceId: String, checks: MutableList&lt;ConsulCheck&gt;) {
+        checks += ConsulCheck().apply {
+            id = "service:$serviceId:redis"
+            name = "redis"
+            tcp = "localhost:6379"
+            interval = "10s"
+        }
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Adding a Consul Check Programmatically</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">import io.micronaut.discovery.ServiceInstance
+import io.micronaut.discovery.consul.client.v1.ConsulCheck
+import io.micronaut.discovery.consul.registration.ConsulCheckCustomizer
+import jakarta.inject.Singleton
+
+@Singleton
+class RedisCheckCustomizer implements ConsulCheckCustomizer {
+
+    @Override
+    void customize(ServiceInstance instance, String serviceId, List&lt;ConsulCheck&gt; checks) {
+        checks &lt;&lt; new ConsulCheck(
+                id: "service:${serviceId}:redis",
+                name: "redis",
+                tcp: "localhost:6379",
+                interval: "10s")
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>When the service registers again, for example after the Consul agent lost it, the checks that the application registered before and that a customizer no longer adds are deregistered, because Consul keeps the checks of a previous registration of the same service ID.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+The TTL heartbeat reports the health of the application to the default check, whose ID is the configured <code>consul.client.registration.check.id</code> or <code>service:&lt;service id&gt;</code>. Customizers must not change the ID of that check or remove it.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+</div>
 
 <h2 id="serviceDiscoveryConsulDiscoveryServicesFromConsul"><a class="anchor" href="#serviceDiscoveryConsulDiscoveryServicesFromConsul"></a>4.4 Discovery Services from Consul</h2>
 
@@ -885,6 +1204,8 @@ consul {
 </div>
 
 
+<div id="preamble">
+<div class="sectionbody">
 <div class="paragraph">
 <p>To discovery other services you could manually interact with the <a href="https://docs.micronaut.io/latest/api/io/micronaut/discovery/DiscoveryClient">DiscoveryClient</a>, however typically instead you use the <a href="https://docs.micronaut.io/latest/guide/index.html#clientAnnotation">Client Annotation</a> to declare how an HTTP client maps to a service.</p>
 </div>
@@ -1035,6 +1356,200 @@ class HelloService {
 }</code></pre>
 </div>
 </div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_filtering_discovered_instances">Filtering Discovered Instances</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>By default service instances are looked up with Consul&#8217;s <code>/v1/health/service/{service}</code> endpoint without any tag or filter. The following <code>consul.client.discovery</code> settings narrow down and tune that query:</p>
+</div>
+<div class="openblock">
+<div class="title">Filtering Discovered Instances</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">consul.client.discovery.passing=true
+consul.client.discovery.consistency-mode=stale
+consul.client.discovery.query-tags.inventory[0]=primary
+consul.client.discovery.query-tags.inventory[1]=v2
+consul.client.discovery.default-query-tags[0]=production
+consul.client.discovery.filters.inventory=Service.Meta.version == "2"
+consul.client.discovery.default-filter="canary" not in Service.Tags
+consul.client.discovery.datacenters.inventory=dc2</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">consul:
+  client:
+    discovery:
+      passing: true
+      consistency-mode: stale
+      query-tags:
+        inventory:
+          - primary
+          - v2
+      default-query-tags:
+        - production
+      filters:
+        inventory: 'Service.Meta.version == "2"'
+      default-filter: '"canary" not in Service.Tags'
+      datacenters:
+        inventory: dc2</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[consul.client.discovery]
+passing = true
+consistency-mode = "stale"
+default-query-tags = ["production"]
+default-filter = ""canary" not in Service.Tags"
+
+[consul.client.discovery.query-tags]
+inventory = ["primary", "v2"]
+
+[consul.client.discovery.filters]
+inventory = "Service.Meta.version == "2""
+
+[consul.client.discovery.datacenters]
+inventory = "dc2"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">consul {
+  client {
+    discovery {
+      passing = true
+      consistencyMode = "stale"
+      queryTags {
+        inventory = ["primary", "v2"]
+      }
+      defaultQueryTags = ["production"]
+      filters {
+        inventory = "Service.Meta.version == \"2\""
+      }
+      defaultFilter = "\"canary\" not in Service.Tags"
+      datacenters {
+        inventory = "dc2"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  consul {
+    client {
+      discovery {
+        passing = true
+        consistency-mode = "stale"
+        query-tags {
+          inventory = ["primary", "v2"]
+        }
+        default-query-tags = ["production"]
+        filters {
+          inventory = "Service.Meta.version == \"2\""
+        }
+        default-filter = "\"canary\" not in Service.Tags"
+        datacenters {
+          inventory = "dc2"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "consul": {
+    "client": {
+      "discovery": {
+        "passing": true,
+        "consistency-mode": "stale",
+        "query-tags": {
+          "inventory": ["primary", "v2"]
+        },
+        "default-query-tags": ["production"],
+        "filters": {
+          "inventory": "Service.Meta.version == \"2\""
+        },
+        "default-filter": "\"canary\" not in Service.Tags",
+        "datacenters": {
+          "inventory": "dc2"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>passing</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Only return instances whose health checks are all passing (default <code>false</code>).</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>query-tags</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A map of service ID to the tags to query with. Only instances that carry every tag are returned. Each tag is sent as a repeated <code>tag</code> query parameter.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>default-query-tags</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The tags to query with for services that have no entry in either <code>query-tags</code> or the deprecated <code>tags</code> map.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>tags</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Deprecated: a map of service ID to a single tag. Use <code>query-tags</code> instead. It is still honored when a service has no entry in <code>query-tags</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>filters</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A map of service ID to a <a href="https://developer.hashicorp.com/consul/api-docs/features/filtering">Consul filter expression</a> sent as the <code>filter</code> query parameter.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>default-filter</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The filter expression to use for services that have no entry in <code>filters</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>consistency-mode</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The <a href="https://developer.hashicorp.com/consul/api-docs/features/consistency">consistency mode</a> of the query: <code>default</code>, <code>consistent</code> (sends the <code>consistent</code> flag) or <code>stale</code> (sends the <code>stale</code> flag, allowing any Consul server to answer).</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>datacenters</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A map of service ID to the data center to query.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>schemes</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A map of service ID to the scheme (<code>http</code> or <code>https</code>) used to call the instances (default <code>http</code>).</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>These settings correspond to the <code>server-list-query-tags</code>, <code>default-query-tag</code>, <code>query-passing</code> and <code>consistency-mode</code> settings of Spring Cloud Consul.</p>
+</div>
+<div class="paragraph">
+<p>The same options are available programmatically through the <code>findHealthyServices(service, passing, tags, dc, filter, consistencyMode)</code> method of <a href="../api/io/micronaut/discovery/consul/client/v1/ConsulClient.html">ConsulClient</a>.</p>
+</div>
+</div>
+</div>
 
 <h2 id="serviceDiscoveryConsulConsulHealthChecks"><a class="anchor" href="#serviceDiscoveryConsulConsulHealthChecks"></a>4.5 Consul Health Checks</h2>
 
@@ -1056,6 +1571,9 @@ class HelloService {
 </div>
 <div class="paragraph">
 <p>With this arrangement the responsibility is on the Micronaut application to send TTL callbacks to Consul on a regular basis.</p>
+</div>
+<div class="paragraph">
+<p>If the Consul agent loses the check or the service, for example after the agent restarts without its data, the next heartbeat registers the service again. The recreated check starts in the state that heartbeat reports: passing for an UP heartbeat, and critical for a DOWN heartbeat, so an unhealthy instance is not advertised as healthy. Following heartbeats update the check with the configured <code>consul.client.registration.check.id</code>, or <code>service:&lt;service id&gt;</code> by default. Once the application has started to de-register the service, for example during shutdown, a heartbeat answered afterwards does not register it again.</p>
 </div>
 <div class="paragraph">
 <p>If you prefer you can push the responsibility for health checks to Consul itself by registering an HTTP check:</p>
@@ -1130,6 +1648,9 @@ http = true</code></pre>
 </div>
 <div class="paragraph">
 <p>With this configuration option in place Consul will assume responsibility of invoking the Micronaut applications <a href="https://docs.micronaut.io/latest/guide/index.html#healthEndpoint">Health Endpoint</a>.</p>
+</div>
+<div class="paragraph">
+<p>To let Consul monitor more than the overall health of the application, for example a database or a gRPC endpoint, you can register additional HTTP, TCP, gRPC or TTL checks. See <a href="#serviceDiscoveryConsulCustomizingConsulServiceRegistration">Customizing Consul Service Registration</a>.</p>
 </div>
 
 <h2 id="serviceDiscoveryConsulControllingIpHostRegistration"><a class="anchor" href="#serviceDiscoveryConsulControllingIpHostRegistration"></a>4.6 Controlling IP/Host Registration</h2>
@@ -1306,7 +1827,453 @@ http = true</code></pre>
 </div>
 </div>
 
-<h2 id="distributedConfigurationConsul"><a class="anchor" href="#distributedConfigurationConsul"></a>4.7 Distributed Configuration with Consul</h2>
+<h2 id="serviceDiscoveryConsulConnectingOverHttps"><a class="anchor" href="#serviceDiscoveryConsulConnectingOverHttps"></a>4.7 Connecting to Consul over HTTPS</h2>
+
+<div class='contribute-btn'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/serviceDiscoveryConsulConnectingOverHttps.adoc"'>
+        <i class='fa fa-pencil-square-o'></i> Improve this doc
+    </button>
+</div>
+
+
+<div class="paragraph">
+<p>To connect to a Consul agent that is exposed over HTTPS, set <code>consul.client.secure</code> to <code>true</code> and configure the TLS settings of the Consul HTTP client under <code>consul.client.ssl</code>. These settings apply to every Consul request: service registration, health checks, service discovery and distributed configuration.</p>
+</div>
+<div class="openblock">
+<div class="title">Connecting to Consul over HTTPS</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">consul.client.host=consul.example.com
+consul.client.port=8501
+consul.client.secure=true
+consul.client.ssl.protocol=TLSv1.3
+consul.client.ssl.trust-store.path=classpath:consul-truststore.p12
+consul.client.ssl.trust-store.password=changeit
+consul.client.ssl.trust-store.type=PKCS12</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">consul:
+  client:
+    host: consul.example.com
+    port: 8501
+    secure: true
+    ssl:
+      protocol: TLSv1.3
+      trust-store:
+        path: classpath:consul-truststore.p12
+        password: changeit
+        type: PKCS12</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[consul.client]
+host = "consul.example.com"
+port = 8501
+secure = true
+
+[consul.client.ssl]
+protocol = "TLSv1.3"
+
+[consul.client.ssl.trust-store]
+path = "classpath:consul-truststore.p12"
+password = "changeit"
+type = "PKCS12"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">consul {
+  client {
+    host = "consul.example.com"
+    port = 8501
+    secure = true
+    ssl {
+      protocol = "TLSv1.3"
+      trustStore {
+        path = "classpath:consul-truststore.p12"
+        password = "changeit"
+        type = "PKCS12"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  consul {
+    client {
+      host = "consul.example.com"
+      port = 8501
+      secure = true
+      ssl {
+        protocol = "TLSv1.3"
+        trust-store {
+          path = "classpath:consul-truststore.p12"
+          password = "changeit"
+          type = "PKCS12"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "consul": {
+    "client": {
+      "host": "consul.example.com",
+      "port": 8501,
+      "secure": true,
+      "ssl": {
+        "protocol": "TLSv1.3",
+        "trust-store": {
+          "path": "classpath:consul-truststore.p12",
+          "password": "changeit",
+          "type": "PKCS12"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>The <code>consul.client.ssl</code> settings accept the same options as <code>micronaut.http.client.ssl</code>, including <code>key-store</code>, <code>key</code>, <code>trust-store</code>, <code>protocol</code>, <code>protocols</code>, <code>ciphers</code> and <code>handshake-timeout</code>. For example, use <code>key-store</code> and <code>key</code> to present a client certificate when the Consul agent has <code>verify_incoming</code> enabled.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+The Consul client uses its own SSL configuration. It does not read <code>micronaut.http.client.ssl</code> or <code>micronaut.http.services.consul.ssl</code>. When no <code>consul.client.ssl</code> settings are present, the client verifies the Consul agent certificate against the default JDK trust store.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>To trust a self-signed certificate during development only, you can set <code>consul.client.ssl.insecure-trust-all-certificates</code> to <code>true</code>. This disables certificate verification, so configure a trust store instead in production.</p>
+</div>
+<div class="paragraph">
+<p>The <code>consul://</code> <a href="#distributedConfigurationConsulImportingConsulConfiguration">config import</a> builds a separate Consul client from the import declaration. That client reuses the <code>consul.client.ssl</code> settings defined in the configuration that declares the import, so imports trust the same certificates as the rest of the application. When the import is declared in a <code>file:</code> or <code>classpath:</code> file that is itself imported, the <code>consul.client.ssl</code> settings of that file apply as well, with the precedence of the configuration that imports it, so environment variables still take precedence over them. Placeholders in those settings are resolved against the configuration of the application and that file only, not against other imported files: define the values they refer to there.</p>
+</div>
+
+<h2 id="serviceDiscoveryConsulDisablingConsul"><a class="anchor" href="#serviceDiscoveryConsulDisablingConsul"></a>4.8 Disabling Consul</h2>
+
+<div class='contribute-btn'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/serviceDiscoveryConsulDisablingConsul.adoc"'>
+        <i class='fa fa-pencil-square-o'></i> Improve this doc
+    </button>
+</div>
+
+
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>The Consul integration is activated as soon as any <code>consul.client.*</code> property is configured. Once it is active, several independent beans talk to Consul, and each one has its own switch:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 1. Beans that contact Consul</caption>
+<colgroup>
+<col style="width: 28.5714%;">
+<col style="width: 42.8571%;">
+<col style="width: 28.5715%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Bean</th>
+<th class="tableblock halign-left valign-top">Consul requests</th>
+<th class="tableblock halign-left valign-top">Property that turns it off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../api/io/micronaut/discovery/consul/client/v1/ConsulClient.html">ConsulClient</a> and every bean below</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All of the requests below</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>consul.client.enabled: false</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../api/io/micronaut/discovery/consul/registration/ConsulAutoRegistration.html">ConsulAutoRegistration</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Registers the service on startup (<code>PUT /v1/agent/service/register</code>), sends TTL heartbeats (<code>/v1/agent/check/pass/&#8230;&#8203;</code>) and deregisters on shutdown</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>consul.client.registration.enabled: false</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../api/io/micronaut/discovery/consul/health/ConsulHealthIndicator.html">ConsulHealthIndicator</a> (reported as <code>consul</code> by the health endpoint)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reads the Consul leader (<code>GET /v1/status/leader</code>) each time health is checked</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>consul.client.health-check: false</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The discovery client health indicator from <code>micronaut-management</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Lists the services in the catalog (<code>GET /v1/catalog/services</code>) each time health is checked</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>consul.client.discovery.enabled: false</code> or <code>endpoints.health.discovery-client.enabled: false</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Service discovery for clients declared with <code>@Client(id = "&#8230;&#8203;")</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Looks up healthy instances (<code>GET /v1/health/service/&#8230;&#8203;</code>)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>consul.client.discovery.enabled: false</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../api/io/micronaut/discovery/consul/config/ConsulConfigurationClient.html">ConsulConfigurationClient</a> (legacy bootstrap configuration)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reads the configuration key/value paths during startup</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.config-client.enabled: false</code> or <code>consul.client.config.enabled: false</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Consul watch</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Long-polls the watched key/value paths</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Disabled unless <code>consul.client.watch.enabled: true</code> is set, either in the configuration or by a <code>consul://</code> import declared with <code>?watch=true</code>, which sets it in the imported configuration. Remove that option from the import declarations to stop the watch</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Registration is enabled by default. The health indicators run whenever the health endpoint is called and, for applications with a <code>micronaut.application.name</code>, on the schedule of the health monitor (<code>micronaut.health.monitor.enabled</code>).</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<code>micronaut.config-client.enabled</code> only controls the legacy bootstrap configuration client. Setting it to <code>false</code> does not stop registration, the health indicators or service discovery from contacting Consul.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_disabling_consul_completely">Disabling Consul completely</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>To switch off the whole Consul integration, for example in tests, set <code>consul.client.enabled</code> to <code>false</code>, typically in <code>src/test/resources/application-test.yml</code>:</p>
+</div>
+<div class="openblock">
+<div class="title">Disabling every Consul bean</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">consul.client.enabled=false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">consul:
+  client:
+    enabled: false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[consul.client]
+enabled = false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">consul {
+  client {
+    enabled = false
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  consul {
+    client {
+      enabled = false
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "consul": {
+    "client": {
+      "enabled": false
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>With this setting there is no <a href="../api/io/micronaut/discovery/consul/client/v1/ConsulClient.html">ConsulClient</a> bean, so nothing is registered, no Consul health indicator is created and no services are looked up in Consul.</p>
+</div>
+<div class="paragraph">
+<p>If the <a href="#distributedConfigurationConsulLegacyBootstrapConfiguration">legacy bootstrap client</a> is enabled in <code>bootstrap.yml</code>, the bootstrap context reads the configuration from Consul before <code>application-test.yml</code> is loaded. Disable the client in <code>src/test/resources/bootstrap-test.yml</code> as well, so that the tests do not read the configuration from Consul during startup:</p>
+</div>
+<div class="openblock">
+<div class="title">Disabling Consul in the bootstrap context of the tests</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">consul.client.enabled=false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">consul:
+  client:
+    enabled: false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[consul.client]
+enabled = false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">consul {
+  client {
+    enabled = false
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  consul {
+    client {
+      enabled = false
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "consul": {
+    "client": {
+      "enabled": false
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p><code>consul.client.enabled</code> does not affect configuration imported with <code>micronaut.config.import</code>. If your application imports configuration from <code>consul://&#8230;&#8203;</code>, declare that import in a configuration file that the tests do not load, for example <code>application-prod.yml</code>, rather than in <code>application.yml</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_keeping_the_client_but_not_contacting_consul">Keeping the client but not contacting Consul</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>When you need the <a href="../api/io/micronaut/discovery/consul/client/v1/ConsulClient.html">ConsulClient</a> bean but do not want the application to talk to Consul on its own, turn off the individual features instead:</p>
+</div>
+<div class="openblock">
+<div class="title">Keeping the Consul client while disabling registration, discovery and the health check</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">consul.client.registration.enabled=false
+consul.client.discovery.enabled=false
+consul.client.health-check=false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">consul:
+  client:
+    registration:
+      enabled: false
+    discovery:
+      enabled: false
+    health-check: false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[consul.client]
+health-check = false
+
+[consul.client.registration]
+enabled = false
+
+[consul.client.discovery]
+enabled = false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">consul {
+  client {
+    registration {
+      enabled = false
+    }
+    discovery {
+      enabled = false
+    }
+    healthCheck = false
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  consul {
+    client {
+      registration {
+        enabled = false
+      }
+      discovery {
+        enabled = false
+      }
+      health-check = false
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "consul": {
+    "client": {
+      "registration": {
+        "enabled": false
+      },
+      "discovery": {
+        "enabled": false
+      },
+      "health-check": false
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>With registration disabled the health endpoint still includes the <code>consul</code> health indicator, which reports <code>DOWN</code> when Consul cannot be reached. Set <code>consul.client.health-check</code> to <code>false</code> if the health of your application should not depend on Consul, for example when Consul is only used for service discovery or configuration.</p>
+</div>
+</div>
+</div>
+
+<h2 id="distributedConfigurationConsul"><a class="anchor" href="#distributedConfigurationConsul"></a>4.9 Distributed Configuration with Consul</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/distributedConfigurationConsul.adoc"'>
@@ -1339,7 +2306,7 @@ http = true</code></pre>
 <p>The legacy bootstrap <code>ConfigurationClient</code> approach is deprecated. Prefer <code>micronaut.config.import</code> for distributed configuration and use the legacy bootstrap path only during migration.</p>
 </div>
 
-<h2 id="distributedConfigurationConsulImportingConsulConfiguration"><a class="anchor" href="#distributedConfigurationConsulImportingConsulConfiguration"></a>4.7.1 Importing Consul Configuration</h2>
+<h2 id="distributedConfigurationConsulImportingConsulConfiguration"><a class="anchor" href="#distributedConfigurationConsulImportingConsulConfiguration"></a>4.9.1 Importing Consul Configuration</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/distributedConfigurationConsulImportingConsulConfiguration.adoc"'>
@@ -1637,10 +2604,82 @@ import = "consul://localhost:8500/config/application?watch=true"</code></pre>
 <p>When <code>watch=true</code> is used, Consul change notifications trigger an environment refresh so the imported configuration is reloaded and a <code>RefreshEvent</code> is published.</p>
 </div>
 <div class="paragraph">
+<p>For Consul agents that expose the HTTP API only over TLS, set <code>secure=true</code> so the importer uses HTTPS:</p>
+</div>
+<div class="openblock">
+<div class="title">Importing Consul configuration over HTTPS</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.config.import=consul://localhost:8501/config/application?format=yaml&amp;secure=true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  config:
+    import: "consul://localhost:8501/config/application?format=yaml&amp;secure=true"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.config]
+import = "consul://localhost:8501/config/application?format=yaml&amp;secure=true"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  config {
+    'import' = "consul://localhost:8501/config/application?format=yaml&amp;secure=true"
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    config {
+      import = "consul://localhost:8501/config/application?format=yaml&amp;secure=true"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "config": {
+      "import": "consul://localhost:8501/config/application?format=yaml&amp;secure=true"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>When <code>secure=true</code> is combined with <code>watch=true</code>, <code>consul.client.secure</code> is also applied to the application&#8217;s Consul client so that the watcher uses HTTPS as well.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+The <code>secure</code> option only selects the <code>https</code> scheme. The importer uses its own HTTP client, configured with the <code>consul.client.ssl</code> settings of the configuration that declares the import, so it trusts the certificates of the trust store configured there (see <a href="#serviceDiscoveryConsulConnectingOverHttps">Connecting to Consul over HTTPS</a>). When no Consul trust store is configured, the Consul server certificate must be trusted by the JVM default trust store (for example configured with the <code>javax.net.ssl.trustStore</code> system property).
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
 <p>Treat import URIs with embedded credentials as sensitive values and store them accordingly.</p>
 </div>
 
-<h2 id="distributedConfigurationConsulConsulImportUriReference"><a class="anchor" href="#distributedConfigurationConsulConsulImportUriReference"></a>4.7.2 Consul Import URI Reference</h2>
+<h2 id="distributedConfigurationConsulConsulImportUriReference"><a class="anchor" href="#distributedConfigurationConsulConsulImportUriReference"></a>4.9.2 Consul Import URI Reference</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/distributedConfigurationConsulConsulImportUriReference.adoc"'>
@@ -1720,9 +2759,14 @@ import = "consul://localhost:8500/config/application?watch=true"</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Consul ACL token. Prefer URI user-info instead.</p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>secure</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>?secure=true</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Use HTTPS when connecting to Consul (<code>consul.client.secure</code>). Required for TLS-only Consul listeners (for example port <code>8501</code>). Must be <code>true</code> or <code>false</code>: any other value fails the import.</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>fail-fast</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>?fail-fast=false</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Whether failures should abort startup immediately.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Accepted for compatibility with the other importers, but it has no effect on Consul imports: a required import that still fails after its retries always stops the application from starting. See <a href="#distributedConfigurationConsulRetryingConsulImports">Retrying Consul Imports</a>.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>watch</code></p></td>
@@ -1775,7 +2819,275 @@ import = "consul://localhost:8500/config/application?watch=true"</code></pre>
 <p>Consul config import retries are now handled by Micronaut core&#8217;s retryable importer support. Do not combine these import retry settings with separate Consul client retry configuration for the same import path, or retries will be duplicated.</p>
 </div>
 
-<h2 id="distributedConfigurationConsulLegacyBootstrapConfiguration"><a class="anchor" href="#distributedConfigurationConsulLegacyBootstrapConfiguration"></a>4.7.3 Legacy Bootstrap Configuration</h2>
+<h2 id="distributedConfigurationConsulRetryingConsulImports"><a class="anchor" href="#distributedConfigurationConsulRetryingConsulImports"></a>4.9.3 Retrying Consul Imports</h2>
+
+<div class='contribute-btn'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/distributedConfigurationConsulRetryingConsulImports.adoc"'>
+        <i class='fa fa-pencil-square-o'></i> Improve this doc
+    </button>
+</div>
+
+
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>Consul may not be reachable yet when an application starts, for example when both are started at the same time. A <code>consul://</code> import retries a failed read using the <code>retry-*</code> options of the import URI:</p>
+</div>
+<div class="openblock">
+<div class="title">Retrying a Consul import</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.config.import=consul://localhost:8500/config/application?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0&amp;retry-max-delay=30s</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  config:
+    import: "consul://localhost:8500/config/application?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0&amp;retry-max-delay=30s"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.config]
+import = "consul://localhost:8500/config/application?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0&amp;retry-max-delay=30s"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  config {
+    'import' = "consul://localhost:8500/config/application?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0&amp;retry-max-delay=30s"
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    config {
+      import = "consul://localhost:8500/config/application?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0&amp;retry-max-delay=30s"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "config": {
+      "import": "consul://localhost:8500/config/application?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0&amp;retry-max-delay=30s"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>With this configuration a failed import is retried up to five times after the initial attempt. The first retry happens after two seconds and each further delay is multiplied by <code>2.0</code>. <code>retry-max-delay</code> is checked before the next delay is scheduled: once the delays waited so far exceed 30 seconds no further retry is made, so the total wait can go past that threshold. <code>retry-count</code> is an alias for <code>retry-attempts</code>, and <code>retry-jitter</code> randomizes the delays. When no option is given a failed import is retried three times, one second apart, so it is attempted up to four times. See the <a href="#distributedConfigurationConsulConsulImportUriReference">Consul Import URI Reference</a> for the full list of options.</p>
+</div>
+<div class="paragraph">
+<p>Within each attempt the Consul client also retries a failing read a few times before the attempt counts as failed.</p>
+</div>
+<div class="paragraph">
+<p>The retry options are part of the import URI. Properties such as <code>consul.client.config.retry-count</code> and <code>consul.client.config.retry-delay</code> are not applied to <code>consul://</code> imports.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_when_all_attempts_fail">When all attempts fail</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>If the configuration still cannot be read after the last attempt, the import fails and the application does not start. The <code>optional:</code> prefix only skips an import that yields no configuration: its path does not exist in Consul (Consul answers 404), or Consul answers but none of the keys it returns belong to the path, as in the prefix example below. The application then starts without the configuration of that import. The prefix does not hide connection failures or server errors. The <code>fail-fast</code> option is accepted for compatibility with the other importers, but it does not change this behaviour for Consul imports.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_migrating_from_the_legacy_bootstrap_client">Migrating from the legacy bootstrap client</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The <a href="#distributedConfigurationConsulLegacyBootstrapConfiguration">legacy bootstrap client</a>, enabled with <code>micronaut.config-client.enabled: true</code>, does not retry a failed read: the configuration is loaded before retry support is available, so neither <code>consul.client.config.retry-count</code> nor a replacement of <a href="../api/io/micronaut/discovery/consul/config/ConsulConfigurationClient.html">ConsulConfigurationClient</a> annotated with <code>@Retryable</code> has any effect. If Consul may be unavailable while the application starts, move the configuration to an import. For example, the following bootstrap configuration:</p>
+</div>
+<div class="openblock">
+<div class="title">Legacy bootstrap configuration</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.application.name=hello-world
+micronaut.config-client.enabled=true
+consul.client.defaultZone=${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  application:
+    name: hello-world
+  config-client:
+    enabled: true
+consul:
+  client:
+    defaultZone: "${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.application]
+name = "hello-world"
+
+[micronaut.config-client]
+enabled = true
+
+[consul.client]
+defaultZone = "${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  application {
+    name = "hello-world"
+  }
+  configClient {
+    enabled = true
+  }
+}
+consul {
+  client {
+    defaultZone = "${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}"
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    application {
+      name = "hello-world"
+    }
+    config-client {
+      enabled = true
+    }
+  }
+  consul {
+    client {
+      defaultZone = "${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "application": {
+      "name": "hello-world"
+    },
+    "config-client": {
+      "enabled": true
+    }
+  },
+  "consul": {
+    "client": {
+      "defaultZone": "${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>can be replaced by an import in <code>application.yml</code> that names the paths to load and how to retry them, keeping the agent address of <code>defaultZone</code>:</p>
+</div>
+<div class="openblock">
+<div class="title">Equivalent configuration import with retries</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.application.name=hello-world
+micronaut.config.import[0]=optional:consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/application?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0
+micronaut.config.import[1]=optional:consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/hello-world?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  application:
+    name: hello-world
+  config:
+    import:
+      - "optional:consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/application?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0"
+      - "optional:consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/hello-world?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.application]
+name = "hello-world"
+
+[micronaut.config]
+import = [
+  "optional:consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/application?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0",
+  "optional:consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/hello-world?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0",
+]</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  application {
+    name = "hello-world"
+  }
+  config {
+    'import' = ["optional:consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/application?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0", "optional:consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/hello-world?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0"]
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    application {
+      name = "hello-world"
+    }
+    config {
+      import = ["optional:consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/application?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0", "optional:consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/hello-world?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0"]
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "application": {
+      "name": "hello-world"
+    },
+    "config": {
+      "import": ["optional:consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/application?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0", "optional:consul://${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/config/hello-world?retry-attempts=5&amp;retry-delay=2s&amp;retry-multiplier=2.0"]
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Unlike the bootstrap client, an import does not derive the paths from the application name and the active environments. List every path you need, and add the environment-specific paths, such as <code>config/application,prod</code>, to the configuration file of that environment. Both imports are <code>optional:</code>, as the bootstrap client skips a path that does not exist; drop the prefix from a path the application cannot start without, so that its import fails when the path is missing. A path Consul answers 404 for fails after the retries, in case it appears. A read that succeeds but yields no properties fails at once, without retries: Consul reads the keys under a prefix, so <code>config/application</code> also matches <code>config/application,prod/message</code>, which the import then ignores as it is not under <code>config/application/</code>.</p>
+</div>
+</div>
+</div>
+
+<h2 id="distributedConfigurationConsulLegacyBootstrapConfiguration"><a class="anchor" href="#distributedConfigurationConsulLegacyBootstrapConfiguration"></a>4.9.4 Legacy Bootstrap Configuration</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/distributedConfigurationConsulLegacyBootstrapConfiguration.adoc"'>
@@ -1880,8 +3192,86 @@ consul {
 <div class="paragraph">
 <p>After enabling distributed configuration, store the configuration to share in Consul&#8217;s key/value store.</p>
 </div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+The legacy bootstrap client does not retry a failed read from Consul. If Consul may be unavailable while the application starts, see <a href="#distributedConfigurationConsulRetryingConsulImports">Retrying Consul Imports</a> for how to migrate to a configuration import with retries.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>To choose the <a href="https://developer.hashicorp.com/consul/api-docs/features/consistency">consistency mode</a> of the key/value reads, set <code>consul.client.config.consistency-mode</code> to <code>default</code>, <code>consistent</code> or <code>stale</code>:</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">consul.client.config.consistency-mode=stale</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">consul:
+  client:
+    config:
+      consistency-mode: stale</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[consul.client.config]
+consistency-mode = "stale"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">consul {
+  client {
+    config {
+      consistencyMode = "stale"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  consul {
+    client {
+      config {
+        consistency-mode = "stale"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "consul": {
+    "client": {
+      "config": {
+        "consistency-mode": "stale"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>The same option is available programmatically through the <code>readValues(key, datacenter, raw, separator, consistencyMode)</code> method of <a href="../api/io/micronaut/discovery/consul/client/v1/ConsulClient.html">ConsulClient</a>.</p>
+</div>
 
-<h2 id="distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsKeyValuePairs"><a class="anchor" href="#distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsKeyValuePairs"></a>4.7.3.1 Storing Configuration as Key/Value Pairs</h2>
+<h2 id="distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsKeyValuePairs"><a class="anchor" href="#distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsKeyValuePairs"></a>4.9.4.1 Storing Configuration as Key/Value Pairs</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsKeyValuePairs.adoc"'>
@@ -1967,7 +3357,7 @@ Consul keys do not start with a slash. Since Micronaut Core 5.3 the HTTP client 
 <p>With the legacy bootstrap integration enabled, <code>@Value("${foo.bar}")</code> and <code>environment.getProperty(..)</code> can then resolve the value from Consul.</p>
 </div>
 
-<h2 id="distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationInYamlJsonOrPropertiesFormat"><a class="anchor" href="#distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationInYamlJsonOrPropertiesFormat"></a>4.7.3.2 Storing Configuration in YAML, JSON, or Properties Format</h2>
+<h2 id="distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationInYamlJsonOrPropertiesFormat"><a class="anchor" href="#distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationInYamlJsonOrPropertiesFormat"></a>4.9.4.2 Storing Configuration in YAML, JSON, or Properties Format</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationInYamlJsonOrPropertiesFormat.adoc"'>
@@ -2055,7 +3445,7 @@ EOF</code></pre>
 </div>
 </div>
 
-<h2 id="distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsFileReferences"><a class="anchor" href="#distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsFileReferences"></a>4.7.3.3 Storing Configuration as File References</h2>
+<h2 id="distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsFileReferences"><a class="anchor" href="#distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsFileReferences"></a>4.9.4.3 Storing Configuration as File References</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/distributedConfigurationConsulLegacyBootstrapConfigurationStoringConfigurationAsFileReferences.adoc"'>
@@ -2131,7 +3521,7 @@ format = "FILE"</code></pre>
 </div>
 </div>
 
-<h2 id="serviceDiscoveryConsulConsulWatch"><a class="anchor" href="#serviceDiscoveryConsulConsulWatch"></a>4.8 Consul Watch</h2>
+<h2 id="serviceDiscoveryConsulConsulWatch"><a class="anchor" href="#serviceDiscoveryConsulConsulWatch"></a>4.10 Consul Watch</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/serviceDiscoveryConsulConsulWatch.adoc"'>
@@ -2140,6 +3530,8 @@ format = "FILE"</code></pre>
 </div>
 
 
+<div id="preamble">
+<div class="sectionbody">
 <div class="paragraph">
 <p>The watcher calls the <a href="https://developer.hashicorp.com/consul/api-docs/kv">KV Store API</a> to watch all keys used for the distributed configurations,
 using <a href="https://developer.hashicorp.com/consul/api-docs/features/blocking">Blocking Queries</a>
@@ -2165,6 +3557,9 @@ consul.client.defaultZone=${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}
 consul.client.config.format=YAML
 consul.client.config.path=/config
 consul.client.watch.enabled=true
+consul.client.watch.retry-delay-ms=500
+consul.client.watch.max-retry-delay=30s
+consul.client.watch.kv-not-found-log-level=WARN
 consul.client.blocking-queries.max-wait-duration=10m
 consul.client.blocking-queries.delay-duration=50ms</code></pre>
 </div>
@@ -2185,6 +3580,9 @@ consul:
       path: /config
     watch:
       enabled: true
+      retry-delay-ms: 500
+      max-retry-delay: 30s
+      kv-not-found-log-level: WARN
     blocking-queries:
       max-wait-duration: 10m
       delay-duration: 50ms</code></pre>
@@ -2207,6 +3605,9 @@ path = "/config"
 
 [consul.client.watch]
 enabled = true
+retry-delay-ms = 500
+max-retry-delay = "30s"
+kv-not-found-log-level = "WARN"
 
 [consul.client.blocking-queries]
 max-wait-duration = "10m"
@@ -2232,6 +3633,9 @@ consul {
     }
     watch {
       enabled = true
+      retryDelayMs = 500
+      maxRetryDelay = "30s"
+      kvNotFoundLogLevel = "WARN"
     }
     blockingQueries {
       maxWaitDuration = "10m"
@@ -2261,6 +3665,9 @@ consul {
       }
       watch {
         enabled = true
+        retry-delay-ms = 500
+        max-retry-delay = "30s"
+        kv-not-found-log-level = "WARN"
       }
       blocking-queries {
         max-wait-duration = "10m"
@@ -2290,7 +3697,10 @@ consul {
         "path": "/config"
       },
       "watch": {
-        "enabled": true
+        "enabled": true,
+        "retry-delay-ms": 500,
+        "max-retry-delay": "30s",
+        "kv-not-found-log-level": "WARN"
       },
       "blocking-queries": {
         "max-wait-duration": "10m",
@@ -2321,6 +3731,148 @@ consul {
 <p><code>YAML</code></p>
 </li>
 </ul>
+</div>
+<div class="paragraph">
+<p>The following <code>consul.client.watch</code> properties control the watcher:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Default</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>false</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether the watcher is enabled.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>max-retry-attempts</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>-1</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The maximum number of consecutive retries of a failed watch of a KV path before the watch of that path is stopped. A negative value retries indefinitely. The counter is reset each time the watch succeeds.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>retry-delay-ms</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>500</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The base delay in milliseconds before retrying a failed watch. The delay doubles with each consecutive failure, is capped at <code>max-retry-delay</code> and has a random jitter of up to 25% applied, without exceeding <code>max-retry-delay</code>. Must be positive.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>max-retry-delay</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>30s</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The maximum delay between two retries of a failed watch. It is also the interval at which a missing KV path is checked again. Must be at least 1ms.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>kv-not-found-log-level</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>INFO</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The log level (<code>TRACE</code>, <code>DEBUG</code>, <code>INFO</code>, <code>WARN</code> or <code>ERROR</code>) used when a watched KV path does not exist in Consul.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_failure_handling">Failure Handling</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>If a watch request fails, for example because the Consul agent is restarted or temporarily unreachable, the watcher logs a warning and retries the watch of that KV path using exponential backoff, starting from <code>retry-delay-ms</code> and capped at <code>max-retry-delay</code>. By default the watcher retries indefinitely, so it resumes watching once Consul is available again; the first query after a failure does not block, so changes made while Consul was unavailable are detected and a <code>RefreshEvent</code> is published. This also applies when Consul is unavailable before the first successful watch: the first value read is compared with the configuration loaded at startup. To give up after a number of attempts, as Micronaut Discovery Client 4.7.x did by default, set <code>max-retry-attempts</code> to a positive value: once the retries are exhausted, an error is logged and the watch of that KV path is stopped until the application restarts.</p>
+</div>
+<div class="paragraph">
+<p>If a configuration read from Consul cannot be parsed, for example because of malformed YAML, an error is logged and the last valid configuration is kept until the KV is corrected.</p>
+</div>
+<div class="paragraph">
+<p>Read timeouts of a blocking query are expected and the query is simply re-executed after the <code>delay-duration</code>; they do not count as failures.</p>
+</div>
+<div class="paragraph">
+<p>If a watched KV path does not exist in Consul, a message is logged at the level set with <code>kv-not-found-log-level</code>, and the path is checked again every <code>max-retry-delay</code> until it exists. Set the level to <code>WARN</code> or <code>ERROR</code> to make a misconfigured path visible:</p>
+</div>
+<div class="openblock">
+<div class="title">Logging Missing KV Paths as Errors</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">consul.client.watch.enabled=true
+consul.client.watch.kv-not-found-log-level=ERROR</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">consul:
+  client:
+    watch:
+      enabled: true
+      kv-not-found-log-level: ERROR</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[consul.client.watch]
+enabled = true
+kv-not-found-log-level = "ERROR"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">consul {
+  client {
+    watch {
+      enabled = true
+      kvNotFoundLogLevel = "ERROR"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  consul {
+    client {
+      watch {
+        enabled = true
+        kv-not-found-log-level = "ERROR"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "consul": {
+    "client": {
+      "watch": {
+        "enabled": true,
+        "kv-not-found-log-level": "ERROR"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Only property sources loaded when the application started are refreshed. If a KV path that did not exist at startup is created later, the watcher logs it and keeps watching it, but its properties are only loaded once the application is restarted. Deleting a KV path does not remove its properties from the application.
+</td>
+</tr>
+</table>
+</div>
+</div>
 </div>
 
 <h1 id="serviceDiscoveryEureka"><a class="anchor" href="#serviceDiscoveryEureka"></a>5 Eureka Support</h1>
@@ -3769,6 +5321,40 @@ vault {
 </div>
 </div>
 </div>
+<div class="sect1">
+<h2 id="_storing_secrets_in_vault">Storing secrets in Vault</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Micronaut reads each configured path as a single secret of the Vault KV secrets engine, and every key/value pair of that secret becomes a configuration property. Store all the properties of a path together in one secret rather than creating a secret for each property.</p>
+</div>
+<div class="paragraph">
+<p>For example, to provide <code>datasources.default.username</code> and <code>datasources.default.password</code> to an application that imports <code>vault://${VAULT_TOKEN}@localhost:8200/application/prod</code> (the token is read from the <code>VAULT_TOKEN</code> environment variable), write both keys to the <code>application/prod</code> secret of the <code>secret</code> engine:</p>
+</div>
+<div class="listingblock">
+<div class="title">Writing a secret with the Vault CLI</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">vault kv put secret/application/prod datasources.default.username=postgres datasources.default.password=root</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Writing <code>secret/application/prod/datasources.default.username</code> instead creates a separate secret below <code>application/prod</code>, which Micronaut does not read.</p>
+</div>
+<div class="paragraph">
+<p>Secrets are read from the KV version 2 engine named <code>secret</code> unless configured otherwise, using <code>GET /v1/{secret-engine-name}/data/[{path-prefix}/]{path}</code>. For a KV version 1 engine set <code>kv-version</code> to <code>V1</code> (or <code>vault.client.kv-version</code> for the legacy integration), which reads <code>GET /v1/{secret-engine-name}/[{path-prefix}/]{path}</code> instead. The same layout applies to the paths the legacy integration derives from the application name and the active environments.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_vault_server_uri">Vault server URI</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A <code>vault://host:port/&#8230;&#8203;</code> import always connects to Vault over plain HTTP.</p>
+</div>
+<div class="paragraph">
+<p>The legacy integration takes the Vault address from <code>vault.client.uri</code>, which must be a full URL including the scheme, for example <code><a href="http://localhost:8200" class="bare">http://localhost:8200</a></code>. A value without a scheme, such as <code>localhost:8200</code>, is treated as the ID of a service to look up with service discovery, and startup fails with an error such as <code>No bean of type [io.micronaut.http.client.loadbalance.DiscoveryClientLoadBalancerFactory] exists</code>.</p>
+</div>
+</div>
+</div>
 
 <h1 id="breaks"><a class="anchor" href="#breaks"></a>8 Breaking Changes</h1>
 
@@ -3781,6 +5367,46 @@ vault {
 
 <div class="paragraph">
 <p>This section documents breaking changes between Micronaut Discovery Client versions:</p>
+</div>
+<div class="sect2">
+<h3 id="_micronaut_discovery_client_5_3_0">Micronaut Discovery Client 5.3.0</h3>
+<div class="sect3">
+<h4 id="_disabling_consul_in_tests">Disabling Consul in tests</h4>
+<div class="paragraph">
+<p><code>micronaut.config-client.enabled: false</code> only disables the legacy bootstrap configuration client. If Consul is configured, other beans still contact it: the service is registered on startup, the <code>consul</code> health indicator reads the Consul leader, and the discovery client health indicator and <code>@Client(id = "&#8230;&#8203;")</code> lookups query the catalog. Applications that used <code>micronaut.config-client.enabled: false</code> to keep tests away from Consul should set <code>consul.client.enabled: false</code> instead, which disables the whole Consul integration. See <a href="#serviceDiscoveryConsulDisablingConsul">Disabling Consul</a> for the individual switches.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_vault_kv_version_default">Vault KV version default</h4>
+<div class="paragraph">
+<p>Vault configuration now uses the KV version 2 engine when <code>kv-version</code> (or <code>vault.client.kv-version</code>) is not set, as documented. Previously, no Vault client was created unless the KV version was set explicitly.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_eureka_and_micronaut_serialization">Eureka and Micronaut Serialization</h4>
+<div class="paragraph">
+<p>The Eureka client now works with Micronaut Serialization as well as Jackson Databind, and in GraalVM native images. The Eureka model classes are introspected, and the JSON the client sends and reads matches the Eureka REST API with both libraries:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>The client adds and removes the <code>instance</code>, <code>application</code> and <code>applications</code> members that wrap Eureka request and response bodies. It no longer relies on the Jackson Databind root value wrapping features, which Micronaut Serialization does not support.</p>
+</li>
+<li>
+<p><a href="../api/io/micronaut/discovery/eureka/client/v2/InstanceInfo.html">InstanceInfo</a>, <a href="../api/io/micronaut/discovery/eureka/client/v2/ApplicationInfo.html">ApplicationInfo</a>, <a href="../api/io/micronaut/discovery/eureka/client/v2/LeaseInfo.html">LeaseInfo</a> and <a href="../api/io/micronaut/discovery/eureka/client/v2/DataCenterInfo.html">DataCenterInfo</a> no longer declare <code>@JsonRootName</code>, which Micronaut Serialization would always apply. Jackson Databind still uses the <code>instance</code>, <code>application</code>, <code>leaseInfo</code> and <code>dataCenterInfo</code> root names when root value wrapping is enabled: they are given by <code>EurekaRootNameModule</code>, which is registered with the Micronaut object mapper and found by <code>findAndAddModules()</code>, so documents written before 5.3.0 are read back unchanged.</p>
+</li>
+<li>
+<p><a href="../api/io/micronaut/discovery/eureka/client/v2/ApplicationInfo.html">ApplicationInfo</a> is written with an <code>instance</code> member, as Eureka sends it, instead of <code>instances</code>. The <code>instances</code> member is still accepted when reading.</p>
+</li>
+<li>
+<p><a href="../api/io/micronaut/discovery/eureka/client/v2/AmazonInfo.html">AmazonInfo</a> is written with the <code>com.netflix.appinfo.AmazonInfo</code> type id that Eureka uses, instead of the Micronaut class name, which Eureka could not resolve. The Micronaut class name is still accepted when reading.</p>
+</li>
+<li>
+<p>With Jackson Databind, a data center type id other than <code>com.netflix.appinfo.AmazonInfo</code>, the Micronaut class name of <a href="../api/io/micronaut/discovery/eureka/client/v2/AmazonInfo.html">AmazonInfo</a> and <code>com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo</code> is read as <a href="../api/io/micronaut/discovery/eureka/client/v2/MyDataCenterInfo.html">MyDataCenterInfo</a>. It is no longer resolved as a class name: a registry that sends the class name of a custom <a href="../api/io/micronaut/discovery/eureka/client/v2/DataCenterInfo.html">DataCenterInfo</a> subtype is read without the fields of that subtype.</p>
+</li>
+</ul>
+</div>
+</div>
 </div>
 <div class="sect2">
 <h3 id="_micronaut_discovery_client_5_2_0">Micronaut Discovery Client 5.2.0</h3>

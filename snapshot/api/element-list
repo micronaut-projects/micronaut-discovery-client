@@ -17,6 +17,7 @@ io.micronaut.discovery.eureka.client.v2
 io.micronaut.discovery.eureka.condition
 io.micronaut.discovery.eureka.health
 io.micronaut.discovery.eureka.registration
+io.micronaut.discovery.eureka.suite
 io.micronaut.discovery.imports
 io.micronaut.discovery.info
 io.micronaut.discovery.spring.config
