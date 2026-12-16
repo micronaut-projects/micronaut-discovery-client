@@ -47,6 +47,7 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     private static final String PROVIDER = "consul";
     private static final String CONSUL_HOST = ConsulConfiguration.PREFIX + ".host";
     private static final String CONSUL_PORT = ConsulConfiguration.PREFIX + ".port";
+    private static final String CONSUL_SECURE = ConsulConfiguration.PREFIX + ".secure";
     private static final String CONSUL_ACL_TOKEN = ConsulConfiguration.PREFIX + ".acl-token";
     private static final String CONSUL_CONFIG_FAIL_FAST = ConsulConfiguration.PREFIX + ".config.fail-fast";
 
@@ -64,6 +65,7 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     @Override
     protected ConsulImport newImportDeclaration(ConnectionString connectionString, RetryPolicy retryPolicy) {
         Map<String, Object> properties = buildContextProperties(connectionString);
+        properties.computeIfPresent(CONSUL_SECURE, (key, value) -> parseSecure(value));
         String format = String.valueOf(properties.getOrDefault(ConsulConfiguration.PREFIX + ".config.format", ConfigDiscoveryConfiguration.Format.NATIVE.name().toLowerCase(Locale.ENGLISH)));
         String datacenter = (String) properties.get(ConsulConfiguration.PREFIX + ".config.datacenter");
         boolean watchEnabled = Boolean.parseBoolean(connectionString.getOptions().getOrDefault("watch", "false"));
@@ -90,6 +92,10 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         properties.put(ConsulConfiguration.PREFIX + ".config.format", format);
         if (datacenter != null) {
             properties.put(ConsulConfiguration.PREFIX + ".config.datacenter", datacenter);
+        }
+        if (values.contains("secure")) {
+            // an explicit null must be rejected too, get returns an empty Optional for it
+            properties.put(CONSUL_SECURE, parseSecure(values.get("secure", Object.class).orElse(null)));
         }
         values.get("acl-token", String.class).ifPresent(v -> properties.put(CONSUL_ACL_TOKEN, v));
         values.get("fail-fast", Boolean.class).ifPresent(v -> properties.put(CONSUL_CONFIG_FAIL_FAST, v));
@@ -125,7 +131,9 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
             String watchPath = importSupport.resolveWatchPath(importPath, format, imported).orElse(null);
             imported.put(WatchConfiguration.PREFIX + ".enabled", true);
             imported.putAll(properties.entrySet().stream()
-                .filter(e -> e.getKey().equals(CONSUL_HOST) || e.getKey().equals(CONSUL_PORT))
+                .filter(e -> e.getKey().equals(CONSUL_HOST)
+                    || e.getKey().equals(CONSUL_PORT)
+                    || e.getKey().equals(CONSUL_SECURE))
                 .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));
             if (watchPath != null) {
                 imported.put(WatchConfiguration.IMPORTED_PATHS, watchPath);
@@ -142,6 +150,20 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
             applicationContext = null;
             cachedContextProperties = null;
         }
+    }
+
+    /**
+     * A typo must not silently select HTTP, as the boolean conversion maps any unrecognized value to {@code false}.
+     */
+    private static boolean parseSecure(@Nullable Object value) {
+        String text = String.valueOf(value).trim();
+        if ("true".equalsIgnoreCase(text)) {
+            return true;
+        }
+        if ("false".equalsIgnoreCase(text)) {
+            return false;
+        }
+        throw new ConfigurationException("Config import provider [consul] option ['secure'] must be true or false, but was: " + text);
     }
 
     private Map<String, Object> buildContextProperties(ConnectionString connectionString) {
