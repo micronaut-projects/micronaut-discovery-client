@@ -64,6 +64,6 @@ micronaut:
 
 When `secure=true` is combined with `watch=true`, `consul.client.secure` is also applied to the application's Consul client so that the watcher uses HTTPS as well.
 
-NOTE: The `secure` option only selects the `https` scheme. The importer uses its own HTTP client, so the Consul server certificate must be trusted by the JVM default trust store (for example configured with the `javax.net.ssl.trustStore` system property).
+NOTE: The `secure` option only selects the `https` scheme. The importer uses its own HTTP client, configured with the `consul.client.ssl` settings of the configuration that declares the import, so it trusts the certificates of the trust store configured there (see <<serviceDiscoveryConsulConnectingOverHttps, Connecting to Consul over HTTPS>>). When no Consul trust store is configured, the Consul server certificate must be trusted by the JVM default trust store (for example configured with the `javax.net.ssl.trustStore` system property).
 
 Treat import URIs with embedded credentials as sensitive values and store them accordingly.
