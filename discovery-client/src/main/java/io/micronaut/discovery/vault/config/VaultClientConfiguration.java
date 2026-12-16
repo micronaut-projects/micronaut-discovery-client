@@ -38,9 +38,9 @@ public class VaultClientConfiguration extends HttpClientConfiguration {
     public static final String PREFIX = "vault.client";
 
     /**
-     * Vault Server Endpoint.
+     * Vault Server Endpoint, the same default as {@link #getUri()} when no URI is configured.
      */
-    public static final String VAULT_CLIENT_CONFIG_ENDPOINT = "${" + VaultClientConfiguration.PREFIX + ".uri}";
+    public static final String VAULT_CLIENT_CONFIG_ENDPOINT = "${" + VaultClientConfiguration.PREFIX + ".uri:`" + VaultClientConfiguration.DEFAULT_URI + "`}";
 
     /**
      * Default value for Fail fast.
@@ -48,7 +48,7 @@ public class VaultClientConfiguration extends HttpClientConfiguration {
     @SuppressWarnings("WeakerAccess")
     public static final boolean DEFAULT_FAIL_FAST = false;
 
-    private static final String DEFAULT_URI = "http://locahost:8200";
+    private static final String DEFAULT_URI = "http://localhost:8200";
     private static final String DEFAULT_SECRET_ENGINE = "secret";
     private static final String DEFAULT_PATH_PREFIX = "";
     private static final VaultKvVersion DEFAULT_KV_VERSION = VaultKvVersion.V2;
