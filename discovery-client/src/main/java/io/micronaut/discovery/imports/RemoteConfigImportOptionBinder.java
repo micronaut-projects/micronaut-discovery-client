@@ -19,9 +19,13 @@ import io.micronaut.context.exceptions.ConfigurationException;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.util.ConnectionString;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 /**
  * Binds shared and provider-specific query parameters from distributed config import URIs.
@@ -36,6 +40,12 @@ public final class RemoteConfigImportOptionBinder {
     public static final String FORMAT_PROPERTIES = "properties";
     public static final String FORMAT_FILE = "file";
 
+    /**
+     * The option of a {@code vault://} import that selects HTTPS, bound to this key and removed by the importer.
+     */
+    public static final String VAULT_IMPORT_SECURE = "vault.client.import.secure";
+
+    private static final String REDACTED = "******";
     private static final String RETRY_ATTEMPTS = "retry-attempts";
     private static final String FAIL_FAST = "fail-fast";
     private static final String PROVIDER_CONSUL = "consul";
@@ -57,6 +67,17 @@ public final class RemoteConfigImportOptionBinder {
         "connect-timeout", "connect-timeout"
     );
 
+    /**
+     * Credentials that an import does not take, as its declaration names the property source it imports: they are
+     * read from these properties of the application.
+     */
+    private static final Map<String, Map<String, String>> PROPERTY_ONLY_OPTIONS = Map.of(
+        PROVIDER_VAULT, Map.of(
+            "role-id", "vault.client.app-role.role-id",
+            "secret-id", "vault.client.app-role.secret-id"
+        )
+    );
+
     private static final Map<String, Map<String, String>> PROVIDER_OPTIONS = Map.of(
         PROVIDER_CONSUL, Map.of(
             "format", "consul.client.config.format",
@@ -66,12 +87,18 @@ public final class RemoteConfigImportOptionBinder {
             FAIL_FAST, "consul.client.config.fail-fast",
             "watch", "micronaut.discovery.consul.import.watch"
         ),
-        PROVIDER_VAULT, Map.of(
-            "token", VAULT_TOKEN,
-            "kv-version", "vault.client.kv-version",
-            "secret-engine-name", "vault.client.secret-engine-name",
-            "path-prefix", "vault.client.path-prefix",
-            FAIL_FAST, "vault.client.fail-fast"
+        PROVIDER_VAULT, Map.ofEntries(
+            Map.entry("token", VAULT_TOKEN),
+            Map.entry("kv-version", "vault.client.kv-version"),
+            Map.entry("secret-engine-name", "vault.client.secret-engine-name"),
+            Map.entry("path-prefix", "vault.client.path-prefix"),
+            Map.entry(FAIL_FAST, "vault.client.fail-fast"),
+            Map.entry("secure", VAULT_IMPORT_SECURE),
+            Map.entry("authentication", "vault.client.authentication"),
+            Map.entry("app-role-path", "vault.client.app-role.path"),
+            Map.entry("kubernetes-role", "vault.client.kubernetes.role"),
+            Map.entry("kubernetes-path", "vault.client.kubernetes.path"),
+            Map.entry("service-account-token-file", "vault.client.kubernetes.service-account-token-file")
         ),
         PROVIDER_SPRING_CLOUD, Map.of(
             "label", "spring.cloud.config.label",
@@ -92,6 +119,7 @@ public final class RemoteConfigImportOptionBinder {
         bindUserInfo(connectionString, protocol, bound);
         for (Map.Entry<String, String> option : connectionString.options().entrySet()) {
             String key = option.getKey();
+            rejectPropertyOnlyOption(protocol, key);
             String normalizedCommon = COMMON_OPTIONS.get(key);
             if (normalizedCommon != null) {
                 if (RETRY_ATTEMPTS.equals(key)) {
@@ -137,6 +165,64 @@ public final class RemoteConfigImportOptionBinder {
             default -> {
                 // No user-info binding for other protocols.
             }
+        }
+    }
+
+    /**
+     * The location of an import without its credentials, to name its property source and in messages: the user
+     * information is removed and the values of the given options are masked.
+     *
+     * @param connectionString The import connection string
+     * @param sensitiveOptions The options whose values are credentials
+     * @return The location of the import without its credentials
+     */
+    public static String redactedLocation(ConnectionString connectionString, Set<String> sensitiveOptions) {
+        StringBuilder out = new StringBuilder(connectionString.protocol()).append("://");
+        List<ConnectionString.HostPort> hosts = connectionString.hosts();
+        for (int i = 0; i < hosts.size(); i++) {
+            if (i > 0) {
+                out.append(',');
+            }
+            ConnectionString.HostPort hostPort = hosts.get(i);
+            out.append(hostPort.host());
+            if (hostPort.port() != null) {
+                out.append(':').append(hostPort.port());
+            }
+        }
+        String path = connectionString.path();
+        if (!hosts.isEmpty() && !path.isEmpty()) {
+            out.append('/');
+        }
+        out.append(path);
+        String options = new TreeMap<>(connectionString.options()).entrySet().stream()
+            .map(option -> option.getKey() + '=' + (sensitiveOptions.contains(option.getKey()) ? REDACTED : option.getValue()))
+            .collect(Collectors.joining("&"));
+        if (!options.isEmpty()) {
+            out.append('?').append(options);
+        }
+        return out.toString();
+    }
+
+    /**
+     * @param provider The provider of an import
+     * @return The properties of the application that the credentials of its imports are read from
+     */
+    public static Collection<String> propertyOnlyProperties(String provider) {
+        return PROPERTY_ONLY_OPTIONS.getOrDefault(provider, Map.of()).values();
+    }
+
+    /**
+     * Rejects an option of an import whose value is a credential that is read from a property only.
+     *
+     * @param provider The provider of the import
+     * @param option The option of the import
+     * @throws ConfigurationException if the option is a credential read from a property only
+     */
+    public static void rejectPropertyOnlyOption(String provider, String option) {
+        String property = PROPERTY_ONLY_OPTIONS.getOrDefault(provider, Map.of()).get(option);
+        if (property != null) {
+            throw new ConfigurationException("The option '" + option + "' of a " + provider
+                + " config import is not supported: set the " + property + " property instead, for example from an environment variable");
         }
     }
 
