@@ -39,6 +39,9 @@ final class VaultImportSupport {
         VaultConfigHttpClient<?> client = context.getBean(VaultConfigHttpClient.class);
         String vaultKey = buildVaultKey(configuration, secretPath);
         String token = resolveToken(context.getBean(VaultTokenSupplier.class));
+        if (token == null) {
+            throw new ConfigurationException("Error reading distributed configuration from Vault: no Vault token was obtained");
+        }
 
         try {
             AbstractVaultResponse<?> response = Flux.from(client.readConfigurationValues(
