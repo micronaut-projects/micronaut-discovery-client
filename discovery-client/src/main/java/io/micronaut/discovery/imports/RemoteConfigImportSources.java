@@ -388,7 +388,7 @@ public final class RemoteConfigImportSources {
             }
             return Optional.ofNullable(canonicalLocation(parsed, parent))
                 .map(location -> new TracedImport(location, location));
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             // a declaration Core rejects is not followed
             return Optional.empty();
         }
@@ -464,7 +464,7 @@ public final class RemoteConfigImportSources {
                 return null;
             }
             return ClassPathResourceLoader.PREFIX + normalized.toString().replace('\\', '/');
-        } catch (InvalidPathException e) {
+        } catch (InvalidPathException _) {
             return null;
         }
     }
@@ -474,7 +474,7 @@ public final class RemoteConfigImportSources {
      */
     private static @Nullable Object identityValue(@Nullable Object value) {
         if (value instanceof Map<?, ?> map) {
-            Map<Object, Object> normalized = new LinkedHashMap<>(map.size());
+            Map<Object, Object> normalized = LinkedHashMap.newLinkedHashMap(map.size());
             map.forEach((key, entry) -> normalized.put(key, identityValue(entry)));
             return normalized;
         }
@@ -496,27 +496,43 @@ public final class RemoteConfigImportSources {
     private static @Nullable String canonicalLocation(ConnectionString declaration, @Nullable String parent) {
         String path = declaration.getCanonicalPath();
         if ("file".equalsIgnoreCase(declaration.getProtocol())) {
-            if (path.startsWith("/")) {
-                return FileSystemResourceLoader.PREFIX + Path.of(path).normalize().toString().replace('\\', '/');
-            }
-            if (!declaration.getHosts().isEmpty() || parent == null) {
-                return null;
-            }
-            String base;
-            if (parent.startsWith(FileSystemResourceLoader.PREFIX)) {
-                base = parent.substring(FileSystemResourceLoader.PREFIX.length());
-            } else if (Path.of(parent).isAbsolute()) {
-                base = parent;
-            } else {
-                return null;
-            }
-            Path basePath = Path.of(base).normalize();
-            Path directory = base.endsWith("/") || basePath.getParent() == null ? basePath : basePath.getParent();
-            return FileSystemResourceLoader.PREFIX + directory.resolve(path).normalize().toString().replace('\\', '/');
+            return fileLocation(declaration, path, parent);
         }
         if (path.startsWith("/") || !declaration.getHosts().isEmpty()) {
             return null;
         }
+        return classpathLocation(path, parent);
+    }
+
+    /**
+     * The location Core names a file import with, a relative one resolved against the directory of the declaring
+     * source.
+     */
+    private static @Nullable String fileLocation(ConnectionString declaration, String path, @Nullable String parent) {
+        if (path.startsWith("/")) {
+            return FileSystemResourceLoader.PREFIX + Path.of(path).normalize().toString().replace('\\', '/');
+        }
+        if (!declaration.getHosts().isEmpty() || parent == null) {
+            return null;
+        }
+        String base;
+        if (parent.startsWith(FileSystemResourceLoader.PREFIX)) {
+            base = parent.substring(FileSystemResourceLoader.PREFIX.length());
+        } else if (Path.of(parent).isAbsolute()) {
+            base = parent;
+        } else {
+            return null;
+        }
+        Path basePath = Path.of(base).normalize();
+        Path directory = base.endsWith("/") || basePath.getParent() == null ? basePath : basePath.getParent();
+        return FileSystemResourceLoader.PREFIX + directory.resolve(path).normalize().toString().replace('\\', '/');
+    }
+
+    /**
+     * The location Core names a relative classpath import with, resolved against the directory of a declaring
+     * classpath source.
+     */
+    private static String classpathLocation(String path, @Nullable String parent) {
         String directory = "";
         if (parent != null && parent.startsWith(ClassPathResourceLoader.PREFIX)) {
             String parentPath = normalizeClasspath(parent.substring(ClassPathResourceLoader.PREFIX.length()));
