@@ -155,7 +155,7 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientAppRoleConfiguration)" class="member-name-link">AppRoleVaultTokenSupplier(VaultAuthHttpClient, VaultClientConfiguration.VaultClientAppRoleConfiguration)</a> - Constructor for class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AppRoleVaultTokenSupplier</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientAppRoleConfiguration,java.lang.String)" class="member-name-link">AppRoleVaultTokenSupplier(VaultAuthHttpClient, VaultClientConfiguration.VaultClientAppRoleConfiguration, String)</a> - Constructor for class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AppRoleVaultTokenSupplier</a></dt>
+<dt><a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientAppRoleConfiguration,java.lang.String,java.lang.String)" class="member-name-link">AppRoleVaultTokenSupplier(VaultAuthHttpClient, VaultClientConfiguration.VaultClientAppRoleConfiguration, String, String)</a> - Constructor for class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AppRoleVaultTokenSupplier</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html#auth()" class="member-name-link">auth()</a> - Method in record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse</a></dt>
 <dd>
@@ -748,6 +748,8 @@ available <code>PropertySource</code> instances from distributed configuration s
 <dt><a href="io/micronaut/discovery/client/config/DistributedPropertySourceLocator.html#%3Cinit%3E(io.micronaut.discovery.config.ConfigurationClient,java.time.Duration)" class="member-name-link">DistributedPropertySourceLocator(ConfigurationClient, Duration)</a> - Constructor for class io.micronaut.discovery.client.config.<a href="io/micronaut/discovery/client/config/DistributedPropertySourceLocator.html" title="class in io.micronaut.discovery.client.config">DistributedPropertySourceLocator</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/ConsulAclTokenFilter.html#doFilter(io.micronaut.http.MutableHttpRequest,io.micronaut.http.filter.ClientFilterChain)" class="member-name-link">doFilter(MutableHttpRequest, ClientFilterChain)</a> - Method in class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsulAclTokenFilter.html" title="class in io.micronaut.discovery.consul.client.v1">ConsulAclTokenFilter</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultNamespaceClientFilter.html#doFilter(io.micronaut.http.MutableHttpRequest,io.micronaut.http.filter.ClientFilterChain)" class="member-name-link">doFilter(MutableHttpRequest, ClientFilterChain)</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultNamespaceClientFilter.html" title="class in io.micronaut.discovery.vault.config">VaultNamespaceClientFilter</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.Status.html#DOWN" class="member-name-link">DOWN</a> - Enum constant in enum class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.Status.html" title="enum class in io.micronaut.discovery.eureka.client.v2">InstanceInfo.Status</a></dt>
 <dd>&nbsp;</dd>
@@ -1383,6 +1385,8 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#getName()" class="member-name-link">getName()</a> - Method in class io.micronaut.discovery.spring.config.<a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html" title="class in io.micronaut.discovery.spring.config">SpringCloudClientConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#getNamespace()" class="member-name-link">getNamespace()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/NodeEntry.html#getNode()" class="member-name-link">getNode()</a> - Method in class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/NodeEntry.html" title="class in io.micronaut.discovery.consul.client.v1">NodeEntry</a></dt>
 <dd>
 <div class="block">See https://www.consul.io/api/catalog.html#node.</div>
@@ -1991,7 +1995,7 @@ auth method, using the service account token mounted into the pod.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientKubernetesConfiguration)" class="member-name-link">KubernetesVaultTokenSupplier(VaultAuthHttpClient, VaultClientConfiguration.VaultClientKubernetesConfiguration)</a> - Constructor for class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">KubernetesVaultTokenSupplier</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientKubernetesConfiguration,java.lang.String)" class="member-name-link">KubernetesVaultTokenSupplier(VaultAuthHttpClient, VaultClientConfiguration.VaultClientKubernetesConfiguration, String)</a> - Constructor for class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">KubernetesVaultTokenSupplier</a></dt>
+<dt><a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientKubernetesConfiguration,java.lang.String,java.lang.String)" class="member-name-link">KubernetesVaultTokenSupplier(VaultAuthHttpClient, VaultClientConfiguration.VaultClientKubernetesConfiguration, String, String)</a> - Constructor for class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">KubernetesVaultTokenSupplier</a></dt>
 <dd>&nbsp;</dd>
 </dl>
 <h2 class="title" id="I:L">L</h2>
@@ -2086,6 +2090,10 @@ auth method, using the service account token mounted into the pod.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html#NAME" class="member-name-link">NAME</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultNamespaceClientFilter.html#NAMESPACE_HEADER" class="member-name-link">NAMESPACE_HEADER</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultNamespaceClientFilter.html" title="class in io.micronaut.discovery.vault.config">VaultNamespaceClientFilter</a></dt>
+<dd>
+<div class="block">The Vault namespace header.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/DataCenterInfo.Name.html#Netflix" class="member-name-link">Netflix</a> - Enum constant in enum class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/DataCenterInfo.Name.html" title="enum class in io.micronaut.discovery.eureka.client.v2">DataCenterInfo.Name</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.Builder.html#newBuilder()" class="member-name-link">newBuilder()</a> - Static method in class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.Builder.html" title="class in io.micronaut.discovery.eureka.client.v2">AmazonInfo.Builder</a></dt>
@@ -2825,6 +2833,10 @@ that path is stopped.</div>
 <dd>
 <div class="block">Set the Spring Cloud config server name.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#setNamespace(java.lang.String)" class="member-name-link">setNamespace(String)</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
+<dd>
+<div class="block">Set the Vault Enterprise namespace.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/NodeEntry.html#setNodeMetadata(java.util.Map)" class="member-name-link">setNodeMetadata(Map)</a> - Method in class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/NodeEntry.html" title="class in io.micronaut.discovery.consul.client.v1">NodeEntry</a></dt>
 <dd>
 <div class="block">See https://www.consul.io/api/catalog.html#nodemeta.</div>
@@ -3363,6 +3375,11 @@ the order they are declared.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientDiscoveryConfiguration.html#%3Cinit%3E()" class="member-name-link">VaultClientDiscoveryConfiguration()</a> - Constructor for class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientDiscoveryConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientDiscoveryConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientFilterMatcher.html" class="type-name-link" title="annotation interface in io.micronaut.discovery.vault.config">VaultClientFilterMatcher</a> - Annotation Interface in <a href="io/micronaut/discovery/vault/config/package-summary.html">io.micronaut.discovery.vault.config</a></dt>
+<dd>
+<div class="block">Marks HTTP clients that talk to HashiCorp Vault so that Vault specific client filters, such as the one that
+sends the <code>X-Vault-Namespace</code> header, are applied to them.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html#%3Cinit%3E()" class="member-name-link">VaultClientKubernetesConfiguration()</a> - Constructor for class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultConfigHttpClient.html" class="type-name-link" title="interface in io.micronaut.discovery.vault.config">VaultConfigHttpClient&lt;T&gt;</a> - Interface in <a href="io/micronaut/discovery/vault/config/package-summary.html">io.micronaut.discovery.vault.config</a></dt>
@@ -3406,6 +3423,11 @@ the order they are declared.</div>
 <dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse.Auth</a> - Record Class in <a href="io/micronaut/discovery/vault/config/auth/package-summary.html">io.micronaut.discovery.vault.config.auth</a></dt>
 <dd>
 <div class="block">The <code>auth</code> section of a login response.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultNamespaceClientFilter.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config">VaultNamespaceClientFilter</a> - Class in <a href="io/micronaut/discovery/vault/config/package-summary.html">io.micronaut.discovery.vault.config</a></dt>
+<dd>
+<div class="block">Sends the configured Vault Enterprise namespace as the <code>X-Vault-Namespace</code> header on requests made by
+clients annotated with <a href="io/micronaut/discovery/vault/config/VaultClientFilterMatcher.html" title="annotation interface in io.micronaut.discovery.vault.config"><code>VaultClientFilterMatcher</code></a>.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.html" class="type-name-link" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter</a> - Class in <a href="io/micronaut/discovery/vault/imports/package-summary.html">io.micronaut.discovery.vault.imports</a></dt>
 <dd>

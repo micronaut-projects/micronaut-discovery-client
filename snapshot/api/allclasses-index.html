@@ -509,29 +509,39 @@ registered or deregistered, or its address, tags, metadata or health changed.</d
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
 <div class="block">Vault Secret Engine versions.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/vault/config/VaultConfigHttpClient.html" title="interface in io.micronaut.discovery.vault.config">VaultConfigHttpClient&lt;T&gt;</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab1">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab6"><a href="io/micronaut/discovery/vault/config/VaultClientFilterMatcher.html" title="annotation interface in io.micronaut.discovery.vault.config">VaultClientFilterMatcher</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab6">
+<div class="block">Marks HTTP clients that talk to HashiCorp Vault so that Vault specific client filters, such as the one that
+sends the <code>X-Vault-Namespace</code> header, are applied to them.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/vault/config/VaultConfigHttpClient.html" title="interface in io.micronaut.discovery.vault.config">VaultConfigHttpClient&lt;T&gt;</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
 <div class="block">A contract for an HTTP client to read configuration from Vault.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/vault/config/v1/VaultConfigHttpClientV1.html" title="interface in io.micronaut.discovery.vault.config.v1">VaultConfigHttpClientV1</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/vault/config/v1/VaultConfigHttpClientV1.html" title="interface in io.micronaut.discovery.vault.config.v1">VaultConfigHttpClientV1</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab1">
+<div class="block">A non-blocking HTTP client for Vault - KV v2.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/vault/config/v2/VaultConfigHttpClientV2.html" title="interface in io.micronaut.discovery.vault.config.v2">VaultConfigHttpClientV2</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
 <div class="block">A non-blocking HTTP client for Vault - KV v2.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/vault/config/v2/VaultConfigHttpClientV2.html" title="interface in io.micronaut.discovery.vault.config.v2">VaultConfigHttpClientV2</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab1">
-<div class="block">A non-blocking HTTP client for Vault - KV v2.</div>
-</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/VaultConfigurationClient.html" title="class in io.micronaut.discovery.vault.config">VaultConfigurationClient</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/VaultConfigurationClient.html" title="class in io.micronaut.discovery.vault.config">VaultConfigurationClient</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">A <code>ConfigurationClient</code> for Vault Configuration.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">The response of a Vault <code>auth/{path}/login</code> request.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse.Auth</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse.Auth</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">The <code>auth</code> section of a login response.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/VaultNamespaceClientFilter.html" title="class in io.micronaut.discovery.vault.config">VaultNamespaceClientFilter</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Sends the configured Vault Enterprise namespace as the <code>X-Vault-Namespace</code> header on requests made by
+clients annotated with <a href="io/micronaut/discovery/vault/config/VaultClientFilterMatcher.html" title="annotation interface in io.micronaut.discovery.vault.config"><code>VaultClientFilterMatcher</code></a>.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">

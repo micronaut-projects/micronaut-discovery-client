@@ -102,7 +102,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li>
 <div id="class-summary">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab3" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab3', 2)" class="table-tab">Enum Classes</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab3" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab3', 2)" class="table-tab">Enum Classes</button><button id="class-summary-tab6" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab6', 2)" class="table-tab">Annotation Interfaces</button></div>
 <div id="class-summary.tabpanel" role="tabpanel" aria-labelledby="class-summary-tab0">
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
@@ -139,13 +139,23 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color class-summary class-summary-tab3">
 <div class="block">Vault Secret Engine versions.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="VaultConfigHttpClient.html" title="interface in io.micronaut.discovery.vault.config">VaultConfigHttpClient</a>&lt;T extends <a href="AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a>&lt;?&gt;&gt;</div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="col-first even-row-color class-summary class-summary-tab6"><a href="VaultClientFilterMatcher.html" title="annotation interface in io.micronaut.discovery.vault.config">VaultClientFilterMatcher</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab6">
+<div class="block">Marks HTTP clients that talk to HashiCorp Vault so that Vault specific client filters, such as the one that
+sends the <code>X-Vault-Namespace</code> header, are applied to them.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="VaultConfigHttpClient.html" title="interface in io.micronaut.discovery.vault.config">VaultConfigHttpClient</a>&lt;T extends <a href="AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a>&lt;?&gt;&gt;</div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
 <div class="block">A contract for an HTTP client to read configuration from Vault.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="VaultConfigurationClient.html" title="class in io.micronaut.discovery.vault.config">VaultConfigurationClient</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="VaultConfigurationClient.html" title="class in io.micronaut.discovery.vault.config">VaultConfigurationClient</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">A <code>ConfigurationClient</code> for Vault Configuration.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="VaultNamespaceClientFilter.html" title="class in io.micronaut.discovery.vault.config">VaultNamespaceClientFilter</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Sends the configured Vault Enterprise namespace as the <code>X-Vault-Namespace</code> header on requests made by
+clients annotated with <a href="VaultClientFilterMatcher.html" title="annotation interface in io.micronaut.discovery.vault.config"><code>VaultClientFilterMatcher</code></a>.</div>
 </div>
 </div>
 </div>

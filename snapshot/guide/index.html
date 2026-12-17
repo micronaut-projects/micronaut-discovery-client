@@ -5484,6 +5484,11 @@ import = "vault://localhost:8200/application?token=testtoken"</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">File containing the Kubernetes service account token.</p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>namespace</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>?namespace=team-a</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vault Enterprise namespace. See <a href="#vaultNamespace">Vault namespaces</a>.</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>retry-attempts</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>?retry-attempts=3</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Number of config import retry attempts handled by Micronaut&#8217;s retryable importer support.</p></td>
@@ -6020,6 +6025,138 @@ class GcpVaultTokenSupplier implements VaultTokenSupplier {
 </tr>
 </table>
 </div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="vaultNamespace">Vault namespaces</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>To read configuration from a <a href="https://developer.hashicorp.com/vault/docs/enterprise/namespaces">Vault Enterprise namespace</a>, add the <code>namespace</code> option to the <code>vault://</code> import. The namespace is sent as the <code>X-Vault-Namespace</code> header on every request, including logins.</p>
+</div>
+<div class="openblock">
+<div class="title">Importing configuration from a Vault namespace</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.config.import=vault://${VAULT_TOKEN}@vault.example.com:8200/application?secure=true&amp;namespace=team-a</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  config:
+    import: "vault://${VAULT_TOKEN}@vault.example.com:8200/application?secure=true&amp;namespace=team-a"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.config]
+import = "vault://${VAULT_TOKEN}@vault.example.com:8200/application?secure=true&amp;namespace=team-a"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  config {
+    'import' = "vault://${VAULT_TOKEN}@vault.example.com:8200/application?secure=true&amp;namespace=team-a"
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    config {
+      import = "vault://${VAULT_TOKEN}@vault.example.com:8200/application?secure=true&amp;namespace=team-a"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "config": {
+      "import": "vault://${VAULT_TOKEN}@vault.example.com:8200/application?secure=true&amp;namespace=team-a"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>The token is read from the <code>VAULT_TOKEN</code> environment variable, as with the default token authentication of any import.</p>
+</div>
+<div class="paragraph">
+<p>A Vault import takes its namespace from its declaration, so <code>vault.client.namespace</code> does not apply to it. With the legacy bootstrap configuration (<code>micronaut.config-client.enabled: true</code>), set <code>vault.client.namespace</code> instead:</p>
+</div>
+<div class="openblock">
+<div class="title">Reading configuration from a Vault namespace with the legacy bootstrap configuration</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">vault.client.uri=https://vault.example.com:8200
+vault.client.namespace=team-a</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">vault:
+  client:
+    uri: https://vault.example.com:8200
+    namespace: team-a</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[vault.client]
+uri = "https://vault.example.com:8200"
+namespace = "team-a"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">vault {
+  client {
+    uri = "https://vault.example.com:8200"
+    namespace = "team-a"
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  vault {
+    client {
+      uri = "https://vault.example.com:8200"
+      namespace = "team-a"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "vault": {
+    "client": {
+      "uri": "https://vault.example.com:8200",
+      "namespace": "team-a"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>The header is added by a client filter that applies to clients annotated with <a href="../api/io/micronaut/discovery/vault/config/VaultClientFilterMatcher.html">VaultClientFilterMatcher</a>. Add the annotation to custom declarative clients that call Vault, such as one used by a custom <code>VaultTokenSupplier</code>, to send the header from them too.</p>
+</div>
 <div class="paragraph">
 <p>During migration, the older bootstrap configuration is still available:</p>
 </div>
@@ -6169,7 +6306,6 @@ vault {
 </table>
 <div class="paragraph">
 <p>With <code>micronaut.config.import</code>, the secret path is explicit in the import URI, so those default lookup paths are no longer implied. See the <a href="https://developer.hashicorp.com/vault/api-docs/secret/kv">HashiCorp Vault KV documentation</a> for server setup and secret storage details.</p>
-</div>
 </div>
 </div>
 </div>

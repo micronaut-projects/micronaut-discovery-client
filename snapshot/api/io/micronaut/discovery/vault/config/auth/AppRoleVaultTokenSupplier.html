@@ -59,7 +59,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientAppRoleConfiguration)" tabindex="0">AppRoleVaultTokenSupplier(VaultAuthHttpClient, VaultClientConfiguration.VaultClientAppRoleConfiguration)</a></li>
-<li><a href="#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientAppRoleConfiguration,java.lang.String)" tabindex="0">AppRoleVaultTokenSupplier(VaultAuthHttpClient, VaultClientConfiguration.VaultClientAppRoleConfiguration, String)</a></li>
+<li><a href="#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientAppRoleConfiguration,java.lang.String,java.lang.String)" tabindex="0">AppRoleVaultTokenSupplier(VaultAuthHttpClient, VaultClientConfiguration.VaultClientAppRoleConfiguration, String, String)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -113,9 +113,10 @@ loadScripts(document, 'script');</script>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientAppRoleConfiguration)" class="member-name-link">AppRoleVaultTokenSupplier</a><wbr>(<a href="VaultAuthHttpClient.html" title="interface in io.micronaut.discovery.vault.config.auth">VaultAuthHttpClient</a>&nbsp;authClient,
  <a href="../VaultClientConfiguration.VaultClientAppRoleConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a>&nbsp;configuration)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
-<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientAppRoleConfiguration,java.lang.String)" class="member-name-link">AppRoleVaultTokenSupplier</a><wbr>(<a href="VaultAuthHttpClient.html" title="interface in io.micronaut.discovery.vault.config.auth">VaultAuthHttpClient</a>&nbsp;authClient,
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientAppRoleConfiguration,java.lang.String,java.lang.String)" class="member-name-link">AppRoleVaultTokenSupplier</a><wbr>(<a href="VaultAuthHttpClient.html" title="interface in io.micronaut.discovery.vault.config.auth">VaultAuthHttpClient</a>&nbsp;authClient,
  <a href="../VaultClientConfiguration.VaultClientAppRoleConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a>&nbsp;configuration,
- @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;vaultUri)</code></div>
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;vaultUri,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;namespace)</code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
@@ -184,18 +185,21 @@ application contexts.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="&lt;init&gt;(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientAppRoleConfiguration,java.lang.String)">
+<section class="detail" id="&lt;init&gt;(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientAppRoleConfiguration,java.lang.String,java.lang.String)">
 <h3>AppRoleVaultTokenSupplier</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">AppRoleVaultTokenSupplier</span><wbr><span class="parameters">(<a href="VaultAuthHttpClient.html" title="interface in io.micronaut.discovery.vault.config.auth">VaultAuthHttpClient</a>&nbsp;authClient,
  <a href="../VaultClientConfiguration.VaultClientAppRoleConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a>&nbsp;configuration,
- @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;vaultUri)</span></div>
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;vaultUri,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;namespace)</span></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>authClient</code> - The client used to call the Vault login endpoint</dd>
-<dd><code>configuration</code> - The AppRole configuration</dd>
+<dd><code>configuration</code> - The configuration of the auth method</dd>
 <dd><code>vaultUri</code> - The URI of the Vault server, to share the token with the other suppliers that log in with the
                 same credentials, or <code>null</code> to not share it</dd>
+<dd><code>namespace</code> - The Vault Enterprise namespace the login is sent to, or <code>null</code> for none. The token is only
+                 shared with the suppliers that log in to the same namespace</dd>
 </dl>
 </div>
 </section>
