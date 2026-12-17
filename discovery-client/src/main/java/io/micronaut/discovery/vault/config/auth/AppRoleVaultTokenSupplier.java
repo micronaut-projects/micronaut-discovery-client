@@ -34,32 +34,36 @@ public final class AppRoleVaultTokenSupplier extends AbstractVaultLoginTokenSupp
 
     private final VaultClientAppRoleConfiguration configuration;
     private final @Nullable String vaultUri;
+    private final @Nullable String namespace;
 
     /**
      * @param authClient The client used to call the Vault login endpoint
      * @param configuration The AppRole configuration
      */
     public AppRoleVaultTokenSupplier(VaultAuthHttpClient authClient, VaultClientAppRoleConfiguration configuration) {
-        this(authClient, configuration, null);
+        this(authClient, configuration, null, null);
     }
 
     /**
      * @param authClient The client used to call the Vault login endpoint
-     * @param configuration The AppRole configuration
+     * @param configuration The configuration of the auth method
      * @param vaultUri The URI of the Vault server, to share the token with the other suppliers that log in with the
      *                 same credentials, or {@code null} to not share it
+     * @param namespace The Vault Enterprise namespace the login is sent to, or {@code null} for none. The token is only
+     *                  shared with the suppliers that log in to the same namespace
      */
-    public AppRoleVaultTokenSupplier(VaultAuthHttpClient authClient, VaultClientAppRoleConfiguration configuration, @Nullable String vaultUri) {
+    public AppRoleVaultTokenSupplier(VaultAuthHttpClient authClient, VaultClientAppRoleConfiguration configuration, @Nullable String vaultUri, @Nullable String namespace) {
         super(authClient);
         this.configuration = configuration;
         this.vaultUri = vaultUri;
+        this.namespace = namespace;
     }
 
     @Override
     protected @Nullable Object getSharedLoginKey() {
         // a secret ID may be single-use: the bootstrap and application contexts must share the login. The login is
         // also identified by the digest of its request, so the key does not keep the role and secret IDs
-        return vaultUri == null ? null : Arrays.asList(vaultUri, getMethodName(), getMountPath());
+        return vaultUri == null ? null : Arrays.asList(vaultUri, namespace, getMethodName(), getMountPath());
     }
 
     @Override
