@@ -126,14 +126,13 @@ public final class RemoteConfigImportOptionBinder {
         bindUserInfo(connectionString, protocol, bound);
         for (Map.Entry<String, String> option : connectionString.options().entrySet()) {
             rejectPropertyOnlyOption(protocol, option.getKey());
-            bindOption(connectionString, protocol, providerOptions, option.getKey(), option.getValue(), bound);
+            bindOption(connectionString, providerOptions, option.getKey(), option.getValue(), bound);
         }
 
         return bound;
     }
 
     private void bindOption(ConnectionString connectionString,
-                            String protocol,
                             Map<String, String> providerOptions,
                             String key,
                             String value,
