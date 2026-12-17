@@ -25,6 +25,7 @@ io.micronaut.discovery.spring.config
 io.micronaut.discovery.spring.config.client
 io.micronaut.discovery.spring.imports
 io.micronaut.discovery.vault.config
+io.micronaut.discovery.vault.config.auth
 io.micronaut.discovery.vault.config.v1
 io.micronaut.discovery.vault.config.v2
 io.micronaut.discovery.vault.imports

@@ -86,6 +86,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#setPathPrefix(java.lang.String)" tabindex="0">setPathPrefix(String)</a></li>
 <li><a href="#isFailFast()" tabindex="0">isFailFast()</a></li>
 <li><a href="#setFailFast(boolean)" tabindex="0">setFailFast(boolean)</a></li>
+<li><a href="#getAuthentication()" tabindex="0">getAuthentication()</a></li>
+<li><a href="#setAuthentication(io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultAuthentication)" tabindex="0">setAuthentication(VaultClientConfiguration.VaultAuthentication)</a></li>
 </ol>
 </li>
 </ol>
@@ -127,6 +129,16 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Class</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static enum&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="VaultClientConfiguration.VaultAuthentication.html" class="type-name-link" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultAuthentication</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Vault authentication methods.</div>
+</div>
+<div class="col-first odd-row-color"><code>static class&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="VaultClientConfiguration.VaultClientAppRoleConfiguration.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Configuration for the Vault AppRole auth method, used when <code>vault.client.authentication</code> is APPROLE.</div>
+</div>
 <div class="col-first even-row-color"><code>static class&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="VaultClientConfiguration.VaultClientConnectionPoolConfiguration.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientConnectionPoolConfiguration</a></code></div>
 <div class="col-last even-row-color">
@@ -137,9 +149,14 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color">
 <div class="block">The Discovery Configuration class for Vault.</div>
 </div>
-<div class="col-first even-row-color"><code>static enum&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="VaultClientConfiguration.VaultKvVersion.html" class="type-name-link" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultKvVersion</a></code></div>
+<div class="col-first even-row-color"><code>static class&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="VaultClientConfiguration.VaultClientKubernetesConfiguration.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></code></div>
 <div class="col-last even-row-color">
+<div class="block">Configuration for the Vault Kubernetes auth method, used when <code>vault.client.authentication</code> is KUBERNETES.</div>
+</div>
+<div class="col-first odd-row-color"><code>static enum&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="VaultClientConfiguration.VaultKvVersion.html" class="type-name-link" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultKvVersion</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Vault Secret Engine versions.</div>
 </div>
 </div>
@@ -201,30 +218,38 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>io.micronaut.http.client.HttpClientConfiguration.ConnectionPoolConfiguration</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getConnectionPoolConfiguration()" class="member-name-link">getConnectionPoolConfiguration</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="VaultClientConfiguration.VaultAuthentication.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultAuthentication</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getAuthentication()" class="member-name-link">getAuthentication</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="VaultClientConfiguration.VaultClientDiscoveryConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientDiscoveryConfiguration</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getDiscoveryConfiguration()" class="member-name-link">getDiscoveryConfiguration</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>io.micronaut.http.client.HttpClientConfiguration.ConnectionPoolConfiguration</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getConnectionPoolConfiguration()" class="member-name-link">getConnectionPoolConfiguration</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="VaultClientConfiguration.VaultKvVersion.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultKvVersion</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getKvVersion()" class="member-name-link">getKvVersion</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="VaultClientConfiguration.VaultClientDiscoveryConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientDiscoveryConfiguration</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getDiscoveryConfiguration()" class="member-name-link">getDiscoveryConfiguration</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPathPrefix()" class="member-name-link">getPathPrefix</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getSecretEngineName()" class="member-name-link">getSecretEngineName</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getToken()" class="member-name-link">getToken</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="VaultClientConfiguration.VaultKvVersion.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultKvVersion</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getKvVersion()" class="member-name-link">getKvVersion</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getUri()" class="member-name-link">getUri</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPathPrefix()" class="member-name-link">getPathPrefix</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isFailFast()" class="member-name-link">isFailFast</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getSecretEngineName()" class="member-name-link">getSecretEngineName</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getToken()" class="member-name-link">getToken</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getUri()" class="member-name-link">getUri</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isFailFast()" class="member-name-link">isFailFast</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setAuthentication(io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultAuthentication)" class="member-name-link">setAuthentication</a><wbr>(<a href="VaultClientConfiguration.VaultAuthentication.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultAuthentication</a>&nbsp;authentication)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Set the authentication method used to obtain the Vault token.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setFailFast(boolean)" class="member-name-link">setFailFast</a><wbr>(boolean&nbsp;failFast)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
@@ -528,6 +553,36 @@ for the application or any of its environments. Default value (<a href="#DEFAULT
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>failFast</code> - Flag to fail fast</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getAuthentication()">
+<h3>getAuthentication</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="VaultClientConfiguration.VaultAuthentication.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultAuthentication</a></span>&nbsp;<span class="element-name">getAuthentication</span>()</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>The authentication method used to obtain the Vault token</dd>
+<dt>Since:</dt>
+<dd>5.3.0</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="setAuthentication(io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultAuthentication)">
+<h3>setAuthentication</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setAuthentication</span><wbr><span class="parameters">(<a href="VaultClientConfiguration.VaultAuthentication.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultAuthentication</a>&nbsp;authentication)</span></div>
+<div class="block">Set the authentication method used to obtain the Vault token. Default value (TOKEN).
+A user-defined <a href="auth/VaultTokenSupplier.html" title="interface in io.micronaut.discovery.vault.config.auth"><code>VaultTokenSupplier</code></a> bean takes precedence.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>authentication</code> - The authentication method</dd>
+<dt>Since:</dt>
+<dd>5.3.0</dd>
 </dl>
 </div>
 </section>

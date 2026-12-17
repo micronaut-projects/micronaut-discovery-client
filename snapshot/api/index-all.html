@@ -65,6 +65,12 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/AbstractServiceEntry.html#%3Cinit%3E(java.lang.String)" class="member-name-link">AbstractServiceEntry(String)</a> - Constructor for class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/AbstractServiceEntry.html" title="class in io.micronaut.discovery.consul.client.v1">AbstractServiceEntry</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.auth">AbstractVaultLoginTokenSupplier</a> - Class in <a href="io/micronaut/discovery/vault/config/auth/package-summary.html">io.micronaut.discovery.vault.config.auth</a></dt>
+<dd>
+<div class="block">Base class for token suppliers that log in to a Vault auth method with <code>POST /v1/auth/{path}/login</code>.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient)" class="member-name-link">AbstractVaultLoginTokenSupplier(VaultAuthHttpClient)</a> - Constructor for class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AbstractVaultLoginTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse&lt;T&gt;</a> - Class in <a href="io/micronaut/discovery/vault/config/package-summary.html">io.micronaut.discovery.vault.config</a></dt>
 <dd>
 <div class="block">Vault Response Envelope.</div>
@@ -139,6 +145,26 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Configuration property name for Eureka instance app name (value: <b>"eureka.client.registration.appname"</b>).</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultAuthentication.html#APPROLE" class="member-name-link">APPROLE</a> - Enum constant in enum class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultAuthentication.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultAuthentication</a></dt>
+<dd>
+<div class="block">Log in with the AppRole auth method configured under <code>vault.client.app-role</code>.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.auth">AppRoleVaultTokenSupplier</a> - Class in <a href="io/micronaut/discovery/vault/config/auth/package-summary.html">io.micronaut.discovery.vault.config.auth</a></dt>
+<dd>
+<div class="block">Logs in to Vault with the <a href="https://developer.hashicorp.com/vault/docs/auth/approle">AppRole</a> auth method.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientAppRoleConfiguration)" class="member-name-link">AppRoleVaultTokenSupplier(VaultAuthHttpClient, VaultClientConfiguration.VaultClientAppRoleConfiguration)</a> - Constructor for class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AppRoleVaultTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientAppRoleConfiguration,java.lang.String)" class="member-name-link">AppRoleVaultTokenSupplier(VaultAuthHttpClient, VaultClientConfiguration.VaultClientAppRoleConfiguration, String)</a> - Constructor for class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AppRoleVaultTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html#auth()" class="member-name-link">auth()</a> - Method in record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html#param-auth"><code>auth</code></a> record component.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html#%3Cinit%3E(java.lang.String,long,boolean,java.util.List)" class="member-name-link">Auth(String, long, boolean, List)</a> - Constructor for record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse.Auth</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>Auth</code> record class.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.Builder.html#autoBuild(io.micronaut.discovery.eureka.EurekaConfiguration)" class="member-name-link">autoBuild(EurekaConfiguration)</a> - Method in class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.Builder.html" title="class in io.micronaut.discovery.eureka.client.v2">AmazonInfo.Builder</a></dt>
 <dd>
 <div class="block">Build the <a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.html" title="class in io.micronaut.discovery.eureka.client.v2"><code>AmazonInfo</code></a> automatically via HTTP calls to instance
@@ -184,6 +210,11 @@ to wait for potential changes using long polling.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/imports/RemoteConfigImporterContextFactory.html#build(java.util.Map)" class="member-name-link">build(Map)</a> - Method in class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImporterContextFactory.html" title="class in io.micronaut.discovery.imports">RemoteConfigImporterContextFactory</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImporterContextFactory.html#build(java.util.Map,java.util.Collection)" class="member-name-link">build(Map, Collection)</a> - Method in class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImporterContextFactory.html" title="class in io.micronaut.discovery.imports">RemoteConfigImporterContextFactory</a></dt>
+<dd>
+<div class="block">Build the importer context with the configuration of the application that imports, so that the beans of the
+application in the importer context, such as a custom token supplier, can be configured.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultConfigurationClient.html#buildVaultKeys(java.lang.String,java.lang.String,java.util.Set)" class="member-name-link">buildVaultKeys(String, String, Set)</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultConfigurationClient.html" title="class in io.micronaut.discovery.vault.config">VaultConfigurationClient</a></dt>
 <dd>
 <div class="block">Builds the keys used to get vault properties.</div>
@@ -213,6 +244,10 @@ to wait for potential changes using long polling.</div>
 <dd>
 <div class="block">See https://www.consul.io/api/agent/service.html#checks.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultSharedLogins.html#clear()" class="member-name-link">clear()</a> - Static method in class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultSharedLogins.html" title="class in io.micronaut.discovery.vault.config.auth">VaultSharedLogins</a></dt>
+<dd>
+<div class="block">Forget all the shared logins, so that the next suppliers log in again.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/spring/config/client/SpringCloudConfigClient.html#CLIENT_DESCRIPTION" class="member-name-link">CLIENT_DESCRIPTION</a> - Static variable in interface io.micronaut.discovery.spring.config.client.<a href="io/micronaut/discovery/spring/config/client/SpringCloudConfigClient.html" title="interface in io.micronaut.discovery.spring.config.client">SpringCloudConfigClient</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/v1/VaultConfigHttpClientV1.html#CLIENT_DESCRIPTION" class="member-name-link">CLIENT_DESCRIPTION</a> - Static variable in interface io.micronaut.discovery.vault.config.v1.<a href="io/micronaut/discovery/vault/config/v1/VaultConfigHttpClientV1.html" title="interface in io.micronaut.discovery.vault.config.v1">VaultConfigHttpClientV1</a></dt>
@@ -222,6 +257,10 @@ to wait for potential changes using long polling.</div>
 <dt><a href="io/micronaut/discovery/vault/config/v2/VaultConfigHttpClientV2.html#CLIENT_DESCRIPTION" class="member-name-link">CLIENT_DESCRIPTION</a> - Static variable in interface io.micronaut.discovery.vault.config.v2.<a href="io/micronaut/discovery/vault/config/v2/VaultConfigHttpClientV2.html" title="interface in io.micronaut.discovery.vault.config.v2">VaultConfigHttpClientV2</a></dt>
 <dd>
 <div class="block">Vault Http Client description.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html#clientToken()" class="member-name-link">clientToken()</a> - Method in record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse.Auth</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html#param-clientToken"><code>clientToken</code></a> record component.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/client/ClientUtil.html" class="type-name-link" title="class in io.micronaut.discovery.client">ClientUtil</a> - Class in <a href="io/micronaut/discovery/client/package-summary.html">io.micronaut.discovery.client</a></dt>
 <dd>
@@ -547,6 +586,10 @@ from that cache.</div>
 <dd>
 <div class="block">Different data centers related to the instances.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrences.html#declared(java.lang.Object,io.micronaut.core.convert.value.ConvertibleValues)" class="member-name-link">declared(Object, ConvertibleValues)</a> - Method in class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrences.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources.Occurrences</a></dt>
+<dd>
+<div class="block">Records the fields of a structured declaration, which identify it as Core does.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/ConsistencyMode.html#DEFAULT" class="member-name-link">DEFAULT</a> - Enum constant in enum class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsistencyMode.html" title="enum class in io.micronaut.discovery.consul.client.v1">ConsistencyMode</a></dt>
 <dd>
 <div class="block">The Consul default: strongly consistent in almost all cases, without the <code>consistent</code> or <code>stale</code> query flag.</div>
@@ -621,6 +664,14 @@ from that cache.</div>
 <dd>
 <div class="block">The default max wait duration in minutes.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html#DEFAULT_PATH" class="member-name-link">DEFAULT_PATH</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a></dt>
+<dd>
+<div class="block">Default AppRole mount path.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html#DEFAULT_PATH" class="member-name-link">DEFAULT_PATH</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></dt>
+<dd>
+<div class="block">Default Kubernetes auth mount path.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html#DEFAULT_PORT" class="member-name-link">DEFAULT_PORT</a> - Static variable in class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">InstanceInfo</a></dt>
 <dd>
 <div class="block">Eureka default port.</div>
@@ -638,6 +689,10 @@ from that cache.</div>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html#DEFAULT_SECURE_PORT" class="member-name-link">DEFAULT_SECURE_PORT</a> - Static variable in class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">InstanceInfo</a></dt>
 <dd>
 <div class="block">Secure port disabled by default.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html#DEFAULT_SERVICE_ACCOUNT_TOKEN_FILE" class="member-name-link">DEFAULT_SERVICE_ACCOUNT_TOKEN_FILE</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></dt>
+<dd>
+<div class="block">Default location of the Kubernetes service account token.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#DEFAULT_WAIT" class="member-name-link">DEFAULT_WAIT</a> - Static variable in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
 <dd>
@@ -731,7 +786,19 @@ available <code>PropertySource</code> instances from distributed configuration s
 </dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">AmazonInfo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrence.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrence.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources.Occurrence</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/spring/imports/SpringCloudPropertySourceImporter.SpringCloudImport.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class io.micronaut.discovery.spring.imports.<a href="io/micronaut/discovery/spring/imports/SpringCloudPropertySourceImporter.SpringCloudImport.html" title="class in io.micronaut.discovery.spring.imports">SpringCloudPropertySourceImporter.SpringCloudImport</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse.Auth</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
@@ -933,6 +1000,8 @@ given consistency mode.</div>
 <div class="deprecation-comment">Use <a href="io/micronaut/discovery/consul/ConsulConfiguration.html#getAclToken()"><code>ConsulConfiguration.getAclToken()</code></a>.</div>
 </div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#getAuthentication()" class="member-name-link">getAuthentication()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.html#getCheck()" class="member-name-link">getCheck()</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration.ConsulRegistrationConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/NewServiceEntry.html#getChecks()" class="member-name-link">getChecks()</a> - Method in class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/NewServiceEntry.html" title="class in io.micronaut.discovery.consul.client.v1">NewServiceEntry</a></dt>
@@ -1222,6 +1291,14 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 <dd>
 <div class="block">The <a href="io/micronaut/discovery/eureka/client/v2/LeaseInfo.html" title="class in io.micronaut.discovery.eureka.client.v2"><code>LeaseInfo</code></a> instance.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html#getLoginBody()" class="member-name-link">getLoginBody()</a> - Method in class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AbstractVaultLoginTokenSupplier</a></dt>
+<dd>
+<div class="block">Build the login request body.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html#getLoginBody()" class="member-name-link">getLoginBody()</a> - Method in class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AppRoleVaultTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html#getLoginBody()" class="member-name-link">getLoginBody()</a> - Method in class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">KubernetesVaultTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html#getMaxRetryAttempts()" class="member-name-link">getMaxRetryAttempts()</a> - Method in class io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#getMaxRetryDelay()" class="member-name-link">getMaxRetryDelay()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
@@ -1264,7 +1341,19 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/registration/ConsulCheckConfiguration.html#getMethod()" class="member-name-link">getMethod()</a> - Method in class io.micronaut.discovery.consul.registration.<a href="io/micronaut/discovery/consul/registration/ConsulCheckConfiguration.html" title="class in io.micronaut.discovery.consul.registration">ConsulCheckConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html#getMethodName()" class="member-name-link">getMethodName()</a> - Method in class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AbstractVaultLoginTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html#getMethodName()" class="member-name-link">getMethodName()</a> - Method in class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AppRoleVaultTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html#getMethodName()" class="member-name-link">getMethodName()</a> - Method in class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">KubernetesVaultTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/KeyValue.html#getModifyIndex()" class="member-name-link">getModifyIndex()</a> - Method in class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/KeyValue.html" title="class in io.micronaut.discovery.consul.client.v1">KeyValue</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html#getMountPath()" class="member-name-link">getMountPath()</a> - Method in class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AbstractVaultLoginTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html#getMountPath()" class="member-name-link">getMountPath()</a> - Method in class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AppRoleVaultTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html#getMountPath()" class="member-name-link">getMountPath()</a> - Method in class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">KubernetesVaultTokenSupplier</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/AbstractServiceEntry.html#getName()" class="member-name-link">getName()</a> - Method in class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/AbstractServiceEntry.html" title="class in io.micronaut.discovery.consul.client.v1">AbstractServiceEntry</a></dt>
 <dd>
@@ -1319,6 +1408,10 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 <dt><a href="io/micronaut/discovery/client/DiscoveryServerInstanceList.html#getOrder()" class="member-name-link">getOrder()</a> - Method in class io.micronaut.discovery.client.<a href="io/micronaut/discovery/client/DiscoveryServerInstanceList.html" title="class in io.micronaut.discovery.client">DiscoveryServerInstanceList</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#getPassword()" class="member-name-link">getPassword()</a> - Method in class io.micronaut.discovery.spring.config.<a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html" title="class in io.micronaut.discovery.spring.config">SpringCloudClientConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html#getPath()" class="member-name-link">getPath()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html#getPath()" class="member-name-link">getPath()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#getPathPrefix()" class="member-name-link">getPathPrefix()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
 <dd>&nbsp;</dd>
@@ -1402,11 +1495,17 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html#getRetryDelayMs()" class="member-name-link">getRetryDelayMs()</a> - Method in class io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html#getRole()" class="member-name-link">getRole()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html#getRoleId()" class="member-name-link">getRoleId()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulDiscoveryConfiguration.html#getSchemes()" class="member-name-link">getSchemes()</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulDiscoveryConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration.ConsulDiscoveryConfiguration</a></dt>
 <dd>
 <div class="block">A map of service ID to protocol scheme (eg.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#getSecretEngineName()" class="member-name-link">getSecretEngineName()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html#getSecretId()" class="member-name-link">getSecretId()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html#getSecrets()" class="member-name-link">getSecrets()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a></dt>
 <dd>&nbsp;</dd>
@@ -1436,6 +1535,8 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 <dd>
 <div class="block">Returns the configuration and member information of the local agent.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html#getServiceAccountTokenFile()" class="member-name-link">getServiceAccountTokenFile()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/client/DiscoveryClientConfiguration.html#getServiceId()" class="member-name-link">getServiceId()</a> - Method in class io.micronaut.discovery.client.<a href="io/micronaut/discovery/client/DiscoveryClientConfiguration.html" title="class in io.micronaut.discovery.client">DiscoveryClientConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html#getServiceId()" class="member-name-link">getServiceId()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html" title="class in io.micronaut.discovery.consul.discovery">ServiceInstancesChangedEvent</a></dt>
@@ -1463,6 +1564,16 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 <div class="block">Get the list of all eureka service urls from DNS for the eureka client to
 talk to.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html#getSharedLoginKey()" class="member-name-link">getSharedLoginKey()</a> - Method in class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AbstractVaultLoginTokenSupplier</a></dt>
+<dd>
+<div class="block">Identifies the login, so that the token it returned is reused, until its lease ends, by the other suppliers
+that log in with the same credentials to the same Vault server, for example the suppliers of the bootstrap and
+application contexts.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html#getSharedLoginKey()" class="member-name-link">getSharedLoginKey()</a> - Method in class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AppRoleVaultTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html#getSharedLoginKey()" class="member-name-link">getSharedLoginKey()</a> - Method in class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">KubernetesVaultTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html#getSource()" class="member-name-link">getSource()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html" title="class in io.micronaut.discovery.consul.discovery">ServiceInstancesChangedEvent</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/spring/config/client/ConfigServerPropertySource.html#getSource()" class="member-name-link">getSource()</a> - Method in class io.micronaut.discovery.spring.config.client.<a href="io/micronaut/discovery/spring/config/client/ConfigServerPropertySource.html" title="class in io.micronaut.discovery.spring.config.client">ConfigServerPropertySource</a></dt>
@@ -1517,6 +1628,14 @@ talk to.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/registration/ConsulCheckConfiguration.html#getTlsSkipVerify()" class="member-name-link">getTlsSkipVerify()</a> - Method in class io.micronaut.discovery.consul.registration.<a href="io/micronaut/discovery/consul/registration/ConsulCheckConfiguration.html" title="class in io.micronaut.discovery.consul.registration">ConsulCheckConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html#getToken()" class="member-name-link">getToken()</a> - Method in class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AbstractVaultLoginTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/StaticVaultTokenSupplier.html#getToken()" class="member-name-link">getToken()</a> - Method in class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/StaticVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">StaticVaultTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultTokenSupplier.html#getToken()" class="member-name-link">getToken()</a> - Method in interface io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultTokenSupplier.html" title="interface in io.micronaut.discovery.vault.config.auth">VaultTokenSupplier</a></dt>
+<dd>
+<div class="block">Obtain the Vault token.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#getToken()" class="member-name-link">getToken()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/ConsulCheck.html#getTtl()" class="member-name-link">getTtl()</a> - Method in class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsulCheck.html" title="class in io.micronaut.discovery.consul.client.v1">ConsulCheck</a></dt>
@@ -1582,7 +1701,19 @@ talk to.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.html#hashCode()" class="member-name-link">hashCode()</a> - Method in class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">AmazonInfo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrence.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrence.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources.Occurrence</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/spring/imports/SpringCloudPropertySourceImporter.SpringCloudImport.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class io.micronaut.discovery.spring.imports.<a href="io/micronaut/discovery/spring/imports/SpringCloudPropertySourceImporter.SpringCloudImport.html" title="class in io.micronaut.discovery.spring.imports">SpringCloudPropertySourceImporter.SpringCloudImport</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse.Auth</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
@@ -1630,6 +1761,8 @@ talk to.</div>
 <dt><a href="io/micronaut/discovery/consul/client/v1/AbstractServiceEntry.html#id(java.lang.String)" class="member-name-link">id(String)</a> - Method in class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/AbstractServiceEntry.html" title="class in io.micronaut.discovery.consul.client.v1">AbstractServiceEntry</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/NewServiceEntry.html#id(java.lang.String)" class="member-name-link">id(String)</a> - Method in class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/NewServiceEntry.html" title="class in io.micronaut.discovery.consul.client.v1">NewServiceEntry</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrences.html#imported(io.micronaut.context.env.PropertySourceImporter.ImportContext,boolean)" class="member-name-link">imported(PropertySourceImporter.ImportContext, boolean)</a> - Method in class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrences.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources.Occurrences</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html#IMPORTED_FORMAT" class="member-name-link">IMPORTED_FORMAT</a> - Static variable in class io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></dt>
 <dd>
@@ -1780,6 +1913,10 @@ and Spring Cloud Config Server and Vault.</div>
 <dd>
 <div class="block">Classes related to using HashiCorp Vault as a distributed configuration client.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/package-summary.html">io.micronaut.discovery.vault.config.auth</a> - package io.micronaut.discovery.vault.config.auth</dt>
+<dd>
+<div class="block">Authentication support for the HashiCorp Vault configuration client.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/v1/package-summary.html">io.micronaut.discovery.vault.config.v1</a> - package io.micronaut.discovery.vault.config.v1</dt>
 <dd>
 <div class="block">Vault Client Configuration.</div>
@@ -1843,6 +1980,19 @@ and Spring Cloud Config Server and Vault.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/KeyValue.html#%3Cinit%3E(java.lang.Integer,java.lang.String,java.lang.String)" class="member-name-link">KeyValue(Integer, String, String)</a> - Constructor for class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/KeyValue.html" title="class in io.micronaut.discovery.consul.client.v1">KeyValue</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultAuthentication.html#KUBERNETES" class="member-name-link">KUBERNETES</a> - Enum constant in enum class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultAuthentication.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultAuthentication</a></dt>
+<dd>
+<div class="block">Log in with the Kubernetes auth method configured under <code>vault.client.kubernetes</code>.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.auth">KubernetesVaultTokenSupplier</a> - Class in <a href="io/micronaut/discovery/vault/config/auth/package-summary.html">io.micronaut.discovery.vault.config.auth</a></dt>
+<dd>
+<div class="block">Logs in to Vault with the <a href="https://developer.hashicorp.com/vault/docs/auth/kubernetes">Kubernetes</a>
+auth method, using the service account token mounted into the pod.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientKubernetesConfiguration)" class="member-name-link">KubernetesVaultTokenSupplier(VaultAuthHttpClient, VaultClientConfiguration.VaultClientKubernetesConfiguration)</a> - Constructor for class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">KubernetesVaultTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientKubernetesConfiguration,java.lang.String)" class="member-name-link">KubernetesVaultTokenSupplier(VaultAuthHttpClient, VaultClientConfiguration.VaultClientKubernetesConfiguration, String)</a> - Constructor for class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">KubernetesVaultTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
 </dl>
 <h2 class="title" id="I:L">L</h2>
 <dl class="index">
@@ -1852,6 +2002,10 @@ and Spring Cloud Config Server and Vault.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html#leaseDuration" class="member-name-link">leaseDuration</a> - Variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html#leaseDuration()" class="member-name-link">leaseDuration()</a> - Method in record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse.Auth</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html#param-leaseDuration"><code>leaseDuration</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html#leaseId" class="member-name-link">leaseId</a> - Variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/LeaseInfo.html" class="type-name-link" title="class in io.micronaut.discovery.eureka.client.v2">LeaseInfo</a> - Class in <a href="io/micronaut/discovery/eureka/client/v2/package-summary.html">io.micronaut.discovery.eureka.client.v2</a></dt>
@@ -1876,6 +2030,10 @@ and Spring Cloud Config Server and Vault.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.MetaDataKey.html#localIpv4" class="member-name-link">localIpv4</a> - Enum constant in enum class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.MetaDataKey.html" title="enum class in io.micronaut.discovery.eureka.client.v2">AmazonInfo.MetaDataKey</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultAuthHttpClient.html#login(java.lang.String,java.util.Map)" class="member-name-link">login(String, Map)</a> - Method in interface io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultAuthHttpClient.html" title="interface in io.micronaut.discovery.vault.config.auth">VaultAuthHttpClient</a></dt>
+<dd>
+<div class="block">Log in to the auth method mounted at <code>auth/{mountPath}</code>.</div>
+</dd>
 </dl>
 <h2 class="title" id="I:M">M</h2>
 <dl class="index">
@@ -1924,6 +2082,10 @@ and Spring Cloud Config Server and Vault.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/discovery/consul/client/v1/ConsulNewServiceEntry.html#param-name"><code>name</code></a> record component.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html#NAME" class="member-name-link">NAME</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html#NAME" class="member-name-link">NAME</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/DataCenterInfo.Name.html#Netflix" class="member-name-link">Netflix</a> - Enum constant in enum class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/DataCenterInfo.Name.html" title="enum class in io.micronaut.discovery.eureka.client.v2">DataCenterInfo.Name</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.Builder.html#newBuilder()" class="member-name-link">newBuilder()</a> - Static method in class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.Builder.html" title="class in io.micronaut.discovery.eureka.client.v2">AmazonInfo.Builder</a></dt>
@@ -1977,6 +2139,14 @@ and Spring Cloud Config Server and Vault.</div>
 </dl>
 <h2 class="title" id="I:O">O</h2>
 <dl class="index">
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrence.html#%3Cinit%3E(java.util.List)" class="member-name-link">Occurrence(List)</a> - Constructor for record class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrence.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources.Occurrence</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>Occurrence</code> record class.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrences.html#%3Cinit%3E()" class="member-name-link">Occurrences()</a> - Constructor for class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrences.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources.Occurrences</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.html#of(io.micronaut.context.env.PropertySourceImporter.ImportContext)" class="member-name-link">of(PropertySourceImporter.ImportContext)</a> - Static method in class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportSources.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/client/DiscoveryServerInstanceList.html#onApplicationEvent(io.micronaut.runtime.server.event.ServerStartupEvent)" class="member-name-link">onApplicationEvent(ServerStartupEvent)</a> - Method in class io.micronaut.discovery.client.<a href="io/micronaut/discovery/client/DiscoveryServerInstanceList.html" title="class in io.micronaut.discovery.client">DiscoveryServerInstanceList</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/imports/ConsulPropertySourceImporter.ConsulImport.html#optional()" class="member-name-link">optional()</a> - Method in record class io.micronaut.discovery.consul.imports.<a href="io/micronaut/discovery/consul/imports/ConsulPropertySourceImporter.ConsulImport.html" title="class in io.micronaut.discovery.consul.imports">ConsulPropertySourceImporter.ConsulImport</a></dt>
@@ -2019,6 +2189,10 @@ and Spring Cloud Config Server and Vault.</div>
 <dt><a href="io/micronaut/discovery/client/registration/DiscoveryServiceAutoRegistration.html#performRegistration(java.lang.String,io.micronaut.discovery.registration.RegistrationConfiguration,io.micronaut.discovery.ServiceInstance,org.reactivestreams.Publisher)" class="member-name-link">performRegistration(String, RegistrationConfiguration, ServiceInstance, Publisher)</a> - Method in class io.micronaut.discovery.client.registration.<a href="io/micronaut/discovery/client/registration/DiscoveryServiceAutoRegistration.html" title="class in io.micronaut.discovery.client.registration">DiscoveryServiceAutoRegistration</a></dt>
 <dd>
 <div class="block">Register a new service instance in the discovery service.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html#policies()" class="member-name-link">policies()</a> - Method in record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse.Auth</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html#param-policies"><code>policies</code></a> record component.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/ConsulNewServiceEntry.html#port()" class="member-name-link">port()</a> - Method in record class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsulNewServiceEntry.html" title="class in io.micronaut.discovery.consul.client.v1">ConsulNewServiceEntry</a></dt>
 <dd>
@@ -2092,8 +2266,16 @@ and Spring Cloud Config Server and Vault.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientDiscoveryConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientDiscoveryConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientDiscoveryConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrence.html#previous()" class="member-name-link">previous()</a> - Method in record class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrence.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources.Occurrence</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrence.html#param-previous"><code>previous</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/spring/imports/SpringCloudPropertySourceImporter.SpringCloudImport.html#profiles()" class="member-name-link">profiles()</a> - Method in record class io.micronaut.discovery.spring.imports.<a href="io/micronaut/discovery/spring/imports/SpringCloudPropertySourceImporter.SpringCloudImport.html" title="class in io.micronaut.discovery.spring.imports">SpringCloudPropertySourceImporter.SpringCloudImport</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/discovery/spring/imports/SpringCloudPropertySourceImporter.SpringCloudImport.html#param-profiles"><code>profiles</code></a> record component.</div>
@@ -2114,6 +2296,8 @@ and Spring Cloud Config Server and Vault.</div>
 <dd>
 <div class="block">Handle properties' configuration changes to be notified into the Micronaut context.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportOptionBinder.html#propertyOnlyProperties(java.lang.String)" class="member-name-link">propertyOnlyProperties(String)</a> - Static method in class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportOptionBinder.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportOptionBinder</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.MetaDataKey.html#publicHostname" class="member-name-link">publicHostname</a> - Enum constant in enum class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.MetaDataKey.html" title="enum class in io.micronaut.discovery.eureka.client.v2">AmazonInfo.MetaDataKey</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.MetaDataKey.html#publicIpv4" class="member-name-link">publicIpv4</a> - Enum constant in enum class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.MetaDataKey.html" title="enum class in io.micronaut.discovery.eureka.client.v2">AmazonInfo.MetaDataKey</a></dt>
@@ -2184,6 +2368,11 @@ and Spring Cloud Config Server and Vault.</div>
 <dd>
 <div class="block">Reads an application configuration from Spring Config Server with authorization parameter.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportOptionBinder.html#redactedLocation(io.micronaut.core.util.ConnectionString,java.util.Set)" class="member-name-link">redactedLocation(ConnectionString, Set)</a> - Static method in class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportOptionBinder.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportOptionBinder</a></dt>
+<dd>
+<div class="block">The location of an import without its credentials, to name its property source and in messages: the user
+information is removed and the values of the given options are masked.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/ConsulOperations.html#register(io.micronaut.discovery.consul.client.v1.ConsulCatalogEntry)" class="member-name-link">register(ConsulCatalogEntry)</a> - Method in interface io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsulOperations.html" title="interface in io.micronaut.discovery.consul.client.v1">ConsulOperations</a></dt>
 <dd>
 <div class="block">Register a new <a href="io/micronaut/discovery/consul/client/v1/ConsulCatalogEntry.html" title="class in io.micronaut.discovery.consul.client.v1"><code>ConsulCatalogEntry</code></a>.</div>
@@ -2199,6 +2388,10 @@ and Spring Cloud Config Server and Vault.</div>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/EurekaOperations.html#register(java.lang.String,io.micronaut.discovery.eureka.client.v2.InstanceInfo)" class="member-name-link">register(String, InstanceInfo)</a> - Method in interface io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/EurekaOperations.html" title="interface in io.micronaut.discovery.eureka.client.v2">EurekaOperations</a></dt>
 <dd>
 <div class="block">Registers a new <a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html" title="class in io.micronaut.discovery.eureka.client.v2"><code>InstanceInfo</code></a> with the Eureka server.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportOptionBinder.html#rejectPropertyOnlyOption(java.lang.String,java.lang.String)" class="member-name-link">rejectPropertyOnlyOption(String, String)</a> - Static method in class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportOptionBinder.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportOptionBinder</a></dt>
+<dd>
+<div class="block">Rejects an option of an import whose value is a credential that is read from a property only.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/imports/RemoteConfigImporterContextFactory.html" class="type-name-link" title="class in io.micronaut.discovery.imports">RemoteConfigImporterContextFactory</a> - Class in <a href="io/micronaut/discovery/imports/package-summary.html">io.micronaut.discovery.imports</a></dt>
 <dd>
@@ -2216,8 +2409,25 @@ and Spring Cloud Config Server and Vault.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/imports/RemoteConfigImportOptionBinder.html#%3Cinit%3E()" class="member-name-link">RemoteConfigImportOptionBinder()</a> - Constructor for class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportOptionBinder.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportOptionBinder</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.html" class="type-name-link" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources</a> - Class in <a href="io/micronaut/discovery/imports/package-summary.html">io.micronaut.discovery.imports</a></dt>
+<dd>
+<div class="block">The configuration of the application that declares a remote configuration import.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrence.html" class="type-name-link" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources.Occurrence</a> - Record Class in <a href="io/micronaut/discovery/imports/package-summary.html">io.micronaut.discovery.imports</a></dt>
+<dd>
+<div class="block">The times Core resolved the declaration of an import before in a load.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrences.html" class="type-name-link" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources.Occurrences</a> - Class in <a href="io/micronaut/discovery/imports/package-summary.html">io.micronaut.discovery.imports</a></dt>
+<dd>
+<div class="block">Records the times Core resolves each declaration in a load, and whether each imported a property source, so
+that a declaration resolved several times is traced to the resolution Core is making.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html#renewable" class="member-name-link">renewable</a> - Variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html#renewable()" class="member-name-link">renewable()</a> - Method in record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse.Auth</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html#param-renewable"><code>renewable</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html#requestId" class="member-name-link">requestId</a> - Variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/condition/RequiresConsul.html" class="type-name-link" title="annotation interface in io.micronaut.discovery.consul.condition">RequiresConsul</a> - Annotation Interface in <a href="io/micronaut/discovery/consul/condition/package-summary.html">io.micronaut.discovery.consul.condition</a></dt>
@@ -2332,6 +2542,10 @@ registered or deregistered, or its address, tags, metadata or health changed.</d
 <div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span>
 <div class="deprecation-comment">Use <a href="io/micronaut/discovery/consul/ConsulConfiguration.html#setAclToken(java.lang.String)"><code>ConsulConfiguration.setAclToken(String)</code></a>.</div>
 </div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#setAuthentication(io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultAuthentication)" class="member-name-link">setAuthentication(VaultClientConfiguration.VaultAuthentication)</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
+<dd>
+<div class="block">Set the authentication method used to obtain the Vault token.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.html#setCheck(io.micronaut.discovery.consul.ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration)" class="member-name-link">setCheck(ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration)</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration.ConsulRegistrationConfiguration</a></dt>
 <dd>&nbsp;</dd>
@@ -2627,6 +2841,14 @@ that path is stopped.</div>
 <dd>
 <div class="block">Set the Spring cloud config password.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html#setPath(java.lang.String)" class="member-name-link">setPath(String)</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a></dt>
+<dd>
+<div class="block">Set the path the AppRole auth method is mounted at.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html#setPath(java.lang.String)" class="member-name-link">setPath(String)</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></dt>
+<dd>
+<div class="block">Set the path the Kubernetes auth method is mounted at.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#setPathPrefix(java.lang.String)" class="member-name-link">setPathPrefix(String)</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
 <dd>
 <div class="block">Set the prefix for the keys used to get vault properties.</div>
@@ -2685,11 +2907,23 @@ that path is stopped.</div>
 <dd>
 <div class="block">Sets the base delay in milliseconds before retrying a failed watch.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html#setRole(java.lang.String)" class="member-name-link">setRole(String)</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></dt>
+<dd>
+<div class="block">Set the Vault role to log in with.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html#setRoleId(java.lang.String)" class="member-name-link">setRoleId(String)</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a></dt>
+<dd>
+<div class="block">Set the AppRole role ID.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulDiscoveryConfiguration.html#setSchemes(java.util.Map)" class="member-name-link">setSchemes(Map)</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulDiscoveryConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration.ConsulDiscoveryConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#setSecretEngineName(java.lang.String)" class="member-name-link">setSecretEngineName(String)</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
 <dd>
 <div class="block">Set the name of the Vault Secret engine name.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html#setSecretId(java.lang.String)" class="member-name-link">setSecretId(String)</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a></dt>
+<dd>
+<div class="block">Set the AppRole secret ID.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/client/DiscoveryClientConfiguration.html#setSecure(boolean)" class="member-name-link">setSecure(boolean)</a> - Method in class io.micronaut.discovery.client.<a href="io/micronaut/discovery/client/DiscoveryClientConfiguration.html" title="class in io.micronaut.discovery.client">DiscoveryClientConfiguration</a></dt>
 <dd>&nbsp;</dd>
@@ -2711,6 +2945,10 @@ that path is stopped.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html#setSecureVipAddress(java.lang.String)" class="member-name-link">setSecureVipAddress(String)</a> - Method in class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">InstanceInfo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html#setServiceAccountTokenFile(java.lang.String)" class="member-name-link">setServiceAccountTokenFile(String)</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></dt>
+<dd>
+<div class="block">Set the file containing the service account token sent as the login JWT.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/LeaseInfo.Builder.html#setServiceUpTimestamp(long)" class="member-name-link">setServiceUpTimestamp(long)</a> - Method in class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/LeaseInfo.Builder.html" title="class in io.micronaut.discovery.eureka.client.v2">LeaseInfo.Builder</a></dt>
 <dd>
 <div class="block">Sets the service UP timestamp.</div>
@@ -2879,6 +3117,12 @@ that path is stopped.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.Status.html#STARTING" class="member-name-link">STARTING</a> - Enum constant in enum class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.Status.html" title="enum class in io.micronaut.discovery.eureka.client.v2">InstanceInfo.Status</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/StaticVaultTokenSupplier.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.auth">StaticVaultTokenSupplier</a> - Class in <a href="io/micronaut/discovery/vault/config/auth/package-summary.html">io.micronaut.discovery.vault.config.auth</a></dt>
+<dd>
+<div class="block">Supplies the static token configured with <code>vault.client.token</code>.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/StaticVaultTokenSupplier.html#%3Cinit%3E(io.micronaut.discovery.vault.config.VaultClientConfiguration)" class="member-name-link">StaticVaultTokenSupplier(VaultClientConfiguration)</a> - Constructor for class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/StaticVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">StaticVaultTokenSupplier</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/ConsulOperations.html#status()" class="member-name-link">status()</a> - Method in interface io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsulOperations.html" title="interface in io.micronaut.discovery.consul.client.v1">ConsulOperations</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/watch/Watcher.html#stop()" class="member-name-link">stop()</a> - Method in interface io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/Watcher.html" title="interface in io.micronaut.discovery.consul.watch">Watcher</a></dt>
@@ -2908,6 +3152,10 @@ that path is stopped.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/NewServiceEntry.html#tags(java.util.List)" class="member-name-link">tags(List)</a> - Method in class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/NewServiceEntry.html" title="class in io.micronaut.discovery.consul.client.v1">NewServiceEntry</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultAuthentication.html#TOKEN" class="member-name-link">TOKEN</a> - Enum constant in enum class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultAuthentication.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultAuthentication</a></dt>
+<dd>
+<div class="block">Use the static token configured with <code>vault.client.token</code>.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/client/DiscoveryClientConfiguration.html#toString()" class="member-name-link">toString()</a> - Method in class io.micronaut.discovery.client.<a href="io/micronaut/discovery/client/DiscoveryClientConfiguration.html" title="class in io.micronaut.discovery.client">DiscoveryClientConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/ConsulCatalogEntry.html#toString()" class="member-name-link">toString()</a> - Method in record class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsulCatalogEntry.html" title="class in io.micronaut.discovery.consul.client.v1">ConsulCatalogEntry</a></dt>
@@ -2954,11 +3202,23 @@ that path is stopped.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/EurekaServiceInstance.html#toString()" class="member-name-link">toString()</a> - Method in class io.micronaut.discovery.eureka.<a href="io/micronaut/discovery/eureka/EurekaServiceInstance.html" title="class in io.micronaut.discovery.eureka">EurekaServiceInstance</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrence.html#toString()" class="member-name-link">toString()</a> - Method in record class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrence.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources.Occurrence</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/spring/config/client/ConfigServerPropertySource.html#toString()" class="member-name-link">toString()</a> - Method in class io.micronaut.discovery.spring.config.client.<a href="io/micronaut/discovery/spring/config/client/ConfigServerPropertySource.html" title="class in io.micronaut.discovery.spring.config.client">ConfigServerPropertySource</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/spring/config/client/ConfigServerResponse.html#toString()" class="member-name-link">toString()</a> - Method in class io.micronaut.discovery.spring.config.client.<a href="io/micronaut/discovery/spring/config/client/ConfigServerResponse.html" title="class in io.micronaut.discovery.spring.config.client">ConfigServerResponse</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/spring/imports/SpringCloudPropertySourceImporter.SpringCloudImport.html#toString()" class="member-name-link">toString()</a> - Method in record class io.micronaut.discovery.spring.imports.<a href="io/micronaut/discovery/spring/imports/SpringCloudPropertySourceImporter.SpringCloudImport.html" title="class in io.micronaut.discovery.spring.imports">SpringCloudPropertySourceImporter.SpringCloudImport</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html#toString()" class="member-name-link">toString()</a> - Method in record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse.Auth</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html#toString()" class="member-name-link">toString()</a> - Method in record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
@@ -3012,6 +3272,10 @@ that path is stopped.</div>
 <dd>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultAuthentication.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultAuthentication.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultAuthentication</a></dt>
+<dd>
+<div class="block">Returns the enum constant of this class with the specified name.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultKvVersion.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultKvVersion.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultKvVersion</a></dt>
 <dd>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
@@ -3041,6 +3305,11 @@ the order they are declared.</div>
 <div class="block">Returns an array containing the constants of this enum class, in
 the order they are declared.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultAuthentication.html#values()" class="member-name-link">values()</a> - Static method in enum class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultAuthentication.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultAuthentication</a></dt>
+<dd>
+<div class="block">Returns an array containing the constants of this enum class, in
+the order they are declared.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultKvVersion.html#values()" class="member-name-link">values()</a> - Static method in enum class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultKvVersion.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultKvVersion</a></dt>
 <dd>
 <div class="block">Returns an array containing the constants of this enum class, in
@@ -3050,12 +3319,30 @@ the order they are declared.</div>
 <dd>
 <div class="block">Vault Server Endpoint, the same default as <a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#getUri()"><code>VaultClientConfiguration.getUri()</code></a> when no URI is configured.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportOptionBinder.html#VAULT_IMPORT_SECURE" class="member-name-link">VAULT_IMPORT_SECURE</a> - Static variable in class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportOptionBinder.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportOptionBinder</a></dt>
+<dd>
+<div class="block">The option of a <code>vault://</code> import that selects HTTPS, bound to this key and removed by the importer.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultAuthHttpClient.html" class="type-name-link" title="interface in io.micronaut.discovery.vault.config.auth">VaultAuthHttpClient</a> - Interface in <a href="io/micronaut/discovery/vault/config/auth/package-summary.html">io.micronaut.discovery.vault.config.auth</a></dt>
+<dd>
+<div class="block">HTTP client for the Vault login endpoints.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html#%3Cinit%3E()" class="member-name-link">VaultClientAppRoleConfiguration()</a> - Constructor for class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a> - Class in <a href="io/micronaut/discovery/vault/config/package-summary.html">io.micronaut.discovery.vault.config</a></dt>
 <dd>
 <div class="block">A <code>HttpClientConfiguration</code> for Vault Client.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#%3Cinit%3E(io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultClientConnectionPoolConfiguration,io.micronaut.runtime.ApplicationConfiguration)" class="member-name-link">VaultClientConfiguration(VaultClientConfiguration.VaultClientConnectionPoolConfiguration, ApplicationConfiguration)</a> - Constructor for class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultAuthentication.html" class="type-name-link" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultAuthentication</a> - Enum Class in <a href="io/micronaut/discovery/vault/config/package-summary.html">io.micronaut.discovery.vault.config</a></dt>
+<dd>
+<div class="block">Vault authentication methods.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a> - Class in <a href="io/micronaut/discovery/vault/config/package-summary.html">io.micronaut.discovery.vault.config</a></dt>
+<dd>
+<div class="block">Configuration for the Vault AppRole auth method, used when <code>vault.client.authentication</code> is APPROLE.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientConnectionPoolConfiguration.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientConnectionPoolConfiguration</a> - Class in <a href="io/micronaut/discovery/vault/config/package-summary.html">io.micronaut.discovery.vault.config</a></dt>
 <dd>
 <div class="block">The Http Pool Connection Configuration class for Vault.</div>
@@ -3064,6 +3351,10 @@ the order they are declared.</div>
 <dd>
 <div class="block">The Discovery Configuration class for Vault.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a> - Class in <a href="io/micronaut/discovery/vault/config/package-summary.html">io.micronaut.discovery.vault.config</a></dt>
+<dd>
+<div class="block">Configuration for the Vault Kubernetes auth method, used when <code>vault.client.authentication</code> is KUBERNETES.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultKvVersion.html" class="type-name-link" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultKvVersion</a> - Enum Class in <a href="io/micronaut/discovery/vault/config/package-summary.html">io.micronaut.discovery.vault.config</a></dt>
 <dd>
 <div class="block">Vault Secret Engine versions.</div>
@@ -3071,6 +3362,8 @@ the order they are declared.</div>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientConnectionPoolConfiguration.html#%3Cinit%3E()" class="member-name-link">VaultClientConnectionPoolConfiguration()</a> - Constructor for class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientConnectionPoolConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientConnectionPoolConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientDiscoveryConfiguration.html#%3Cinit%3E()" class="member-name-link">VaultClientDiscoveryConfiguration()</a> - Constructor for class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientDiscoveryConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientDiscoveryConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html#%3Cinit%3E()" class="member-name-link">VaultClientKubernetesConfiguration()</a> - Constructor for class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultConfigHttpClient.html" class="type-name-link" title="interface in io.micronaut.discovery.vault.config">VaultConfigHttpClient&lt;T&gt;</a> - Interface in <a href="io/micronaut/discovery/vault/config/package-summary.html">io.micronaut.discovery.vault.config</a></dt>
 <dd>
@@ -3090,11 +3383,29 @@ the order they are declared.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultConfigurationClient.html#%3Cinit%3E(io.micronaut.discovery.vault.config.VaultConfigHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration,io.micronaut.runtime.ApplicationConfiguration,java.util.concurrent.ExecutorService)" class="member-name-link">VaultConfigurationClient(VaultConfigHttpClient, VaultClientConfiguration, ApplicationConfiguration, ExecutorService)</a> - Constructor for class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultConfigurationClient.html" title="class in io.micronaut.discovery.vault.config">VaultConfigurationClient</a></dt>
 <dd>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span>
+<div class="deprecation-comment">Use <a href="io/micronaut/discovery/vault/config/VaultConfigurationClient.html#%3Cinit%3E(io.micronaut.discovery.vault.config.VaultConfigHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration,io.micronaut.runtime.ApplicationConfiguration,java.util.concurrent.ExecutorService,io.micronaut.discovery.vault.config.auth.VaultTokenSupplier)"><code>VaultConfigurationClient(VaultConfigHttpClient, VaultClientConfiguration, ApplicationConfiguration, ExecutorService, VaultTokenSupplier)</code></a></div>
+</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultConfigurationClient.html#%3Cinit%3E(io.micronaut.discovery.vault.config.VaultConfigHttpClient,io.micronaut.discovery.vault.config.VaultClientConfiguration,io.micronaut.runtime.ApplicationConfiguration,java.util.concurrent.ExecutorService,io.micronaut.discovery.vault.config.auth.VaultTokenSupplier)" class="member-name-link">VaultConfigurationClient(VaultConfigHttpClient, VaultClientConfiguration, ApplicationConfiguration, ExecutorService, VaultTokenSupplier)</a> - Constructor for class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultConfigurationClient.html" title="class in io.micronaut.discovery.vault.config">VaultConfigurationClient</a></dt>
+<dd>
 <div class="block">Default Constructor.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html#%3Cinit%3E(io.micronaut.core.util.ConnectionString,java.util.Map,java.lang.String,boolean,io.micronaut.retry.RetryPolicy)" class="member-name-link">VaultImport(ConnectionString, Map, String, boolean, RetryPolicy)</a> - Constructor for record class io.micronaut.discovery.vault.imports.<a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter.VaultImport</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>VaultImport</code> record class.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse</a> - Record Class in <a href="io/micronaut/discovery/vault/config/auth/package-summary.html">io.micronaut.discovery.vault.config.auth</a></dt>
+<dd>
+<div class="block">The response of a Vault <code>auth/{path}/login</code> request.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html#%3Cinit%3E(io.micronaut.discovery.vault.config.auth.VaultLoginResponse.Auth)" class="member-name-link">VaultLoginResponse(VaultLoginResponse.Auth)</a> - Constructor for record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>VaultLoginResponse</code> record class.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse.Auth</a> - Record Class in <a href="io/micronaut/discovery/vault/config/auth/package-summary.html">io.micronaut.discovery.vault.config.auth</a></dt>
+<dd>
+<div class="block">The <code>auth</code> section of a login response.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.html" class="type-name-link" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter</a> - Class in <a href="io/micronaut/discovery/vault/imports/package-summary.html">io.micronaut.discovery.vault.imports</a></dt>
 <dd>
@@ -3129,6 +3440,15 @@ the order they are declared.</div>
 <dt><a href="io/micronaut/discovery/vault/config/v2/VaultResponseV2.html#%3Cinit%3E(io.micronaut.discovery.vault.config.v2.VaultResponseData,java.lang.Long,java.lang.String,java.lang.String,java.util.Map,boolean,java.util.List)" class="member-name-link">VaultResponseV2(VaultResponseData, Long, String, String, Map, boolean, List)</a> - Constructor for class io.micronaut.discovery.vault.config.v2.<a href="io/micronaut/discovery/vault/config/v2/VaultResponseV2.html" title="class in io.micronaut.discovery.vault.config.v2">VaultResponseV2</a></dt>
 <dd>
 <div class="block">Constructor for VaultResponseV2.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultSharedLogins.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.auth">VaultSharedLogins</a> - Class in <a href="io/micronaut/discovery/vault/config/auth/package-summary.html">io.micronaut.discovery.vault.config.auth</a></dt>
+<dd>
+<div class="block">The Vault logins shared, while they are in progress and then until the lease of their token ends, by the token
+suppliers that log in with the same credentials.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/auth/VaultTokenSupplier.html" class="type-name-link" title="interface in io.micronaut.discovery.vault.config.auth">VaultTokenSupplier</a> - Interface in <a href="io/micronaut/discovery/vault/config/auth/package-summary.html">io.micronaut.discovery.vault.config.auth</a></dt>
+<dd>
+<div class="block">Supplies the token sent as the <code>X-Vault-Token</code> header when reading configuration from HashiCorp Vault.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.MetaDataKey.html#vpcId" class="member-name-link">vpcId</a> - Enum constant in enum class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.MetaDataKey.html" title="enum class in io.micronaut.discovery.eureka.client.v2">AmazonInfo.MetaDataKey</a></dt>
 <dd>&nbsp;</dd>
@@ -3168,6 +3488,11 @@ the order they are declared.</div>
 <dt><a href="io/micronaut/discovery/consul/client/v1/blockingqueries/BlockedQueriesConsulClient.html#watchValues(java.lang.String,java.lang.Boolean,java.lang.Integer)" class="member-name-link">watchValues(String, Boolean, Integer)</a> - Method in interface io.micronaut.discovery.consul.client.v1.blockingqueries.<a href="io/micronaut/discovery/consul/client/v1/blockingqueries/BlockedQueriesConsulClient.html" title="interface in io.micronaut.discovery.consul.client.v1.blockingqueries">BlockedQueriesConsulClient</a></dt>
 <dd>
 <div class="block">Reads a Key from Consul.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.html#withImportedFiles(io.micronaut.context.env.PropertySourceImporter.ImportContext,java.lang.String,io.micronaut.discovery.imports.RemoteConfigImportSources.Occurrences)" class="member-name-link">withImportedFiles(PropertySourceImporter.ImportContext, String, RemoteConfigImportSources.Occurrences)</a> - Static method in class io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportSources.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources</a></dt>
+<dd>
+<div class="block">The configuration visible to an import when Core resolves it: the property sources of the environment, and the
+file and classpath resources imported before it, which Core does not add to the environment.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html#wrapInfo" class="member-name-link">wrapInfo</a> - Variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a></dt>
 <dd>&nbsp;</dd>

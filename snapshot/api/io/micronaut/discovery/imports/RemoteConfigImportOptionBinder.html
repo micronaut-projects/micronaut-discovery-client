@@ -65,6 +65,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#FORMAT_YML" tabindex="0">FORMAT_YML</a></li>
 <li><a href="#FORMAT_PROPERTIES" tabindex="0">FORMAT_PROPERTIES</a></li>
 <li><a href="#FORMAT_FILE" tabindex="0">FORMAT_FILE</a></li>
+<li><a href="#VAULT_IMPORT_SECURE" tabindex="0">VAULT_IMPORT_SECURE</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -75,6 +76,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#bind(io.micronaut.core.util.ConnectionString)" tabindex="0">bind(ConnectionString)</a></li>
+<li><a href="#redactedLocation(io.micronaut.core.util.ConnectionString,java.util.Set)" tabindex="0">redactedLocation(ConnectionString, Set)</a></li>
+<li><a href="#propertyOnlyProperties(java.lang.String)" tabindex="0">propertyOnlyProperties(String)</a></li>
+<li><a href="#rejectPropertyOnlyOption(java.lang.String,java.lang.String)" tabindex="0">rejectPropertyOnlyOption(String, String)</a></li>
 </ol>
 </li>
 </ol>
@@ -125,6 +129,11 @@ loadScripts(document, 'script');</script>
 <div class="col-first odd-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color"><code><a href="#FORMAT_YML" class="member-name-link">FORMAT_YML</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#VAULT_IMPORT_SECURE" class="member-name-link">VAULT_IMPORT_SECURE</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">The option of a <code>vault://</code> import that selects HTTPS, bound to this key and removed by the importer.</div>
+</div>
 </div>
 </section>
 </li>
@@ -146,7 +155,7 @@ loadScripts(document, 'script');</script>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -155,6 +164,22 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#bind(io.micronaut.core.util.ConnectionString)" class="member-name-link">bind</a><wbr>(io.micronaut.core.util.ConnectionString&nbsp;connectionString)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#propertyOnlyProperties(java.lang.String)" class="member-name-link">propertyOnlyProperties</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;provider)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#redactedLocation(io.micronaut.core.util.ConnectionString,java.util.Set)" class="member-name-link">redactedLocation</a><wbr>(io.micronaut.core.util.ConnectionString&nbsp;connectionString,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;sensitiveOptions)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">The location of an import without its credentials, to name its property source and in messages: the user
+information is removed and the values of the given options are masked.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#rejectPropertyOnlyOption(java.lang.String,java.lang.String)" class="member-name-link">rejectPropertyOnlyOption</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;provider,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;option)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Rejects an option of an import whose value is a credential that is read from a property only.</div>
+</div>
 </div>
 </div>
 </div>
@@ -268,6 +293,23 @@ loadScripts(document, 'script');</script>
 </div>
 </section>
 </li>
+<li>
+<section class="detail" id="VAULT_IMPORT_SECURE">
+<h3>VAULT_IMPORT_SECURE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">VAULT_IMPORT_SECURE</span></div>
+<div class="block">The option of a <code>vault://</code> import that selects HTTPS, bound to this key and removed by the importer.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../constant-values.html#io.micronaut.discovery.imports.RemoteConfigImportOptionBinder.VAULT_IMPORT_SECURE">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
 </ul>
 </section>
 </li>
@@ -297,6 +339,55 @@ loadScripts(document, 'script');</script>
 <h3>bind</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">bind</span><wbr><span class="parameters">(io.micronaut.core.util.ConnectionString&nbsp;connectionString)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="redactedLocation(io.micronaut.core.util.ConnectionString,java.util.Set)">
+<h3>redactedLocation</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">redactedLocation</span><wbr><span class="parameters">(io.micronaut.core.util.ConnectionString&nbsp;connectionString,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;sensitiveOptions)</span></div>
+<div class="block">The location of an import without its credentials, to name its property source and in messages: the user
+information is removed and the values of the given options are masked.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>connectionString</code> - The import connection string</dd>
+<dd><code>sensitiveOptions</code> - The options whose values are credentials</dd>
+<dt>Returns:</dt>
+<dd>The location of the import without its credentials</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="propertyOnlyProperties(java.lang.String)">
+<h3>propertyOnlyProperties</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">propertyOnlyProperties</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;provider)</span></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>provider</code> - The provider of an import</dd>
+<dt>Returns:</dt>
+<dd>The properties of the application that the credentials of its imports are read from</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="rejectPropertyOnlyOption(java.lang.String,java.lang.String)">
+<h3>rejectPropertyOnlyOption</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">rejectPropertyOnlyOption</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;provider,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;option)</span></div>
+<div class="block">Rejects an option of an import whose value is a credential that is read from a property only.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>provider</code> - The provider of the import</dd>
+<dd><code>option</code> - The option of the import</dd>
+<dt>Throws:</dt>
+<dd><code>io.micronaut.context.exceptions.ConfigurationException</code> - if the option is a credential read from a property only</dd>
+</dl>
 </div>
 </section>
 </li>

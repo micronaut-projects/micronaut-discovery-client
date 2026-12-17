@@ -79,6 +79,7 @@ loadScripts(document, 'script');</script>
 <li><a href="io/micronaut/discovery/spring/config/client/package-tree.html">io.micronaut.discovery.spring.config.client</a>, </li>
 <li><a href="io/micronaut/discovery/spring/imports/package-tree.html">io.micronaut.discovery.spring.imports</a>, </li>
 <li><a href="io/micronaut/discovery/vault/config/package-tree.html">io.micronaut.discovery.vault.config</a>, </li>
+<li><a href="io/micronaut/discovery/vault/config/auth/package-tree.html">io.micronaut.discovery.vault.config.auth</a>, </li>
 <li><a href="io/micronaut/discovery/vault/config/v1/package-tree.html">io.micronaut.discovery.vault.config.v1</a>, </li>
 <li><a href="io/micronaut/discovery/vault/config/v2/package-tree.html">io.micronaut.discovery.vault.config.v2</a>, </li>
 <li><a href="io/micronaut/discovery/vault/imports/package-tree.html">io.micronaut.discovery.vault.imports</a></li>
@@ -97,6 +98,12 @@ loadScripts(document, 'script');</script>
 <li class="circle">io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/AbstractServiceEntry.html" class="type-name-link" title="class in io.micronaut.discovery.consul.client.v1">AbstractServiceEntry</a>
 <ul>
 <li class="circle">io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/NewServiceEntry.html" class="type-name-link" title="class in io.micronaut.discovery.consul.client.v1">NewServiceEntry</a></li>
+</ul>
+</li>
+<li class="circle">io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.auth">AbstractVaultLoginTokenSupplier</a> (implements io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultTokenSupplier.html" title="interface in io.micronaut.discovery.vault.config.auth">VaultTokenSupplier</a>)
+<ul>
+<li class="circle">io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.auth">AppRoleVaultTokenSupplier</a></li>
+<li class="circle">io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.auth">KubernetesVaultTokenSupplier</a></li>
 </ul>
 </li>
 <li class="circle">io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a>&lt;T&gt;
@@ -216,6 +223,8 @@ loadScripts(document, 'script');</script>
 <li class="circle">io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImporterContextFactory.html" class="type-name-link" title="class in io.micronaut.discovery.imports">RemoteConfigImporterContextFactory</a></li>
 <li class="circle">io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportMetadata.html" class="type-name-link" title="class in io.micronaut.discovery.imports">RemoteConfigImportMetadata</a></li>
 <li class="circle">io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportOptionBinder.html" class="type-name-link" title="class in io.micronaut.discovery.imports">RemoteConfigImportOptionBinder</a></li>
+<li class="circle">io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportSources.html" class="type-name-link" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources</a></li>
+<li class="circle">io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrences.html" class="type-name-link" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources.Occurrences</a></li>
 <li class="circle">io.micronaut.discovery.eureka.condition.<a href="io/micronaut/discovery/eureka/condition/RequiresEurekaCondition.html" class="type-name-link" title="class in io.micronaut.discovery.eureka.condition">RequiresEurekaCondition</a> (implements io.micronaut.context.condition.Condition)</li>
 <li class="circle">io.micronaut.discovery.config.RetryablePropertySourceImporter&lt;D&gt; (implements io.micronaut.context.env.PropertySourceImporter&lt;T&gt;)
 <ul>
@@ -249,8 +258,12 @@ loadScripts(document, 'script');</script>
 <li class="circle">io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulSslConfiguration.ConsulTrustStoreConfiguration.html" class="type-name-link" title="class in io.micronaut.discovery.consul">ConsulConfiguration.ConsulSslConfiguration.ConsulTrustStoreConfiguration</a></li>
 </ul>
 </li>
+<li class="circle">io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/StaticVaultTokenSupplier.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.auth">StaticVaultTokenSupplier</a> (implements io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultTokenSupplier.html" title="interface in io.micronaut.discovery.vault.config.auth">VaultTokenSupplier</a>)</li>
+<li class="circle">io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a></li>
+<li class="circle">io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></li>
 <li class="circle">io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultConfigurationClient.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config">VaultConfigurationClient</a> (implements io.micronaut.discovery.config.ConfigurationClient)</li>
 <li class="circle">io.micronaut.discovery.vault.config.v2.<a href="io/micronaut/discovery/vault/config/v2/VaultResponseData.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.v2">VaultResponseData</a></li>
+<li class="circle">io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultSharedLogins.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.auth">VaultSharedLogins</a></li>
 <li class="circle">io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" class="type-name-link" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a> (implements io.micronaut.core.util.Toggleable)</li>
 </ul>
 </li>
@@ -312,12 +325,14 @@ loadScripts(document, 'script');</script>
 </ul>
 </li>
 <li class="circle">io.micronaut.discovery.spring.config.client.<a href="io/micronaut/discovery/spring/config/client/SpringCloudConfigClient.html" class="type-name-link" title="interface in io.micronaut.discovery.spring.config.client">SpringCloudConfigClient</a></li>
+<li class="circle">io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultAuthHttpClient.html" class="type-name-link" title="interface in io.micronaut.discovery.vault.config.auth">VaultAuthHttpClient</a></li>
 <li class="circle">io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultConfigHttpClient.html" class="type-name-link" title="interface in io.micronaut.discovery.vault.config">VaultConfigHttpClient</a>&lt;T&gt;
 <ul>
 <li class="circle">io.micronaut.discovery.vault.config.v1.<a href="io/micronaut/discovery/vault/config/v1/VaultConfigHttpClientV1.html" class="type-name-link" title="interface in io.micronaut.discovery.vault.config.v1">VaultConfigHttpClientV1</a></li>
 <li class="circle">io.micronaut.discovery.vault.config.v2.<a href="io/micronaut/discovery/vault/config/v2/VaultConfigHttpClientV2.html" class="type-name-link" title="interface in io.micronaut.discovery.vault.config.v2">VaultConfigHttpClientV2</a></li>
 </ul>
 </li>
+<li class="circle">io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultTokenSupplier.html" class="type-name-link" title="interface in io.micronaut.discovery.vault.config.auth">VaultTokenSupplier</a></li>
 <li class="circle">io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/Watcher.html" class="type-name-link" title="interface in io.micronaut.discovery.consul.watch">Watcher</a></li>
 </ul>
 </section>
@@ -341,6 +356,7 @@ loadScripts(document, 'script');</script>
 <li class="circle">io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsulCheckStatus.html" class="type-name-link" title="enum class in io.micronaut.discovery.consul.client.v1">ConsulCheckStatus</a></li>
 <li class="circle">io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/DataCenterInfo.Name.html" class="type-name-link" title="enum class in io.micronaut.discovery.eureka.client.v2">DataCenterInfo.Name</a></li>
 <li class="circle">io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.Status.html" class="type-name-link" title="enum class in io.micronaut.discovery.eureka.client.v2">InstanceInfo.Status</a></li>
+<li class="circle">io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultAuthentication.html" class="type-name-link" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultAuthentication</a></li>
 <li class="circle">io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultKvVersion.html" class="type-name-link" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultKvVersion</a></li>
 </ul>
 </li>
@@ -360,7 +376,10 @@ loadScripts(document, 'script');</script>
 <li class="circle">io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsulNewServiceEntry.html" class="type-name-link" title="class in io.micronaut.discovery.consul.client.v1">ConsulNewServiceEntry</a></li>
 <li class="circle">io.micronaut.discovery.consul.imports.<a href="io/micronaut/discovery/consul/imports/ConsulPropertySourceImporter.ConsulImport.html" class="type-name-link" title="class in io.micronaut.discovery.consul.imports">ConsulPropertySourceImporter.ConsulImport</a></li>
 <li class="circle">io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsulServiceEntry.html" class="type-name-link" title="class in io.micronaut.discovery.consul.client.v1">ConsulServiceEntry</a></li>
+<li class="circle">io.micronaut.discovery.imports.<a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrence.html" class="type-name-link" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources.Occurrence</a></li>
 <li class="circle">io.micronaut.discovery.spring.imports.<a href="io/micronaut/discovery/spring/imports/SpringCloudPropertySourceImporter.SpringCloudImport.html" class="type-name-link" title="class in io.micronaut.discovery.spring.imports">SpringCloudPropertySourceImporter.SpringCloudImport</a></li>
+<li class="circle">io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse</a></li>
+<li class="circle">io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html" class="type-name-link" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse.Auth</a></li>
 <li class="circle">io.micronaut.discovery.vault.imports.<a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html" class="type-name-link" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter.VaultImport</a></li>
 </ul>
 </li>

@@ -64,25 +64,33 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Base class for a service entry in consul.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse&lt;T&gt;</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AbstractVaultLoginTokenSupplier</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Base class for token suppliers that log in to a Vault auth method with <code>POST /v1/auth/{path}/login</code>.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse&lt;T&gt;</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Vault Response Envelope.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">AmazonInfo</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">AmazonInfo</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">An AWS specific <a href="io/micronaut/discovery/eureka/client/v2/DataCenterInfo.html" title="interface in io.micronaut.discovery.eureka.client.v2"><code>DataCenterInfo</code></a> implementation.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.Builder.html" title="class in io.micronaut.discovery.eureka.client.v2">AmazonInfo.Builder</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.Builder.html" title="class in io.micronaut.discovery.eureka.client.v2">AmazonInfo.Builder</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Builder class.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.MetaDataKey.html" title="enum class in io.micronaut.discovery.eureka.client.v2">AmazonInfo.MetaDataKey</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.MetaDataKey.html" title="enum class in io.micronaut.discovery.eureka.client.v2">AmazonInfo.MetaDataKey</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab3">
 <div class="block">MetaData key.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/eureka/client/v2/ApplicationInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">ApplicationInfo</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/eureka/client/v2/ApplicationInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">ApplicationInfo</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Models application info exposed by Eureka.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/auth/AppRoleVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">AppRoleVaultTokenSupplier</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Logs in to Vault with the <a href="https://developer.hashicorp.com/vault/docs/auth/approle">AppRole</a> auth method.</div>
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab6"><a href="io/micronaut/discovery/consul/client/v1/blockingqueries/BlockedQueries.html" title="annotation interface in io.micronaut.discovery.consul.client.v1.blockingqueries">BlockedQueries</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab6">
@@ -356,51 +364,69 @@ available <code>PropertySource</code> instances from distributed configuration s
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Represents a Key/Value pair returned from Consul via /kv/:key.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/eureka/client/v2/LeaseInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">LeaseInfo</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/auth/KubernetesVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">KubernetesVaultTokenSupplier</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Logs in to Vault with the <a href="https://developer.hashicorp.com/vault/docs/auth/kubernetes">Kubernetes</a>
+auth method, using the service account token mounted into the pod.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/eureka/client/v2/LeaseInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">LeaseInfo</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Forked from https://github.com/Netflix/eureka/blob/master/eureka-client/src/main/java/com/netflix/appinfo/LeaseInfo.java.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/eureka/client/v2/LeaseInfo.Builder.html" title="class in io.micronaut.discovery.eureka.client.v2">LeaseInfo.Builder</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/eureka/client/v2/LeaseInfo.Builder.html" title="class in io.micronaut.discovery.eureka.client.v2">LeaseInfo.Builder</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">A builder class.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/imports/LegacyConfigurationClientDeprecationLogger.html" title="class in io.micronaut.discovery.imports">LegacyConfigurationClientDeprecationLogger</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/imports/LegacyConfigurationClientDeprecationLogger.html" title="class in io.micronaut.discovery.imports">LegacyConfigurationClientDeprecationLogger</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Emits deprecation warnings for legacy distributed configuration client usage.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/consul/client/v1/LocalAgentConfiguration.html" title="class in io.micronaut.discovery.consul.client.v1">LocalAgentConfiguration</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/consul/client/v1/LocalAgentConfiguration.html" title="class in io.micronaut.discovery.consul.client.v1">LocalAgentConfiguration</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Configuration and member information of the local agent.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/consul/client/v1/MemberEntry.html" title="class in io.micronaut.discovery.consul.client.v1">MemberEntry</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/consul/client/v1/MemberEntry.html" title="class in io.micronaut.discovery.consul.client.v1">MemberEntry</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">A member entry of a Consul cluster.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/info/MicronautDiscoveryClientModuleInfo.html" title="class in io.micronaut.discovery.info">MicronautDiscoveryClientModuleInfo</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/eureka/client/v2/MyDataCenterInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">MyDataCenterInfo</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/info/MicronautDiscoveryClientModuleInfo.html" title="class in io.micronaut.discovery.info">MicronautDiscoveryClientModuleInfo</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/consul/client/v1/NewServiceEntry.html" title="class in io.micronaut.discovery.consul.client.v1">NewServiceEntry</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/eureka/client/v2/MyDataCenterInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">MyDataCenterInfo</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/consul/client/v1/NewServiceEntry.html" title="class in io.micronaut.discovery.consul.client.v1">NewServiceEntry</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">A service entry in Consul.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/consul/client/v1/NodeEntry.html" title="class in io.micronaut.discovery.consul.client.v1">NodeEntry</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/consul/watch/PropertiesChangeHandler.html" title="class in io.micronaut.discovery.consul.watch">PropertiesChangeHandler</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/consul/client/v1/NodeEntry.html" title="class in io.micronaut.discovery.consul.client.v1">NodeEntry</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/consul/watch/PropertiesChangeHandler.html" title="class in io.micronaut.discovery.consul.watch">PropertiesChangeHandler</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Handle properties' configuration changes to be notified into the Micronaut context.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/imports/RemoteConfigImporterContextFactory.html" title="class in io.micronaut.discovery.imports">RemoteConfigImporterContextFactory</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/imports/RemoteConfigImporterContextFactory.html" title="class in io.micronaut.discovery.imports">RemoteConfigImporterContextFactory</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Builds the importer-owned application context used to access existing distributed configuration clients.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/imports/RemoteConfigImportMetadata.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportMetadata</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/imports/RemoteConfigImportMetadata.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportMetadata</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Shared metadata keys used to bridge config import state into provider-specific refresh handling.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/imports/RemoteConfigImportOptionBinder.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportOptionBinder</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/imports/RemoteConfigImportOptionBinder.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportOptionBinder</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Binds shared and provider-specific query parameters from distributed config import URIs.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">The configuration of the application that declares a remote configuration import.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrence.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources.Occurrence</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="block">The times Core resolved the declaration of an import before in a load.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/imports/RemoteConfigImportSources.Occurrences.html" title="class in io.micronaut.discovery.imports">RemoteConfigImportSources.Occurrences</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Records the times Core resolves each declaration in a load, and whether each imported a property source, so
+that a declaration resolved several times is traced to the resolution Core is making.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab6"><a href="io/micronaut/discovery/consul/condition/RequiresConsul.html" title="annotation interface in io.micronaut.discovery.consul.condition">RequiresConsul</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab6">
@@ -447,9 +473,25 @@ registered or deregistered, or its address, tags, metadata or health changed.</d
 <div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Typed Spring Cloud Config import declaration.</div>
 </div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/auth/StaticVaultTokenSupplier.html" title="class in io.micronaut.discovery.vault.config.auth">StaticVaultTokenSupplier</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Supplies the static token configured with <code>vault.client.token</code>.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/vault/config/auth/VaultAuthHttpClient.html" title="interface in io.micronaut.discovery.vault.config.auth">VaultAuthHttpClient</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab1">
+<div class="block">HTTP client for the Vault login endpoints.</div>
+</div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">A <code>HttpClientConfiguration</code> for Vault Client.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultAuthentication.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultAuthentication</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab3">
+<div class="block">Vault authentication methods.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Configuration for the Vault AppRole auth method, used when <code>vault.client.authentication</code> is APPROLE.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientConnectionPoolConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientConnectionPoolConfiguration</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
@@ -459,52 +501,73 @@ registered or deregistered, or its address, tags, metadata or health changed.</d
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">The Discovery Configuration class for Vault.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultKvVersion.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultKvVersion</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab3">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Configuration for the Vault Kubernetes auth method, used when <code>vault.client.authentication</code> is KUBERNETES.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultKvVersion.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultKvVersion</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
 <div class="block">Vault Secret Engine versions.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/vault/config/VaultConfigHttpClient.html" title="interface in io.micronaut.discovery.vault.config">VaultConfigHttpClient&lt;T&gt;</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/vault/config/VaultConfigHttpClient.html" title="interface in io.micronaut.discovery.vault.config">VaultConfigHttpClient&lt;T&gt;</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab1">
 <div class="block">A contract for an HTTP client to read configuration from Vault.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/vault/config/v1/VaultConfigHttpClientV1.html" title="interface in io.micronaut.discovery.vault.config.v1">VaultConfigHttpClientV1</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/vault/config/v1/VaultConfigHttpClientV1.html" title="interface in io.micronaut.discovery.vault.config.v1">VaultConfigHttpClientV1</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
+<div class="block">A non-blocking HTTP client for Vault - KV v2.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/vault/config/v2/VaultConfigHttpClientV2.html" title="interface in io.micronaut.discovery.vault.config.v2">VaultConfigHttpClientV2</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab1">
 <div class="block">A non-blocking HTTP client for Vault - KV v2.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/vault/config/v2/VaultConfigHttpClientV2.html" title="interface in io.micronaut.discovery.vault.config.v2">VaultConfigHttpClientV2</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
-<div class="block">A non-blocking HTTP client for Vault - KV v2.</div>
-</div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/VaultConfigurationClient.html" title="class in io.micronaut.discovery.vault.config">VaultConfigurationClient</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/VaultConfigurationClient.html" title="class in io.micronaut.discovery.vault.config">VaultConfigurationClient</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">A <code>ConfigurationClient</code> for Vault Configuration.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="block">The response of a Vault <code>auth/{path}/login</code> request.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse.Auth</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="block">The <code>auth</code> section of a login response.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Property source importer for explicit Vault secret paths.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter.VaultImport</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter.VaultImport</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Typed Vault import declaration.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/v2/VaultResponseData.html" title="class in io.micronaut.discovery.vault.config.v2">VaultResponseData</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/v2/VaultResponseData.html" title="class in io.micronaut.discovery.vault.config.v2">VaultResponseData</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Vault Data object.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/v1/VaultResponseV1.html" title="class in io.micronaut.discovery.vault.config.v1">VaultResponseV1</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Vault Response Envelope.</div>
-</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/v2/VaultResponseV2.html" title="class in io.micronaut.discovery.vault.config.v2">VaultResponseV2</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/v1/VaultResponseV1.html" title="class in io.micronaut.discovery.vault.config.v1">VaultResponseV1</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Vault Response Envelope.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/v2/VaultResponseV2.html" title="class in io.micronaut.discovery.vault.config.v2">VaultResponseV2</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Vault Response Envelope.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/auth/VaultSharedLogins.html" title="class in io.micronaut.discovery.vault.config.auth">VaultSharedLogins</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">The Vault logins shared, while they are in progress and then until the lease of their token ends, by the token
+suppliers that log in with the same credentials.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/vault/config/auth/VaultTokenSupplier.html" title="interface in io.micronaut.discovery.vault.config.auth">VaultTokenSupplier</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab1">
+<div class="block">Supplies the token sent as the <code>X-Vault-Token</code> header when reading configuration from HashiCorp Vault.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Configuration for Consul <a href="io/micronaut/discovery/consul/watch/Watcher.html" title="interface in io.micronaut.discovery.consul.watch"><code>Watcher</code></a>.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/consul/watch/Watcher.html" title="interface in io.micronaut.discovery.consul.watch">Watcher</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">&nbsp;</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/consul/watch/Watcher.html" title="interface in io.micronaut.discovery.consul.watch">Watcher</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab1">&nbsp;</div>
 </div>
 </div>
 </div>

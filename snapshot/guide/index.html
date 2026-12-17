@@ -5434,6 +5434,11 @@ import = "vault://localhost:8200/application?token=testtoken"</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Vault token. Prefer URI user-info instead.</p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>secure</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>?secure=true</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Connects to Vault over HTTPS when <code>true</code>. Defaults to <code>false</code> (plain HTTP). Any value other than <code>true</code> or <code>false</code> fails the import.</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>kv-version</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>?kv-version=V2</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Vault KV engine version.</p></td>
@@ -5452,6 +5457,31 @@ import = "vault://localhost:8200/application?token=testtoken"</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>fail-fast</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>?fail-fast=false</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Whether failures should abort startup immediately.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>authentication</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>?authentication=approle</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Authentication method: <code>token</code> (default), <code>approle</code> or <code>kubernetes</code>. See <a href="#vaultAuthentication">Vault authentication</a>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>app-role-path</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>?app-role-path=approle</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Path the AppRole auth method is mounted at.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>kubernetes-role</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>?kubernetes-role=my-app</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vault role used for Kubernetes authentication.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>kubernetes-path</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>?kubernetes-path=kubernetes</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Path the Kubernetes auth method is mounted at.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>service-account-token-file</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>?service-account-token-file=/var/run/secrets/kubernetes.io/serviceaccount/token</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">File containing the Kubernetes service account token.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>retry-attempts</code></p></td>
@@ -5495,6 +5525,501 @@ import = "vault://localhost:8200/application?token=testtoken"</code></pre>
 </tr>
 </tbody>
 </table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="vaultAuthentication">Vault authentication</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>By default the token configured with <code>vault.client.token</code> (or the import URI user-info) is sent with every request. Set <code>vault.client.authentication</code> to log in with another auth method when the application starts instead. The client token returned by the login is used to read configuration. Tokens obtained this way are not renewed: a token is reused, also by the configuration imports of the bootstrap and application contexts, until shortly before its lease ends, and the next configuration read logs in again.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><code>vault.client.authentication</code></th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TOKEN</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default. Uses the static token from <code>vault.client.token</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>APPROLE</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Logs in with the <a href="https://developer.hashicorp.com/vault/docs/auth/approle">AppRole</a> auth method using <code>POST /v1/auth/{path}/login</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>KUBERNETES</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Logs in with the <a href="https://developer.hashicorp.com/vault/docs/auth/kubernetes">Kubernetes</a> auth method, sending the pod service account token as the login JWT.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="openblock">
+<div class="title">AppRole authentication</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">vault.client.uri=https://vault.example.com:8200
+vault.client.authentication=APPROLE
+vault.client.app-role.role-id=${VAULT_ROLE_ID}
+vault.client.app-role.secret-id=${VAULT_SECRET_ID}
+vault.client.app-role.path=approle</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">vault:
+  client:
+    uri: https://vault.example.com:8200
+    authentication: APPROLE
+    app-role:
+      role-id: ${VAULT_ROLE_ID}
+      secret-id: ${VAULT_SECRET_ID}
+      path: approle</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[vault.client]
+uri = "https://vault.example.com:8200"
+authentication = "APPROLE"
+
+[vault.client.app-role]
+role-id = "${VAULT_ROLE_ID}"
+secret-id = "${VAULT_SECRET_ID}"
+path = "approle"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">vault {
+  client {
+    uri = "https://vault.example.com:8200"
+    authentication = "APPROLE"
+    appRole {
+      roleId = "${VAULT_ROLE_ID}"
+      secretId = "${VAULT_SECRET_ID}"
+      path = "approle"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  vault {
+    client {
+      uri = "https://vault.example.com:8200"
+      authentication = "APPROLE"
+      app-role {
+        role-id = "${VAULT_ROLE_ID}"
+        secret-id = "${VAULT_SECRET_ID}"
+        path = "approle"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "vault": {
+    "client": {
+      "uri": "https://vault.example.com:8200",
+      "authentication": "APPROLE",
+      "app-role": {
+        "role-id": "${VAULT_ROLE_ID}",
+        "secret-id": "${VAULT_SECRET_ID}",
+        "path": "approle"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="openblock">
+<div class="title">Kubernetes authentication</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">vault.client.uri=https://vault.example.com:8200
+vault.client.authentication=KUBERNETES
+vault.client.kubernetes.role=my-app
+vault.client.kubernetes.path=kubernetes
+vault.client.kubernetes.service-account-token-file=/var/run/secrets/kubernetes.io/serviceaccount/token</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">vault:
+  client:
+    uri: https://vault.example.com:8200
+    authentication: KUBERNETES
+    kubernetes:
+      role: my-app
+      path: kubernetes
+      service-account-token-file: /var/run/secrets/kubernetes.io/serviceaccount/token</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[vault.client]
+uri = "https://vault.example.com:8200"
+authentication = "KUBERNETES"
+
+[vault.client.kubernetes]
+role = "my-app"
+path = "kubernetes"
+service-account-token-file = "/var/run/secrets/kubernetes.io/serviceaccount/token"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">vault {
+  client {
+    uri = "https://vault.example.com:8200"
+    authentication = "KUBERNETES"
+    kubernetes {
+      role = "my-app"
+      path = "kubernetes"
+      serviceAccountTokenFile = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  vault {
+    client {
+      uri = "https://vault.example.com:8200"
+      authentication = "KUBERNETES"
+      kubernetes {
+        role = "my-app"
+        path = "kubernetes"
+        service-account-token-file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "vault": {
+    "client": {
+      "uri": "https://vault.example.com:8200",
+      "authentication": "KUBERNETES",
+      "kubernetes": {
+        "role": "my-app",
+        "path": "kubernetes",
+        "service-account-token-file": "/var/run/secrets/kubernetes.io/serviceaccount/token"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 16.6666%;">
+<col style="width: 50.0001%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Default</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>vault.client.app-role.role-id</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AppRole role ID. Required for <code>APPROLE</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>vault.client.app-role.secret-id</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AppRole secret ID. Optional when the role does not require one.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>vault.client.app-role.path</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>approle</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Path the AppRole auth method is mounted at.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>vault.client.kubernetes.role</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vault role to log in with. Required for <code>KUBERNETES</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>vault.client.kubernetes.path</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>kubernetes</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Path the Kubernetes auth method is mounted at.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>vault.client.kubernetes.service-account-token-file</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>/var/run/secrets/kubernetes.io/serviceaccount/token</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">File containing the service account token.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The same options are available on <code>vault://</code> import URIs, except the AppRole credentials: an import reads the role ID and secret ID from the <code>vault.client.app-role.role-id</code> and <code>vault.client.app-role.secret-id</code> properties of the application, and fails if it declares <code>role-id</code> or <code>secret-id</code> itself.</p>
+</div>
+<div class="openblock">
+<div class="title">Importing configuration with AppRole authentication</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.config.import=vault://vault.example.com:8200/application?secure=true&amp;kv-version=V2&amp;authentication=approle
+vault.client.app-role.role-id=${VAULT_ROLE_ID}
+vault.client.app-role.secret-id=${VAULT_SECRET_ID}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  config:
+    import: "vault://vault.example.com:8200/application?secure=true&amp;kv-version=V2&amp;authentication=approle"
+vault:
+  client:
+    app-role:
+      role-id: ${VAULT_ROLE_ID}
+      secret-id: ${VAULT_SECRET_ID}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.config]
+import = "vault://vault.example.com:8200/application?secure=true&amp;kv-version=V2&amp;authentication=approle"
+
+[vault.client.app-role]
+role-id = "${VAULT_ROLE_ID}"
+secret-id = "${VAULT_SECRET_ID}"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  config {
+    'import' = "vault://vault.example.com:8200/application?secure=true&amp;kv-version=V2&amp;authentication=approle"
+  }
+}
+vault {
+  client {
+    appRole {
+      roleId = "${VAULT_ROLE_ID}"
+      secretId = "${VAULT_SECRET_ID}"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    config {
+      import = "vault://vault.example.com:8200/application?secure=true&amp;kv-version=V2&amp;authentication=approle"
+    }
+  }
+  vault {
+    client {
+      app-role {
+        role-id = "${VAULT_ROLE_ID}"
+        secret-id = "${VAULT_SECRET_ID}"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "config": {
+      "import": "vault://vault.example.com:8200/application?secure=true&amp;kv-version=V2&amp;authentication=approle"
+    }
+  },
+  "vault": {
+    "client": {
+      "app-role": {
+        "role-id": "${VAULT_ROLE_ID}",
+        "secret-id": "${VAULT_SECRET_ID}"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>The credentials are sent to Vault with the login request, so use <code>secure=true</code> (or an <code>https://</code> <code>uri</code> in a structured import) whenever Vault is not on the local host: a warning is logged when credentials would be sent over plain HTTP to another host. Take credentials from placeholders, as above, rather than writing them in the configuration.</p>
+</div>
+<div class="sect2">
+<h3 id="_custom_authentication">Custom authentication</h3>
+<div class="paragraph">
+<p>To obtain the token in another way, for example with an auth method that is not supported out of the box, register a bean that implements <a href="../api/io/micronaut/discovery/vault/config/auth/VaultTokenSupplier.html">VaultTokenSupplier</a>. A user-defined bean takes precedence over the built-in one. The <a href="../api/io/micronaut/discovery/vault/config/auth/VaultAuthHttpClient.html">VaultAuthHttpClient</a> can be used to call any <code>auth/{path}/login</code> endpoint, and <a href="../api/io/micronaut/discovery/vault/config/auth/AbstractVaultLoginTokenSupplier.html">AbstractVaultLoginTokenSupplier</a> provides a base class that shares a login between concurrent callers and reuses the client token until its lease ends. When the token is obtained for a <code>vault://</code> import, the supplier is created in the context of the importer, which is configured with the configuration of the application, except the <code>micronaut.config.import</code>, <code>micronaut.config-client</code>, <code>vault</code>, <code>consul</code> and <code>spring.cloud.config</code> settings: the import declaration defines those, apart from the AppRole credentials described above.</p>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">A token supplier for the Vault GCP auth method</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import io.micronaut.context.annotation.BootstrapContextCompatible;
+import io.micronaut.context.annotation.Value;
+import io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient;
+import io.micronaut.discovery.vault.config.auth.VaultTokenSupplier;
+import jakarta.inject.Singleton;
+import org.reactivestreams.Publisher;
+import reactor.core.publisher.Mono;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+
+@Singleton
+@BootstrapContextCompatible // <b class="conum">(1)</b>
+public class GcpVaultTokenSupplier implements VaultTokenSupplier {
+
+    private final VaultAuthHttpClient authClient;
+    private final Path jwtFile;
+
+    public GcpVaultTokenSupplier(VaultAuthHttpClient authClient,
+                                 @Value("${gcp.vault.jwt-file}") String jwtFile) {
+        this.authClient = authClient;
+        this.jwtFile = Path.of(jwtFile);
+    }
+
+    @Override
+    public Publisher&lt;String&gt; getToken() {
+        return Mono.fromCallable(() -&gt; Files.readString(jwtFile).strip()) // <b class="conum">(2)</b>
+            .flatMap(jwt -&gt; Mono.from(authClient.login("gcp", Map.of("role", "my-app", "jwt", jwt)))) // <b class="conum">(3)</b>
+            .map(response -&gt; response.auth().clientToken());
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">A token supplier for the Vault GCP auth method</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">from pathlib import Path
+from typing import Annotated
+
+from jakarta.inject import Singleton
+from micronaut.context.annotation import BootstrapContextCompatible, Value
+from micronaut.discovery.vault.config.auth import VaultAuthHttpClient, VaultTokenSupplier
+from org.reactivestreams import Publisher
+from reactor.core.publisher import Mono
+
+@Singleton
+@BootstrapContextCompatible  # <b class="conum">(1)</b>
+class GcpVaultTokenSupplier(VaultTokenSupplier):
+
+    def __init__(self, auth_client: VaultAuthHttpClient,
+                 jwt_file: Annotated[str, Value("${gcp.vault.jwt-file}")]) -&gt; None:
+        self.auth_client = auth_client
+        self.jwt_file = Path(jwt_file)
+
+    def getToken(self) -&gt; Publisher[str]:
+        return (Mono.fromCallable(lambda: self.jwt_file.read_text().strip())  # <b class="conum">(2)</b>
+                .flatMap(lambda jwt: Mono.from_(self.auth_client.login("gcp", {"role": "my-app", "jwt": jwt})))  # <b class="conum">(3)</b>
+                .map(lambda response: response.auth().clientToken()))</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">A token supplier for the Vault GCP auth method</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="kotlin">import io.micronaut.context.annotation.BootstrapContextCompatible
+import io.micronaut.context.annotation.Value
+import io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient
+import io.micronaut.discovery.vault.config.auth.VaultTokenSupplier
+import jakarta.inject.Singleton
+import org.reactivestreams.Publisher
+import reactor.core.publisher.Mono
+import java.io.File
+
+@Singleton
+@BootstrapContextCompatible // <b class="conum">(1)</b>
+class GcpVaultTokenSupplier(
+    private val authClient: VaultAuthHttpClient,
+    @Value("\${gcp.vault.jwt-file}") private val jwtFile: String
+) : VaultTokenSupplier {
+
+    override fun getToken(): Publisher&lt;String&gt; =
+        Mono.fromCallable { File(jwtFile).readText().trim() } // <b class="conum">(2)</b>
+            .flatMap { jwt -&gt; Mono.from(authClient.login("gcp", mapOf("role" to "my-app", "jwt" to jwt))) } // <b class="conum">(3)</b>
+            .mapNotNull { response -&gt; response.auth()?.clientToken() }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">A token supplier for the Vault GCP auth method</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">import io.micronaut.context.annotation.BootstrapContextCompatible
+import io.micronaut.context.annotation.Value
+import io.micronaut.discovery.vault.config.auth.VaultAuthHttpClient
+import io.micronaut.discovery.vault.config.auth.VaultLoginResponse
+import io.micronaut.discovery.vault.config.auth.VaultTokenSupplier
+import jakarta.inject.Singleton
+import org.reactivestreams.Publisher
+import reactor.core.publisher.Mono
+
+@Singleton
+@BootstrapContextCompatible // <b class="conum">(1)</b>
+class GcpVaultTokenSupplier implements VaultTokenSupplier {
+
+    private final VaultAuthHttpClient authClient
+    private final File jwtFile
+
+    GcpVaultTokenSupplier(VaultAuthHttpClient authClient,
+                          @Value('${gcp.vault.jwt-file}') String jwtFile) {
+        this.authClient = authClient
+        this.jwtFile = new File(jwtFile)
+    }
+
+    @Override
+    Publisher&lt;String&gt; getToken() {
+        Mono.fromCallable { jwtFile.text.trim() } // <b class="conum">(2)</b>
+            .flatMap { String jwt -&gt; Mono.from(authClient.login('gcp', [role: 'my-app', jwt: jwt])) } // <b class="conum">(3)</b>
+            .map { VaultLoginResponse response -&gt; response.auth().clientToken() }
+    }
+}</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>Required when the legacy bootstrap configuration client is used.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>Reads the signed JWT on every login, for example from a file kept up to date by the platform.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>Logs in to the auth method mounted at <code>auth/gcp</code>; the client token of the response is the Vault token.</td>
+</tr>
+</table>
+</div>
 <div class="paragraph">
 <p>During migration, the older bootstrap configuration is still available:</p>
 </div>
@@ -5675,7 +6200,7 @@ vault {
 <h2 id="_vault_server_uri">Vault server URI</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>A <code>vault://host:port/&#8230;&#8203;</code> import always connects to Vault over plain HTTP.</p>
+<p>A <code>vault://host:port/&#8230;&#8203;</code> import connects to Vault over plain HTTP unless the <code>secure=true</code> option is given, which selects HTTPS. A structured import takes the scheme from its <code>uri</code>.</p>
 </div>
 <div class="paragraph">
 <p>The legacy integration takes the Vault address from <code>vault.client.uri</code>, which must be a full URL including the scheme, for example <code><a href="http://localhost:8200" class="bare">http://localhost:8200</a></code>. A value without a scheme, such as <code>localhost:8200</code>, is treated as the ID of a service to look up with service discovery, and startup fails with an error such as <code>No bean of type [io.micronaut.http.client.loadbalance.DiscoveryClientLoadBalancerFactory] exists</code>.</p>
