@@ -229,6 +229,10 @@ to wait for potential changes using long polling.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/client/ClientUtil.html#%3Cinit%3E()" class="member-name-link">ClientUtil()</a> - Constructor for class io.micronaut.discovery.client.<a href="io/micronaut/discovery/client/ClientUtil.html" title="class in io.micronaut.discovery.client">ClientUtil</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceInstanceWatcher.html#close()" class="member-name-link">close()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceInstanceWatcher.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceInstanceWatcher</a></dt>
+<dd>
+<div class="block">Stops every watch.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/consul/imports/ConsulPropertySourceImporter.html#closeRetryableImporter()" class="member-name-link">closeRetryableImporter()</a> - Method in class io.micronaut.discovery.consul.imports.<a href="io/micronaut/discovery/consul/imports/ConsulPropertySourceImporter.html" title="class in io.micronaut.discovery.consul.imports">ConsulPropertySourceImporter</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/spring/imports/SpringCloudPropertySourceImporter.html#closeRetryableImporter()" class="member-name-link">closeRetryableImporter()</a> - Method in class io.micronaut.discovery.spring.imports.<a href="io/micronaut/discovery/spring/imports/SpringCloudPropertySourceImporter.html" title="class in io.micronaut.discovery.spring.imports">SpringCloudPropertySourceImporter</a></dt>
@@ -479,6 +483,23 @@ default TTL or HTTP check configured with <code>consul.client.registration.check
 <dd>
 <div class="block">Creates a new consul service instance list.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceInstanceWatcher.html" class="type-name-link" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceInstanceWatcher</a> - Class in <a href="io/micronaut/discovery/consul/discovery/package-summary.html">io.micronaut.discovery.consul.discovery</a></dt>
+<dd>
+<div class="block">Keeps the instances of each looked up Consul service up to date with a blocking query on
+<code>/v1/health/service/{service}</code> and serves <code>DiscoveryClient.getInstances(String)</code>
+from that cache.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchClient.html" class="type-name-link" title="interface in io.micronaut.discovery.consul.discovery">ConsulServiceWatchClient</a> - Interface in <a href="io/micronaut/discovery/consul/discovery/package-summary.html">io.micronaut.discovery.consul.discovery</a></dt>
+<dd>
+<div class="block">Client issuing blocking queries on the instances of a Consul service.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" class="type-name-link" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a> - Class in <a href="io/micronaut/discovery/consul/discovery/package-summary.html">io.micronaut.discovery.consul.discovery</a></dt>
+<dd>
+<div class="block">Configuration of the watch that keeps the instances of discovered Consul services up to date with
+<a href="https://developer.hashicorp.com/consul/api-docs/features/blocking">blocking queries</a>.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#%3Cinit%3E(io.micronaut.discovery.consul.ConsulConfiguration)" class="member-name-link">ConsulServiceWatchConfiguration(ConsulConfiguration)</a> - Constructor for class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulSslConfiguration.html#%3Cinit%3E()" class="member-name-link">ConsulSslConfiguration()</a> - Constructor for class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulSslConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration.ConsulSslConfiguration</a></dt>
 <dd>
 <div class="block">Creates the Consul client SSL configuration.</div>
@@ -536,6 +557,10 @@ default TTL or HTTP check configured with <code>consul.client.registration.check
 </dd>
 <dt><a href="io/micronaut/discovery/eureka/suite/EurekaStubServer.html#DEFAULT_DATA_CENTER_INFO_CLASS" class="member-name-link">DEFAULT_DATA_CENTER_INFO_CLASS</a> - Static variable in class io.micronaut.discovery.eureka.suite.<a href="io/micronaut/discovery/eureka/suite/EurekaStubServer.html" title="class in io.micronaut.discovery.eureka.suite">EurekaStubServer</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#DEFAULT_DELAY" class="member-name-link">DEFAULT_DELAY</a> - Static variable in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>
+<div class="block">The default delay between two blocking queries of a service.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/blockingqueries/BlockingQueriesConfiguration.html#DEFAULT_DELAY_DURATION_MILLISECONDS" class="member-name-link">DEFAULT_DELAY_DURATION_MILLISECONDS</a> - Static variable in class io.micronaut.discovery.consul.client.v1.blockingqueries.<a href="io/micronaut/discovery/consul/client/v1/blockingqueries/BlockingQueriesConfiguration.html" title="class in io.micronaut.discovery.consul.client.v1.blockingqueries">BlockingQueriesConfiguration</a></dt>
 <dd>
 <div class="block">The default delay duration in milliseconds.</div>
@@ -584,6 +609,10 @@ default TTL or HTTP check configured with <code>consul.client.registration.check
 <dd>
 <div class="block">The default maxRetryAttempts value.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#DEFAULT_MAX_RETRY_DELAY" class="member-name-link">DEFAULT_MAX_RETRY_DELAY</a> - Static variable in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>
+<div class="block">The default maximum delay before retrying a failed query.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html#DEFAULT_MAX_RETRY_DELAY" class="member-name-link">DEFAULT_MAX_RETRY_DELAY</a> - Static variable in class io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></dt>
 <dd>
 <div class="block">The default maxRetryDelay value.</div>
@@ -598,6 +627,10 @@ default TTL or HTTP check configured with <code>consul.client.registration.check
 </dd>
 <dt><a href="io/micronaut/discovery/spring/config/SpringCloudConfigurationClient.html#DEFAULT_PROFILE" class="member-name-link">DEFAULT_PROFILE</a> - Static variable in class io.micronaut.discovery.spring.config.<a href="io/micronaut/discovery/spring/config/SpringCloudConfigurationClient.html" title="class in io.micronaut.discovery.spring.config">SpringCloudConfigurationClient</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#DEFAULT_RETRY_DELAY" class="member-name-link">DEFAULT_RETRY_DELAY</a> - Static variable in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>
+<div class="block">The default delay before retrying a failed query.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html#DEFAULT_RETRY_DELAY" class="member-name-link">DEFAULT_RETRY_DELAY</a> - Static variable in class io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></dt>
 <dd>
 <div class="block">The default retryDelayMs value.</div>
@@ -605,6 +638,10 @@ default TTL or HTTP check configured with <code>consul.client.registration.check
 <dt><a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html#DEFAULT_SECURE_PORT" class="member-name-link">DEFAULT_SECURE_PORT</a> - Static variable in class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">InstanceInfo</a></dt>
 <dd>
 <div class="block">Secure port disabled by default.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#DEFAULT_WAIT" class="member-name-link">DEFAULT_WAIT</a> - Static variable in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>
+<div class="block">The default blocking query wait.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/ConsulOperations.html#deregister(io.micronaut.discovery.consul.client.v1.ConsulCatalogEntry)" class="member-name-link">deregister(ConsulCatalogEntry)</a> - Method in interface io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsulOperations.html" title="interface in io.micronaut.discovery.consul.client.v1">ConsulOperations</a></dt>
 <dd>
@@ -912,6 +949,8 @@ given consistency mode.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.html#getConnectionPoolConfiguration()" class="member-name-link">getConnectionPoolConfiguration()</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#getConnectionPoolConfiguration()" class="member-name-link">getConnectionPoolConfiguration()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/EurekaConfiguration.html#getConnectionPoolConfiguration()" class="member-name-link">getConnectionPoolConfiguration()</a> - Method in class io.micronaut.discovery.eureka.<a href="io/micronaut/discovery/eureka/EurekaConfiguration.html" title="class in io.micronaut.discovery.eureka">EurekaConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#getConnectionPoolConfiguration()" class="member-name-link">getConnectionPoolConfiguration()</a> - Method in class io.micronaut.discovery.spring.config.<a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html" title="class in io.micronaut.discovery.spring.config">SpringCloudClientConfiguration</a></dt>
@@ -975,6 +1014,8 @@ given consistency mode.</div>
 <a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulDiscoveryConfiguration.html#getTags()"><code>ConsulConfiguration.ConsulDiscoveryConfiguration.getTags()</code></a>.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/client/DiscoveryClientConfiguration.html#getDefaultZone()" class="member-name-link">getDefaultZone()</a> - Method in class io.micronaut.discovery.client.<a href="io/micronaut/discovery/client/DiscoveryClientConfiguration.html" title="class in io.micronaut.discovery.client">DiscoveryClientConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#getDelay()" class="member-name-link">getDelay()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/blockingqueries/BlockingQueriesConfiguration.html#getDelayDuration()" class="member-name-link">getDelayDuration()</a> - Method in class io.micronaut.discovery.consul.client.v1.blockingqueries.<a href="io/micronaut/discovery/consul/client/v1/blockingqueries/BlockingQueriesConfiguration.html" title="class in io.micronaut.discovery.consul.client.v1.blockingqueries">BlockingQueriesConfiguration</a></dt>
 <dd>&nbsp;</dd>
@@ -1105,6 +1146,8 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/EurekaServiceInstanceList.html#getID()" class="member-name-link">getID()</a> - Method in class io.micronaut.discovery.eureka.<a href="io/micronaut/discovery/eureka/EurekaServiceInstanceList.html" title="class in io.micronaut.discovery.eureka">EurekaServiceInstanceList</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#getIdleTimeout()" class="member-name-link">getIdleTimeout()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html#getImportedFormat()" class="member-name-link">getImportedFormat()</a> - Method in class io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html#getImportedPaths()" class="member-name-link">getImportedPaths()</a> - Method in class io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></dt>
@@ -1131,12 +1174,18 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 </dd>
 <dt><a href="io/micronaut/discovery/client/DiscoveryServerInstanceList.html#getInstances()" class="member-name-link">getInstances()</a> - Method in class io.micronaut.discovery.client.<a href="io/micronaut/discovery/client/DiscoveryServerInstanceList.html" title="class in io.micronaut.discovery.client">DiscoveryServerInstanceList</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html#getInstances()" class="member-name-link">getInstances()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html" title="class in io.micronaut.discovery.consul.discovery">ServiceInstancesChangedEvent</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/ApplicationInfo.html#getInstances()" class="member-name-link">getInstances()</a> - Method in class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/ApplicationInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">ApplicationInfo</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/AbstractConsulClient.html#getInstances(java.lang.String)" class="member-name-link">getInstances(String)</a> - Method in class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/AbstractConsulClient.html" title="class in io.micronaut.discovery.consul.client.v1">AbstractConsulClient</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/suite/EurekaStubServer.html#getInstances(java.lang.String)" class="member-name-link">getInstances(String)</a> - Method in class io.micronaut.discovery.eureka.suite.<a href="io/micronaut/discovery/eureka/suite/EurekaStubServer.html" title="class in io.micronaut.discovery.eureka.suite">EurekaStubServer</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceInstanceWatcher.html#getInstances(java.lang.String,java.util.function.Supplier)" class="member-name-link">getInstances(String, Supplier)</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceInstanceWatcher.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceInstanceWatcher</a></dt>
+<dd>
+<div class="block">Returns the instances of a service from the watch, starting the watch on the first lookup.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/ConsulCheck.html#getInterval()" class="member-name-link">getInterval()</a> - Method in class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsulCheck.html" title="class in io.micronaut.discovery.consul.client.v1">ConsulCheck</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration.html#getInterval()" class="member-name-link">getInterval()</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration</a></dt>
@@ -1174,6 +1223,8 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 <div class="block">The <a href="io/micronaut/discovery/eureka/client/v2/LeaseInfo.html" title="class in io.micronaut.discovery.eureka.client.v2"><code>LeaseInfo</code></a> instance.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html#getMaxRetryAttempts()" class="member-name-link">getMaxRetryAttempts()</a> - Method in class io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#getMaxRetryDelay()" class="member-name-link">getMaxRetryDelay()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html#getMaxRetryDelay()" class="member-name-link">getMaxRetryDelay()</a> - Method in class io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></dt>
 <dd>&nbsp;</dd>
@@ -1289,6 +1340,8 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 </dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html#getPortWrapper()" class="member-name-link">getPortWrapper()</a> - Method in class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">InstanceInfo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html#getPreviousInstances()" class="member-name-link">getPreviousInstances()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html" title="class in io.micronaut.discovery.consul.discovery">ServiceInstancesChangedEvent</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/spring/config/client/ConfigServerResponse.html#getProfiles()" class="member-name-link">getProfiles()</a> - Method in class io.micronaut.discovery.spring.config.client.<a href="io/micronaut/discovery/spring/config/client/ConfigServerResponse.html" title="class in io.micronaut.discovery.spring.config.client">ConfigServerResponse</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/testcontainers/Consul.html#getProperties()" class="member-name-link">getProperties()</a> - Static method in class io.micronaut.discovery.consul.testcontainers.<a href="io/micronaut/discovery/consul/testcontainers/Consul.html" title="class in io.micronaut.discovery.consul.testcontainers">Consul</a></dt>
@@ -1312,6 +1365,8 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 <div class="block">A map of service ID to the tags to use for querying.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/blockingqueries/BlockingQueriesConfiguration.html#getReadTimeout()" class="member-name-link">getReadTimeout()</a> - Method in class io.micronaut.discovery.consul.client.v1.blockingqueries.<a href="io/micronaut/discovery/consul/client/v1/blockingqueries/BlockingQueriesConfiguration.html" title="class in io.micronaut.discovery.consul.client.v1.blockingqueries">BlockingQueriesConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#getReadTimeout()" class="member-name-link">getReadTimeout()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/EurekaServiceInstance.html#getRegion()" class="member-name-link">getRegion()</a> - Method in class io.micronaut.discovery.eureka.<a href="io/micronaut/discovery/eureka/EurekaServiceInstance.html" title="class in io.micronaut.discovery.eureka">EurekaServiceInstance</a></dt>
 <dd>&nbsp;</dd>
@@ -1337,9 +1392,13 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 </dd>
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html#getRequestId()" class="member-name-link">getRequestId()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#getRequestTimeout()" class="member-name-link">getRequestTimeout()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/health/ConsulHealthIndicator.html#getResult()" class="member-name-link">getResult()</a> - Method in class io.micronaut.discovery.consul.health.<a href="io/micronaut/discovery/consul/health/ConsulHealthIndicator.html" title="class in io.micronaut.discovery.consul.health">ConsulHealthIndicator</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/health/EurekaHealthIndicator.html#getResult()" class="member-name-link">getResult()</a> - Method in class io.micronaut.discovery.eureka.health.<a href="io/micronaut/discovery/eureka/health/EurekaHealthIndicator.html" title="class in io.micronaut.discovery.eureka.health">EurekaHealthIndicator</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#getRetryDelay()" class="member-name-link">getRetryDelay()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html#getRetryDelayMs()" class="member-name-link">getRetryDelayMs()</a> - Method in class io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></dt>
 <dd>&nbsp;</dd>
@@ -1379,6 +1438,8 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 </dd>
 <dt><a href="io/micronaut/discovery/client/DiscoveryClientConfiguration.html#getServiceId()" class="member-name-link">getServiceId()</a> - Method in class io.micronaut.discovery.client.<a href="io/micronaut/discovery/client/DiscoveryClientConfiguration.html" title="class in io.micronaut.discovery.client">DiscoveryClientConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html#getServiceId()" class="member-name-link">getServiceId()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html" title="class in io.micronaut.discovery.consul.discovery">ServiceInstancesChangedEvent</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/client/DiscoveryClientConfiguration.html#getServiceID()" class="member-name-link">getServiceID()</a> - Method in class io.micronaut.discovery.client.<a href="io/micronaut/discovery/client/DiscoveryClientConfiguration.html" title="class in io.micronaut.discovery.client">DiscoveryClientConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.html#getServiceID()" class="member-name-link">getServiceID()</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a></dt>
@@ -1402,6 +1463,8 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 <div class="block">Get the list of all eureka service urls from DNS for the eureka client to
 talk to.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html#getSource()" class="member-name-link">getSource()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html" title="class in io.micronaut.discovery.consul.discovery">ServiceInstancesChangedEvent</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/spring/config/client/ConfigServerPropertySource.html#getSource()" class="member-name-link">getSource()</a> - Method in class io.micronaut.discovery.spring.config.client.<a href="io/micronaut/discovery/spring/config/client/ConfigServerPropertySource.html" title="class in io.micronaut.discovery.spring.config.client">ConfigServerPropertySource</a></dt>
 <dd>
 <div class="block">Returns the map containing the configuration entries.</div>
@@ -1482,7 +1545,11 @@ talk to.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html#getVipAddress()" class="member-name-link">getVipAddress()</a> - Method in class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">InstanceInfo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#getWait()" class="member-name-link">getWait()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html#getWarnings()" class="member-name-link">getWarnings()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceInstanceWatcher.html#getWatchedServiceIds()" class="member-name-link">getWatchedServiceIds()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceInstanceWatcher.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceInstanceWatcher</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html#getWrapInfo()" class="member-name-link">getWrapInfo()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a></dt>
 <dd>&nbsp;</dd>
@@ -1522,6 +1589,10 @@ talk to.</div>
 <dt><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class io.micronaut.discovery.vault.imports.<a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter.VaultImport</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchClient.html#HEADER_CONSUL_INDEX" class="member-name-link">HEADER_CONSUL_INDEX</a> - Static variable in interface io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchClient.html" title="interface in io.micronaut.discovery.consul.discovery">ConsulServiceWatchClient</a></dt>
+<dd>
+<div class="block">The response header carrying the index to block on.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/ConsulAclTokenFilter.html#HEADER_CONSUL_TOKEN" class="member-name-link">HEADER_CONSUL_TOKEN</a> - Static variable in class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsulAclTokenFilter.html" title="class in io.micronaut.discovery.consul.client.v1">ConsulAclTokenFilter</a></dt>
 <dd>
@@ -1641,6 +1712,10 @@ and Consul (https://www.consul.io).</div>
 <dd>
 <div class="block">Consul configuration client.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/package-summary.html">io.micronaut.discovery.consul.discovery</a> - package io.micronaut.discovery.consul.discovery</dt>
+<dd>
+<div class="block">Watches Consul service instances with blocking queries and caches them for service discovery.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/consul/health/package-summary.html">io.micronaut.discovery.consul.health</a> - package io.micronaut.discovery.consul.health</dt>
 <dd>
 <div class="block">Consul health indicator.</div>
@@ -1725,6 +1800,8 @@ and Spring Cloud Config Server and Vault.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/registration/ConsulCheckConfiguration.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.discovery.consul.registration.<a href="io/micronaut/discovery/consul/registration/ConsulCheckConfiguration.html" title="class in io.micronaut.discovery.consul.registration">ConsulCheckConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></dt>
@@ -1754,6 +1831,8 @@ and Spring Cloud Config Server and Vault.</div>
 <dt><a href="io/micronaut/discovery/eureka/EurekaConfiguration.EurekaDiscoveryConfiguration.html#isUseSecurePort()" class="member-name-link">isUseSecurePort()</a> - Method in class io.micronaut.discovery.eureka.<a href="io/micronaut/discovery/eureka/EurekaConfiguration.EurekaDiscoveryConfiguration.html" title="class in io.micronaut.discovery.eureka">EurekaConfiguration.EurekaDiscoveryConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/watch/Watcher.html#isWatching()" class="member-name-link">isWatching()</a> - Method in interface io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/Watcher.html" title="interface in io.micronaut.discovery.consul.watch">Watcher</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceInstanceWatcher.html#isWatching(java.lang.String)" class="member-name-link">isWatching(String)</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceInstanceWatcher.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceInstanceWatcher</a></dt>
 <dd>&nbsp;</dd>
 </dl>
 <h2 class="title" id="I:K">K</h2>
@@ -1824,6 +1903,10 @@ and Spring Cloud Config Server and Vault.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/info/MicronautDiscoveryClientModuleInfo.html#%3Cinit%3E()" class="member-name-link">MicronautDiscoveryClientModuleInfo()</a> - Constructor for class io.micronaut.discovery.info.<a href="io/micronaut/discovery/info/MicronautDiscoveryClientModuleInfo.html" title="class in io.micronaut.discovery.info">MicronautDiscoveryClientModuleInfo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#MIN_WAIT" class="member-name-link">MIN_WAIT</a> - Static variable in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>
+<div class="block">The shortest blocking query wait, since the <code>wait</code> parameter is sent in whole milliseconds.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/MyDataCenterInfo.html" class="type-name-link" title="class in io.micronaut.discovery.eureka.client.v2">MyDataCenterInfo</a> - Class in <a href="io/micronaut/discovery/eureka/client/v2/package-summary.html">io.micronaut.discovery.eureka.client.v2</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/MyDataCenterInfo.html#%3Cinit%3E(io.micronaut.discovery.eureka.client.v2.DataCenterInfo.Name)" class="member-name-link">MyDataCenterInfo(DataCenterInfo.Name)</a> - Constructor for class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/MyDataCenterInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">MyDataCenterInfo</a></dt>
@@ -1980,6 +2063,10 @@ and Spring Cloud Config Server and Vault.</div>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a></dt>
 <dd>
 <div class="block">The prefix to use for all Consul settings.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>
+<div class="block">The prefix of the service watch settings.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/registration/ConsulCheckConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.discovery.consul.registration.<a href="io/micronaut/discovery/consul/registration/ConsulCheckConfiguration.html" title="class in io.micronaut.discovery.consul.registration">ConsulCheckConfiguration</a></dt>
 <dd>
@@ -2207,6 +2294,13 @@ by <a href="io/micronaut/discovery/client/ClientUtil.html#calcPropertySourceName
 <dd>
 <div class="block">The default ID of the Eureka service.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html" class="type-name-link" title="class in io.micronaut.discovery.consul.discovery">ServiceInstancesChangedEvent</a> - Class in <a href="io/micronaut/discovery/consul/discovery/package-summary.html">io.micronaut.discovery.consul.discovery</a></dt>
+<dd>
+<div class="block">Published when the watch of a Consul service observes that the instances of the service changed: an instance was
+registered or deregistered, or its address, tags, metadata or health changed.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html#%3Cinit%3E(java.lang.String,java.util.List,java.util.List)" class="member-name-link">ServiceInstancesChangedEvent(String, List, List)</a> - Constructor for class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html" title="class in io.micronaut.discovery.consul.discovery">ServiceInstancesChangedEvent</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.html#setAclToken(java.lang.String)" class="member-name-link">setAclToken(String)</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/AbstractServiceEntry.html#setAddress(java.net.InetAddress)" class="member-name-link">setAddress(InetAddress)</a> - Method in class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/AbstractServiceEntry.html" title="class in io.micronaut.discovery.consul.client.v1">AbstractServiceEntry</a></dt>
@@ -2295,6 +2389,10 @@ by <a href="io/micronaut/discovery/client/ClientUtil.html#calcPropertySourceName
 <dd>
 <div class="block">Sets the Discovery servers to use for the default zone.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#setDelay(java.time.Duration)" class="member-name-link">setDelay(Duration)</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>
+<div class="block">The delay between two blocking queries of a service, to avoid flooding Consul when its index changes often.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/blockingqueries/BlockingQueriesConfiguration.html#setDelayDuration(java.time.Duration)" class="member-name-link">setDelayDuration(Duration)</a> - Method in class io.micronaut.discovery.consul.client.v1.blockingqueries.<a href="io/micronaut/discovery/consul/client/v1/blockingqueries/BlockingQueriesConfiguration.html" title="class in io.micronaut.discovery.consul.client.v1.blockingqueries">BlockingQueriesConfiguration</a></dt>
 <dd>
 <div class="block">Sets the delay before each call to avoid flooding.</div>
@@ -2316,6 +2414,10 @@ by <a href="io/micronaut/discovery/client/ClientUtil.html#calcPropertySourceName
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration.html#setEnabled(boolean)" class="member-name-link">setEnabled(boolean)</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration</a></dt>
 <dd>
 <div class="block">Default value (<a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration.html#DEFAULT_ENABLED">true</a>).</div>
+</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#setEnabled(boolean)" class="member-name-link">setEnabled(boolean)</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>
+<div class="block">Whether the instances of discovered services are watched and cached.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/registration/ConsulCheckConfiguration.html#setEnabled(boolean)" class="member-name-link">setEnabled(boolean)</a> - Method in class io.micronaut.discovery.consul.registration.<a href="io/micronaut/discovery/consul/registration/ConsulCheckConfiguration.html" title="class in io.micronaut.discovery.consul.registration">ConsulCheckConfiguration</a></dt>
 <dd>&nbsp;</dd>
@@ -2394,6 +2496,10 @@ for the application or any of its environments.</div>
 <dd>
 <div class="block">See https://www.consul.io/api/agent/service.html#id.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#setIdleTimeout(java.time.Duration)" class="member-name-link">setIdleTimeout(Duration)</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>
+<div class="block">The time after which a service that has not been looked up stops being watched.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html#setImportedFormat(java.lang.String)" class="member-name-link">setImportedFormat(String)</a> - Method in class io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></dt>
 <dd>
 <div class="block">Sets the Consul configuration format supplied by importer metadata.</div>
@@ -2464,6 +2570,10 @@ that path is stopped.</div>
 <dt><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html#setMaxRetryDelay(java.time.Duration)" class="member-name-link">setMaxRetryDelay(Duration)</a> - Method in class io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></dt>
 <dd>
 <div class="block">Sets the maximum delay between two retries of a failed watch.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#setMaxRetryDelay(java.time.Duration)" class="member-name-link">setMaxRetryDelay(Duration)</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>
+<div class="block">The maximum delay before retrying a failed query.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/blockingqueries/BlockingQueriesConfiguration.html#setMaxWaitDuration(java.lang.String)" class="member-name-link">setMaxWaitDuration(String)</a> - Method in class io.micronaut.discovery.consul.client.v1.blockingqueries.<a href="io/micronaut/discovery/consul/client/v1/blockingqueries/BlockingQueriesConfiguration.html" title="class in io.micronaut.discovery.consul.client.v1.blockingqueries">BlockingQueriesConfiguration</a></dt>
 <dd>
@@ -2566,6 +2676,10 @@ that path is stopped.</div>
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html#setRequestId(java.lang.String)" class="member-name-link">setRequestId(String)</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a></dt>
 <dd>
 <div class="block">Set the vault request id.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#setRetryDelay(java.time.Duration)" class="member-name-link">setRetryDelay(Duration)</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>
+<div class="block">The delay before retrying a failed query.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html#setRetryDelayMs(java.lang.Integer)" class="member-name-link">setRetryDelayMs(Integer)</a> - Method in class io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></dt>
 <dd>
@@ -2689,6 +2803,10 @@ that path is stopped.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html#setVipAddress(java.lang.String)" class="member-name-link">setVipAddress(String)</a> - Method in class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">InstanceInfo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#setWait(java.time.Duration)" class="member-name-link">setWait(Duration)</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
+<dd>
+<div class="block">The maximum time a blocking query waits for a change, sent as the <code>wait</code> parameter.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html#setWarnings(java.util.List)" class="member-name-link">setWarnings(List)</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a></dt>
 <dd>
 <div class="block">Set the list of warnings.</div>
@@ -2817,6 +2935,8 @@ that path is stopped.</div>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.html#toString()" class="member-name-link">toString()</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration.ConsulRegistrationConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.html#toString()" class="member-name-link">toString()</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html#toString()" class="member-name-link">toString()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html" title="class in io.micronaut.discovery.consul.discovery">ServiceInstancesChangedEvent</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/imports/ConsulPropertySourceImporter.ConsulImport.html#toString()" class="member-name-link">toString()</a> - Method in record class io.micronaut.discovery.consul.imports.<a href="io/micronaut/discovery/consul/imports/ConsulPropertySourceImporter.ConsulImport.html" title="class in io.micronaut.discovery.consul.imports">ConsulPropertySourceImporter.ConsulImport</a></dt>
 <dd>
@@ -3041,6 +3161,10 @@ the order they are declared.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/watch/Watcher.html" class="type-name-link" title="interface in io.micronaut.discovery.consul.watch">Watcher</a> - Interface in <a href="io/micronaut/discovery/consul/watch/package-summary.html">io.micronaut.discovery.consul.watch</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchClient.html#watchHealthService(java.lang.String,java.lang.Boolean,java.util.List,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.Long,java.lang.String)" class="member-name-link">watchHealthService(String, Boolean, List, String, String, Boolean, Boolean, Long, String)</a> - Method in interface io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchClient.html" title="interface in io.micronaut.discovery.consul.discovery">ConsulServiceWatchClient</a></dt>
+<dd>
+<div class="block">Lists the instances of a service, blocking until they change when an index is given.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/blockingqueries/BlockedQueriesConsulClient.html#watchValues(java.lang.String,java.lang.Boolean,java.lang.Integer)" class="member-name-link">watchValues(String, Boolean, Integer)</a> - Method in interface io.micronaut.discovery.consul.client.v1.blockingqueries.<a href="io/micronaut/discovery/consul/client/v1/blockingqueries/BlockedQueriesConsulClient.html" title="interface in io.micronaut.discovery.consul.client.v1.blockingqueries">BlockedQueriesConsulClient</a></dt>
 <dd>
 <div class="block">Reads a Key from Consul.</div>

@@ -1550,6 +1550,333 @@ inventory = "dc2"</code></pre>
 </div>
 </div>
 </div>
+<div class="sect1">
+<h2 id="_watching_service_instances">Watching Service Instances</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>By default every lookup of a service, for example each request made by a <code>@Client</code> bound to it, queries Consul. To serve lookups from a local cache that Consul keeps up to date instead, enable the service watch:</p>
+</div>
+<div class="openblock">
+<div class="title">Watching Service Instances</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">consul.client.discovery.watch.enabled=true
+consul.client.discovery.watch.wait=55s
+consul.client.discovery.watch.delay=50ms
+consul.client.discovery.watch.retry-delay=1s
+consul.client.discovery.watch.max-retry-delay=30s
+consul.client.discovery.watch.idle-timeout=30m</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">consul:
+  client:
+    discovery:
+      watch:
+        enabled: true
+        wait: 55s
+        delay: 50ms
+        retry-delay: 1s
+        max-retry-delay: 30s
+        idle-timeout: 30m</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[consul.client.discovery.watch]
+enabled = true
+wait = "55s"
+delay = "50ms"
+retry-delay = "1s"
+max-retry-delay = "30s"
+idle-timeout = "30m"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">consul {
+  client {
+    discovery {
+      watch {
+        enabled = true
+        wait = "55s"
+        delay = "50ms"
+        retryDelay = "1s"
+        maxRetryDelay = "30s"
+        idleTimeout = "30m"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  consul {
+    client {
+      discovery {
+        watch {
+          enabled = true
+          wait = "55s"
+          delay = "50ms"
+          retry-delay = "1s"
+          max-retry-delay = "30s"
+          idle-timeout = "30m"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "consul": {
+    "client": {
+      "discovery": {
+        "watch": {
+          "enabled": true,
+          "wait": "55s",
+          "delay": "50ms",
+          "retry-delay": "1s",
+          "max-retry-delay": "30s",
+          "idle-timeout": "30m"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether the instances of looked up services are watched and cached (default <code>false</code>).</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>wait</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The maximum time a <a href="https://developer.hashicorp.com/consul/api-docs/features/blocking">blocking query</a> waits for a change, sent as the <code>wait</code> parameter (default <code>55s</code>, Consul caps it at <code>10m</code>). The HTTP read timeout of the watch is derived from it.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>delay</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The pause between two blocking queries of a service, which protects Consul when a service changes very often (default <code>50ms</code>).</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>retry-delay</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The delay before retrying after a failed query. It doubles with each consecutive failure (default <code>1s</code>).</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>max-retry-delay</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The maximum delay between retries (default <code>30s</code>).</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>idle-timeout</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">When set, a service that has not been looked up for this long stops being watched; its next lookup starts a new watch. The watch checks it before each query, so it is evicted at the next check after the timeout rather than at the timeout itself: a blocking query or a retry delay in progress runs to its end first. Not set by default: services stay watched until the application context closes.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>A service is watched from its first lookup until the application context is closed, or until <code>idle-timeout</code> elapses without a lookup. The first lookup waits for the initial, non-blocking query of the watch for at most the read timeout of the Consul client (<code>consul.client.read-timeout</code>, <code>10s</code> by default) and otherwise falls back to a direct query; later lookups are answered from the cache without contacting Consul. The watch keeps a blocking query on <code>/v1/health/service/{service}</code> open, built from the same <code>passing</code>, <code>query-tags</code>, <code>filters</code>, <code>consistency-mode</code> and <code>datacenters</code> settings as a direct lookup, and follows the <code>X-Consul-Index</code> header of each response. While the watch of a service is failing, including when a blocking query times out, lookups of that service query Consul directly. After a failure the watch retries with a non-blocking query, so the cache is used again as soon as Consul answers. Closing the application context cancels every watch.</p>
+</div>
+<div class="paragraph">
+<p>When the watch observes that the instances of a service changed (an instance was registered or deregistered, or its address, tags, metadata or check status changed) it updates the cache and then publishes a <a href="../api/io/micronaut/discovery/consul/discovery/ServiceInstancesChangedEvent.html">ServiceInstancesChangedEvent</a> carrying the service ID, the previous instances and the current instances. The first query of a watch only establishes the instances it compares later answers with and publishes no event, including when a watch starts again after idle eviction, so a listener that needs the instances already registered looks them up with <code>getInstances</code>, for example <code>getInstances("inventory")</code>. The event is published on the <code>blocking</code> executor, so a listener that keeps the instances must make them safe to read from other threads:</p>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Listening for Changes to the Instances of a Service</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import io.micronaut.discovery.ServiceInstance;
+import io.micronaut.discovery.consul.discovery.ServiceInstancesChangedEvent;
+import io.micronaut.runtime.event.annotation.EventListener;
+import jakarta.inject.Singleton;
+
+import java.util.List;
+
+@Singleton
+public class InventoryInstancesListener {
+
+    private volatile List&lt;ServiceInstance&gt; inventoryInstances = List.of();
+
+    @EventListener
+    void onChange(ServiceInstancesChangedEvent event) {
+        if ("inventory".equals(event.getServiceId())) {
+            inventoryInstances = event.getInstances();
+        }
+    }
+
+    public List&lt;ServiceInstance&gt; getInventoryInstances() {
+        return inventoryInstances;
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Listening for Changes to the Instances of a Service</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">from jakarta.inject import Singleton
+from micronaut.discovery import ServiceInstance
+from micronaut.discovery.consul.discovery import ServiceInstancesChangedEvent
+from micronaut.runtime.event.annotation import EventListener
+
+@Singleton
+class InventoryInstancesListener:
+
+    def __init__(self) -&gt; None:
+        self.inventory_instances: list[ServiceInstance] = []
+
+    @EventListener
+    def on_change(self, event: ServiceInstancesChangedEvent) -&gt; None:
+        if event.getServiceId() == "inventory":
+            self.inventory_instances = list(event.getInstances())</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Listening for Changes to the Instances of a Service</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="kotlin">import io.micronaut.discovery.ServiceInstance
+import io.micronaut.discovery.consul.discovery.ServiceInstancesChangedEvent
+import io.micronaut.runtime.event.annotation.EventListener
+import jakarta.inject.Singleton
+
+@Singleton
+open class InventoryInstancesListener {
+
+    @Volatile
+    var inventoryInstances: List&lt;ServiceInstance&gt; = emptyList()
+        private set
+
+    @EventListener
+    open fun onChange(event: ServiceInstancesChangedEvent) {
+        if (event.serviceId == "inventory") {
+            inventoryInstances = event.instances
+        }
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Listening for Changes to the Instances of a Service</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">import io.micronaut.discovery.ServiceInstance
+import io.micronaut.discovery.consul.discovery.ServiceInstancesChangedEvent
+import io.micronaut.runtime.event.annotation.EventListener
+import jakarta.inject.Singleton
+
+@Singleton
+class InventoryInstancesListener {
+
+    private volatile List&lt;ServiceInstance&gt; inventoryInstances = []
+
+    @EventListener
+    void onChange(ServiceInstancesChangedEvent event) {
+        if (event.serviceId == "inventory") {
+            inventoryInstances = event.instances
+        }
+    }
+
+    List&lt;ServiceInstance&gt; getInventoryInstances() {
+        inventoryInstances
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The load balancers of <code>@Client</code> beans look instances up on each request, so they pick up changes as soon as the cache is updated. With Micronaut Cache, the discovery client also caches the instances it looks up, in the <code>discovery-client</code> cache, and keeps serving them until that cache expires; disable it so that requests follow the watch:</p>
+</div>
+<div class="openblock">
+<div class="title">Following the watch with Micronaut Cache</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.caches.discovery-client.enabled=false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  caches:
+    discovery-client:
+      enabled: false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.caches.discovery-client]
+enabled = false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  caches {
+    discoveryClient {
+      enabled = false
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    caches {
+      discovery-client {
+        enabled = false
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "caches": {
+      "discovery-client": {
+        "enabled": false
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>The watch plays the role of the catalog watch of Spring Cloud Consul and of the <code>refresh-period</code> cache of the SmallRye Stork Consul provider. Unlike the latter it learns of changes through blocking queries rather than periodic refreshes.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<code>consul.client.discovery.watch</code> watches service instances. Watching configuration stored in the Consul KV store is configured separately with <code>consul.client.watch</code>, see <a href="#serviceDiscoveryConsulConsulWatch">Consul Watch</a>.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
 
 <h2 id="serviceDiscoveryConsulConsulHealthChecks"><a class="anchor" href="#serviceDiscoveryConsulConsulHealthChecks"></a>4.5 Consul Health Checks</h2>
 

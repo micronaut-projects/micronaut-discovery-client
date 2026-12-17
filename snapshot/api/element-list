@@ -7,6 +7,7 @@ io.micronaut.discovery.consul.client.v1
 io.micronaut.discovery.consul.client.v1.blockingqueries
 io.micronaut.discovery.consul.condition
 io.micronaut.discovery.consul.config
+io.micronaut.discovery.consul.discovery
 io.micronaut.discovery.consul.health
 io.micronaut.discovery.consul.imports
 io.micronaut.discovery.consul.registration
