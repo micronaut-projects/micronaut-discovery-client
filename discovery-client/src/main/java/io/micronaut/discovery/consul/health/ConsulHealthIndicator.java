@@ -218,7 +218,7 @@ public class ConsulHealthIndicator implements HealthIndicator {
     private static String standardReason(int code) {
         try {
             return " " + HttpStatus.valueOf(code).getReason();
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             return "";
         }
     }
