@@ -9,7 +9,7 @@ micronaut-validation = "5.2.1"
 
 commons-lang3 = "3.22.0"
 jsonassert = "1.5.3"
-awaitility = "4.3.0"
+awaitility = "4.4.0"
 
 [libraries]
 # Core
