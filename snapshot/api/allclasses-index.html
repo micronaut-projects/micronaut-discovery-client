@@ -469,10 +469,19 @@ registered or deregistered, or its address, tags, metadata or health changed.</d
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">A <code>HealthIndicator</code> for Spring Cloud Config Server.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/spring/config/client/SpringCloudConfigRequestHeadersFilter.html" title="class in io.micronaut.discovery.spring.config.client">SpringCloudConfigRequestHeadersFilter</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/spring/suite/SpringCloudConfigPayloads.html" title="class in io.micronaut.discovery.spring.suite">SpringCloudConfigPayloads</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">JSON responses of the Spring Cloud Config Server, in the format the server sends
+(see https://docs.spring.io/spring-cloud-config/reference/server/environment-repository.html).</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/spring/config/client/SpringCloudConfigRequestHeadersFilter.html" title="class in io.micronaut.discovery.spring.config.client">SpringCloudConfigRequestHeadersFilter</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Adds the configured custom headers, the <a href="io/micronaut/discovery/spring/config/client/SpringCloudConfigRequestHeadersFilter.html#CONFIG_TOKEN_HEADER">"X-Config-Token"</a> header and bearer authorization
 to every request sent to the Spring Cloud Config Server.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/spring/suite/SpringCloudConfigStubServer.html" title="class in io.micronaut.discovery.spring.suite">SpringCloudConfigStubServer</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">A stub of the Spring Cloud Config Server environment endpoints.</div>
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/spring/config/SpringCloudConfigurationClient.html" title="class in io.micronaut.discovery.spring.config">SpringCloudConfigurationClient</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
@@ -570,30 +579,39 @@ sends the <code>X-Vault-Namespace</code> header, are applied to them.</div>
 <div class="block">Sends the configured Vault Enterprise namespace as the <code>X-Vault-Namespace</code> header on requests made by
 clients annotated with <a href="io/micronaut/discovery/vault/config/VaultClientFilterMatcher.html" title="annotation interface in io.micronaut.discovery.vault.config"><code>VaultClientFilterMatcher</code></a>.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/suite/VaultPayloads.html" title="class in io.micronaut.discovery.vault.suite">VaultPayloads</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">JSON responses of the Vault KV secrets engines, in the format the Vault server sends
+(see https://developer.hashicorp.com/vault/api-docs/secret/kv).</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Property source importer for explicit Vault secret paths.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter.VaultImport</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter.VaultImport</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Typed Vault import declaration.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/v2/VaultResponseData.html" title="class in io.micronaut.discovery.vault.config.v2">VaultResponseData</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/v2/VaultResponseData.html" title="class in io.micronaut.discovery.vault.config.v2">VaultResponseData</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Vault Data object.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/v1/VaultResponseV1.html" title="class in io.micronaut.discovery.vault.config.v1">VaultResponseV1</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Vault Response Envelope.</div>
-</div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/v2/VaultResponseV2.html" title="class in io.micronaut.discovery.vault.config.v2">VaultResponseV2</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/v1/VaultResponseV1.html" title="class in io.micronaut.discovery.vault.config.v1">VaultResponseV1</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Vault Response Envelope.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/auth/VaultSharedLogins.html" title="class in io.micronaut.discovery.vault.config.auth">VaultSharedLogins</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/v2/VaultResponseV2.html" title="class in io.micronaut.discovery.vault.config.v2">VaultResponseV2</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Vault Response Envelope.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/config/auth/VaultSharedLogins.html" title="class in io.micronaut.discovery.vault.config.auth">VaultSharedLogins</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">The Vault logins shared, while they are in progress and then until the lease of their token ends, by the token
 suppliers that log in with the same credentials.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/discovery/vault/suite/VaultStubServer.html" title="class in io.micronaut.discovery.vault.suite">VaultStubServer</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">A stub of the Vault HTTP API for the KV secrets engines.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/discovery/vault/config/auth/VaultTokenSupplier.html" title="interface in io.micronaut.discovery.vault.config.auth">VaultTokenSupplier</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab1">

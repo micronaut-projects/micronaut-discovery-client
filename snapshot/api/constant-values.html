@@ -510,6 +510,45 @@ loadScripts(document, 'script');</script>
 </ul>
 <ul class="block-list">
 <li>
+<div class="caption"><span>io.micronaut.discovery.spring.suite.<a href="io/micronaut/discovery/spring/suite/SpringCloudConfigPayloads.html" title="class in io.micronaut.discovery.spring.suite">SpringCloudConfigPayloads</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.discovery.spring.suite.SpringCloudConfigPayloads.ENVIRONMENT">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/discovery/spring/suite/SpringCloudConfigPayloads.html#ENVIRONMENT">ENVIRONMENT</a></code></div>
+<div class="col-last even-row-color"><code>"{\n  \"name\": \"myapp\",\n  \"profiles\": [\"first\", \"second\"],\n  \"label\": \"main\",\n  \"version\": \"b071c1570f225343ac49823e67bdc85cba52ca1d\",\n  \"state\": null,\n  \"propertySources\": [\n    {\n      \"name\": \"https://example.com/config-repo.git/myapp-second.yml\",\n      \"source\": {\n        \"greeting\": \"hello from second\",\n        \"list[0]\": \"a\",\n        \"list[1]\": \"b\"\n      }\n    },\n    {\n      \"name\": \"https://example.com/config-repo.git/myapp-first.yml\",\n      \"source\": {\n        \"greeting\": \"hello from first\",\n        \"number\": 42,\n        \"enabled\": true,\n        \"nested.value\": \"deep\"\n      }\n    },\n    {\n      \"name\": \"https://example.com/config-repo.git/application.yml\",\n      \"source\": {\n        \"greeting\": \"hello from application\",\n        \"shared\": \"from application\"\n      }\n    }\n  ]\n}\n"</code></div>
+</div>
+</li>
+<li>
+<div class="caption"><span>io.micronaut.discovery.spring.suite.<a href="io/micronaut/discovery/spring/suite/SpringCloudConfigStubServer.html" title="class in io.micronaut.discovery.spring.suite">SpringCloudConfigStubServer</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.discovery.spring.suite.SpringCloudConfigStubServer.EMPTY_REPOSITORY">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/discovery/spring/suite/SpringCloudConfigStubServer.html#EMPTY_REPOSITORY">EMPTY_REPOSITORY</a></code></div>
+<div class="col-last even-row-color"><code>"spring-cloud-config.stub.empty-repository"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.discovery.spring.suite.SpringCloudConfigStubServer.ENABLED">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/discovery/spring/suite/SpringCloudConfigStubServer.html#ENABLED">ENABLED</a></code></div>
+<div class="col-last odd-row-color"><code>"spring-cloud-config.stub.enabled"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.discovery.spring.suite.SpringCloudConfigStubServer.LABEL">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/discovery/spring/suite/SpringCloudConfigStubServer.html#LABEL">LABEL</a></code></div>
+<div class="col-last even-row-color"><code>"main"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.discovery.spring.suite.SpringCloudConfigStubServer.PASSWORD">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/discovery/spring/suite/SpringCloudConfigStubServer.html#PASSWORD">PASSWORD</a></code></div>
+<div class="col-last odd-row-color"><code>"secret"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.discovery.spring.suite.SpringCloudConfigStubServer.SECURED_APPLICATION">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/discovery/spring/suite/SpringCloudConfigStubServer.html#SECURED_APPLICATION">SECURED_APPLICATION</a></code></div>
+<div class="col-last even-row-color"><code>"secured"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.discovery.spring.suite.SpringCloudConfigStubServer.USERNAME">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/discovery/spring/suite/SpringCloudConfigStubServer.html#USERNAME">USERNAME</a></code></div>
+<div class="col-last odd-row-color"><code>"user"</code></div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
 <div class="caption"><span>io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></span></div>
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -625,6 +664,48 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color"><code id="io.micronaut.discovery.vault.health.VaultHealthIndicator.NAME">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="io/micronaut/discovery/vault/health/VaultHealthIndicator.html#NAME">NAME</a></code></div>
 <div class="col-last even-row-color"><code>"vault"</code></div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
+<div class="caption"><span>io.micronaut.discovery.vault.suite.<a href="io/micronaut/discovery/vault/suite/VaultPayloads.html" title="class in io.micronaut.discovery.vault.suite">VaultPayloads</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.discovery.vault.suite.VaultPayloads.KV_V1_SECRET">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/discovery/vault/suite/VaultPayloads.html#KV_V1_SECRET">KV_V1_SECRET</a></code></div>
+<div class="col-last even-row-color"><code>"{\n  \"request_id\": \"8d6d4bd1-cd4f-31a6-55aa-26b5b1fd3c87\",\n  \"lease_id\": \"\",\n  \"renewable\": false,\n  \"lease_duration\": 2764800,\n  \"data\": {\n    \"greeting\": \"hello from kv v1\",\n    \"number\": 42,\n    \"enabled\": true,\n    \"nested\": {\n      \"value\": \"deep v1\"\n    }\n  },\n  \"wrap_info\": null,\n  \"warnings\": null,\n  \"auth\": null,\n  \"mount_type\": \"kv\"\n}\n"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.discovery.vault.suite.VaultPayloads.KV_V2_SECRET">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/discovery/vault/suite/VaultPayloads.html#KV_V2_SECRET">KV_V2_SECRET</a></code></div>
+<div class="col-last odd-row-color"><code>"{\n  \"request_id\": \"f1b6f6c2-5a7e-8d2c-0b8c-6c1e1a3e4f5a\",\n  \"lease_id\": \"\",\n  \"renewable\": false,\n  \"lease_duration\": 0,\n  \"data\": {\n    \"data\": {\n      \"greeting\": \"hello from kv v2\",\n      \"number\": 7,\n      \"enabled\": true,\n      \"nested\": {\n        \"value\": \"deep v2\"\n      }\n    },\n    \"metadata\": {\n      \"created_time\": \"2026-03-22T02:24:06.945319214Z\",\n      \"custom_metadata\": {\n        \"owner\": \"jdoe\"\n      },\n      \"deletion_time\": \"\",\n      \"destroyed\": false,\n      \"version\": 2\n    }\n  },\n  \"wrap_info\": null,\n  \"warnings\": [\"a warning\"],\n  \"auth\": null,\n  \"mount_type\": \"kv\"\n}\n"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.discovery.vault.suite.VaultPayloads.NOT_FOUND">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/discovery/vault/suite/VaultPayloads.html#NOT_FOUND">NOT_FOUND</a></code></div>
+<div class="col-last even-row-color"><code>"{\"errors\":[]}\n"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.discovery.vault.suite.VaultPayloads.PERMISSION_DENIED">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/discovery/vault/suite/VaultPayloads.html#PERMISSION_DENIED">PERMISSION_DENIED</a></code></div>
+<div class="col-last odd-row-color"><code>"{\"errors\":[\"permission denied\"]}\n"</code></div>
+</div>
+</li>
+<li>
+<div class="caption"><span>io.micronaut.discovery.vault.suite.<a href="io/micronaut/discovery/vault/suite/VaultStubServer.html" title="class in io.micronaut.discovery.vault.suite">VaultStubServer</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.discovery.vault.suite.VaultStubServer.ENABLED">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/discovery/vault/suite/VaultStubServer.html#ENABLED">ENABLED</a></code></div>
+<div class="col-last even-row-color"><code>"vault.stub.enabled"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.discovery.vault.suite.VaultStubServer.KV_V1_ENGINE">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/discovery/vault/suite/VaultStubServer.html#KV_V1_ENGINE">KV_V1_ENGINE</a></code></div>
+<div class="col-last odd-row-color"><code>"kv"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.discovery.vault.suite.VaultStubServer.KV_V2_ENGINE">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/discovery/vault/suite/VaultStubServer.html#KV_V2_ENGINE">KV_V2_ENGINE</a></code></div>
+<div class="col-last even-row-color"><code>"secret"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.discovery.vault.suite.VaultStubServer.TOKEN">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/discovery/vault/suite/VaultStubServer.html#TOKEN">TOKEN</a></code></div>
+<div class="col-last odd-row-color"><code>"suite-token"</code></div>
 </div>
 </li>
 </ul>
