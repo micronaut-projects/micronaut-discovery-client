@@ -67,6 +67,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#performRegistration(java.lang.String,io.micronaut.discovery.registration.RegistrationConfiguration,io.micronaut.discovery.ServiceInstance,org.reactivestreams.Publisher)" tabindex="0">performRegistration(String, RegistrationConfiguration, ServiceInstance, Publisher)</a></li>
 <li><a href="#getErrorMessage(java.lang.Throwable,java.lang.String)" tabindex="0">getErrorMessage(Throwable, String)</a></li>
 <li><a href="#performDeregistration(java.lang.String,io.micronaut.discovery.registration.RegistrationConfiguration,org.reactivestreams.Publisher,java.lang.String)" tabindex="0">performDeregistration(String, RegistrationConfiguration, Publisher, String)</a></li>
+<li><a href="#performDeregistration(java.lang.String,io.micronaut.discovery.registration.RegistrationConfiguration,org.reactivestreams.Publisher,java.lang.String,boolean)" tabindex="0">performDeregistration(String, RegistrationConfiguration, Publisher, String, boolean)</a></li>
 </ol>
 </li>
 </ol>
@@ -153,11 +154,20 @@ loadScripts(document, 'script');</script>
 <div class="block">De-register a service from the discovery client.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#performRegistration(java.lang.String,io.micronaut.discovery.registration.RegistrationConfiguration,io.micronaut.discovery.ServiceInstance,org.reactivestreams.Publisher)" class="member-name-link">performRegistration</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;discoveryService,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#performDeregistration(java.lang.String,io.micronaut.discovery.registration.RegistrationConfiguration,org.reactivestreams.Publisher,java.lang.String,boolean)" class="member-name-link">performDeregistration</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;discoveryService,
+ io.micronaut.discovery.registration.RegistrationConfiguration&nbsp;registration,
+ org.reactivestreams.Publisher&lt;io.micronaut.http.HttpStatus&gt;&nbsp;deregisterPublisher,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;applicationName,
+ boolean&nbsp;block)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">De-register a service from the discovery client.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#performRegistration(java.lang.String,io.micronaut.discovery.registration.RegistrationConfiguration,io.micronaut.discovery.ServiceInstance,org.reactivestreams.Publisher)" class="member-name-link">performRegistration</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;discoveryService,
  io.micronaut.discovery.registration.RegistrationConfiguration&nbsp;registration,
  io.micronaut.discovery.ServiceInstance&nbsp;instance,
  org.reactivestreams.Publisher&lt;io.micronaut.http.HttpStatus&gt;&nbsp;registrationObservable)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Register a new service instance in the discovery service.</div>
 </div>
 </div>
@@ -246,6 +256,28 @@ loadScripts(document, 'script');</script>
  io.micronaut.discovery.registration.RegistrationConfiguration&nbsp;registration,
  org.reactivestreams.Publisher&lt;io.micronaut.http.HttpStatus&gt;&nbsp;deregisterPublisher,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;applicationName)</span></div>
+<div class="block">De-register a service from the discovery client. With fail-fast registration, waits for the de-registration to
+complete, unless called on a non-blocking thread: a failed fail-fast registration stops the server on the event
+loop, which must not block, so the de-registration is then sent without waiting for it.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>discoveryService</code> - The discovery service</dd>
+<dd><code>registration</code> - The registration configuration</dd>
+<dd><code>deregisterPublisher</code> - The registration publisher</dd>
+<dd><code>applicationName</code> - The application name to de-register</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="performDeregistration(java.lang.String,io.micronaut.discovery.registration.RegistrationConfiguration,org.reactivestreams.Publisher,java.lang.String,boolean)">
+<h3>performDeregistration</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">protected</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">performDeregistration</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;discoveryService,
+ io.micronaut.discovery.registration.RegistrationConfiguration&nbsp;registration,
+ org.reactivestreams.Publisher&lt;io.micronaut.http.HttpStatus&gt;&nbsp;deregisterPublisher,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;applicationName,
+ boolean&nbsp;block)</span></div>
 <div class="block">De-register a service from the discovery client.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -253,6 +285,9 @@ loadScripts(document, 'script');</script>
 <dd><code>registration</code> - The registration configuration</dd>
 <dd><code>deregisterPublisher</code> - The registration publisher</dd>
 <dd><code>applicationName</code> - The application name to de-register</dd>
+<dd><code>block</code> - Whether to wait for the de-registration to complete</dd>
+<dt>Since:</dt>
+<dd>5.3.0</dd>
 </dl>
 </div>
 </section>
