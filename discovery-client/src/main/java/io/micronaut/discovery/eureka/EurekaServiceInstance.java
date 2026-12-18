@@ -23,8 +23,10 @@ import io.micronaut.discovery.eureka.client.v2.DataCenterInfo;
 import io.micronaut.discovery.eureka.client.v2.InstanceInfo;
 import io.micronaut.health.HealthStatus;
 import jakarta.validation.constraints.NotNull;
+import org.jspecify.annotations.Nullable;
 
 import java.net.URI;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -60,24 +62,34 @@ public class EurekaServiceInstance implements ServiceInstance {
         };
     }
 
+    /**
+     * The availability zone of an instance running on AWS, or else the {@code zone} metadata of the
+     * instance, as Spring Cloud Netflix registers it.
+     *
+     * @return The zone
+     */
     @Override
     public Optional<String> getZone() {
-        @NotNull DataCenterInfo dataCenterInfo = instanceInfo.getDataCenterInfo();
-        if (dataCenterInfo instanceof AmazonInfo amazonInfo) {
-            String availabilityZone = amazonInfo.get(AmazonInfo.MetaDataKey.availabilityZone);
-            return Optional.ofNullable(availabilityZone);
+        String availabilityZone = availabilityZone();
+        if (StringUtils.isNotEmpty(availabilityZone)) {
+            return Optional.of(availabilityZone);
         }
         return ServiceInstance.super.getZone();
     }
 
+    /**
+     * The {@code region} metadata of the instance, or else, for compatibility, the availability zone of an instance
+     * running on AWS.
+     *
+     * @return The region
+     */
     @Override
     public Optional<String> getRegion() {
-        @NotNull DataCenterInfo dataCenterInfo = instanceInfo.getDataCenterInfo();
-        if (dataCenterInfo instanceof AmazonInfo amazonInfo) {
-            String availabilityZone = amazonInfo.get(AmazonInfo.MetaDataKey.availabilityZone);
-            return Optional.ofNullable(availabilityZone);
+        Optional<String> region = ServiceInstance.super.getRegion();
+        if (region.isPresent()) {
+            return region;
         }
-        return ServiceInstance.super.getZone();
+        return Optional.ofNullable(availabilityZone()).filter(StringUtils::isNotEmpty);
     }
 
     @Override
@@ -86,7 +98,17 @@ public class EurekaServiceInstance implements ServiceInstance {
         if (StringUtils.isNotEmpty(asgName)) {
             return Optional.of(asgName);
         }
-        return ServiceInstance.super.getZone();
+        return ServiceInstance.super.getGroup();
+    }
+
+    private @Nullable String availabilityZone() {
+        @NotNull DataCenterInfo dataCenterInfo = instanceInfo.getDataCenterInfo();
+        if (dataCenterInfo instanceof AmazonInfo amazonInfo) {
+            // the metadata of an AmazonInfo read from JSON is null when the entry has none
+            Map<String, String> metadata = amazonInfo.getMetadata();
+            return metadata != null ? metadata.get(AmazonInfo.MetaDataKey.availabilityZone.getName()) : null;
+        }
+        return null;
     }
 
     /**
