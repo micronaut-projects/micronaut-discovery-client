@@ -56,13 +56,15 @@
                                 
                                 <div class="toc-item" style="margin-left:0"><a href="#serviceDiscoveryEureka"><strong>5</strong><span>Eureka Support</span></a></div>
                                 
-                                <div class="toc-item" style="margin-left:0"><a href="#springCloudConfigServer"><strong>6</strong><span>Spring Cloud Config Server Support</span></a></div>
+                                <div class="toc-item" style="margin-left:0"><a href="#serviceDiscoveryZones"><strong>6</strong><span>Zones</span></a></div>
                                 
-                                <div class="toc-item" style="margin-left:0"><a href="#distributedConfigurationVault"><strong>7</strong><span>HashiCorp Vault Support</span></a></div>
+                                <div class="toc-item" style="margin-left:0"><a href="#springCloudConfigServer"><strong>7</strong><span>Spring Cloud Config Server Support</span></a></div>
                                 
-                                <div class="toc-item" style="margin-left:0"><a href="#breaks"><strong>8</strong><span>Breaking Changes</span></a></div>
+                                <div class="toc-item" style="margin-left:0"><a href="#distributedConfigurationVault"><strong>8</strong><span>HashiCorp Vault Support</span></a></div>
                                 
-                                <div class="toc-item" style="margin-left:0"><a href="#repository"><strong>9</strong><span>Repository</span></a></div>
+                                <div class="toc-item" style="margin-left:0"><a href="#breaks"><strong>9</strong><span>Breaking Changes</span></a></div>
+                                
+                                <div class="toc-item" style="margin-left:0"><a href="#repository"><strong>10</strong><span>Repository</span></a></div>
                                 
                             </div>
                         </div>
@@ -137,13 +139,15 @@
         
         <div class="toc-item" style="margin-left:0px" id="toc-item-serviceDiscoveryEureka"><a href="#serviceDiscoveryEureka"><strong>5</strong><span>Eureka Support</span></a></div>
         
-        <div class="toc-item" style="margin-left:0px" id="toc-item-springCloudConfigServer"><a href="#springCloudConfigServer"><strong>6</strong><span>Spring Cloud Config Server Support</span></a></div>
+        <div class="toc-item" style="margin-left:0px" id="toc-item-serviceDiscoveryZones"><a href="#serviceDiscoveryZones"><strong>6</strong><span>Zones</span></a></div>
         
-        <div class="toc-item" style="margin-left:0px" id="toc-item-distributedConfigurationVault"><a href="#distributedConfigurationVault"><strong>7</strong><span>HashiCorp Vault Support</span></a></div>
+        <div class="toc-item" style="margin-left:0px" id="toc-item-springCloudConfigServer"><a href="#springCloudConfigServer"><strong>7</strong><span>Spring Cloud Config Server Support</span></a></div>
         
-        <div class="toc-item" style="margin-left:0px" id="toc-item-breaks"><a href="#breaks"><strong>8</strong><span>Breaking Changes</span></a></div>
+        <div class="toc-item" style="margin-left:0px" id="toc-item-distributedConfigurationVault"><a href="#distributedConfigurationVault"><strong>8</strong><span>HashiCorp Vault Support</span></a></div>
         
-        <div class="toc-item" style="margin-left:0px" id="toc-item-repository"><a href="#repository"><strong>9</strong><span>Repository</span></a></div>
+        <div class="toc-item" style="margin-left:0px" id="toc-item-breaks"><a href="#breaks"><strong>9</strong><span>Breaking Changes</span></a></div>
+        
+        <div class="toc-item" style="margin-left:0px" id="toc-item-repository"><a href="#repository"><strong>10</strong><span>Repository</span></a></div>
         
         </div>
     </div>
@@ -4688,7 +4692,228 @@ defaultZone = "https://${EUREKA_USERNAME}:${EUREKA_PASSWORD}@localhost:8761"</co
 </div>
 </div>
 
-<h1 id="springCloudConfigServer"><a class="anchor" href="#springCloudConfigServer"></a>6 Spring Cloud Config Server Support</h1>
+<h1 id="serviceDiscoveryZones"><a class="anchor" href="#serviceDiscoveryZones"></a>6 Zones</h1>
+
+<div class='contribute-btn'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/serviceDiscoveryZones.adoc"'>
+        <i class='fa fa-pencil-square-o'></i> Improve this doc
+    </button>
+</div>
+
+
+<div class="paragraph">
+<p>Instances of a service can run in different zones, for example the availability zones of a cloud provider, and a client can prefer the instances in its own zone.</p>
+</div>
+<div class="sect1">
+<h2 id="_registering_the_zone_of_an_instance">Registering the Zone of an Instance</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Set the zone of the application with <code>micronaut.application.instance.zone</code>:</p>
+</div>
+<div class="openblock">
+<div class="title">Configuring the Zone of an Instance</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.application.name=hello-world
+micronaut.application.instance.zone=zone-a</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  application:
+    name: hello-world
+    instance:
+      zone: zone-a</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.application]
+name = "hello-world"
+
+[micronaut.application.instance]
+zone = "zone-a"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  application {
+    name = "hello-world"
+    instance {
+      zone = "zone-a"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    application {
+      name = "hello-world"
+      instance {
+        zone = "zone-a"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "application": {
+      "name": "hello-world",
+      "instance": {
+        "zone": "zone-a"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>When registering with Consul, the zone is added to the service metadata (<code>Meta</code>) under the <code>zone</code> key, as well as to a <code>zone=zone-a</code> tag. When registering with Eureka, the zone is added to the instance metadata under the <code>zone</code> key. This is where Spring Cloud Consul and Spring Cloud Netflix (<code>eureka.instance.metadata-map.zone</code>) register and look for the zone, so Micronaut and Spring applications see the zones of each other.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_reading_the_zone_of_an_instance">Reading the Zone of an Instance</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The zone of a discovered <a href="https://docs.micronaut.io/latest/api/io/micronaut/discovery/ServiceInstance">ServiceInstance</a> is returned by <code>getZone()</code>:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>For Consul, it is the <code>zone</code> key of the service metadata, or else of a <code>zone=&#8230;&#8203;</code> tag, or else the <code>zone</code> key of the node metadata (<code>Node.Meta</code>), which gives the zone of all the services of a node.</p>
+</li>
+<li>
+<p>For Eureka, it is the availability zone of an instance running on AWS (<code>AmazonInfo</code>), or else the <code>zone</code> key of the instance metadata.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_preferring_instances_in_the_same_zone">Preferring Instances in the Same Zone</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The load balancer of a service picks an instance with the strategy set with <code>micronaut.http.services.&lt;id&gt;.load-balancer-strategy</code>. The <code>zone-preference</code> strategy, <a href="../api/io/micronaut/discovery/client/ZonePreferenceLoadBalancerStrategy.html">ZonePreferenceLoadBalancerStrategy</a>, picks in turn among the instances in the zone of the application, and among all the available instances when none is in that zone or when the application has no zone:</p>
+</div>
+<div class="openblock">
+<div class="title">Preferring Instances in the Same Zone</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.application.instance.zone=zone-a
+micronaut.http.services.hello-world.load-balancer-strategy=zone-preference</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  application:
+    instance:
+      zone: zone-a
+  http:
+    services:
+      hello-world:
+        load-balancer-strategy: zone-preference</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.application.instance]
+zone = "zone-a"
+
+[micronaut.http.services.hello-world]
+load-balancer-strategy = "zone-preference"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  application {
+    instance {
+      zone = "zone-a"
+    }
+  }
+  http {
+    services {
+      helloWorld {
+        loadBalancerStrategy = "zone-preference"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    application {
+      instance {
+        zone = "zone-a"
+      }
+    }
+    http {
+      services {
+        hello-world {
+          load-balancer-strategy = "zone-preference"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "application": {
+      "instance": {
+        "zone": "zone-a"
+      }
+    },
+    "http": {
+      "services": {
+        "hello-world": {
+          "load-balancer-strategy": "zone-preference"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+The <code>zone-preference</code> strategy picks round robin among the instances of the zone; it cannot be combined with another strategy such as <code>p2c</code> or <code>weighted</code>.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+
+<h1 id="springCloudConfigServer"><a class="anchor" href="#springCloudConfigServer"></a>7 Spring Cloud Config Server Support</h1>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/springCloudConfigServer.adoc"'>
@@ -5660,7 +5885,7 @@ health-check-time-to-live = "1m"</code></pre>
 </div>
 </div>
 
-<h1 id="distributedConfigurationVault"><a class="anchor" href="#distributedConfigurationVault"></a>7 HashiCorp Vault Support</h1>
+<h1 id="distributedConfigurationVault"><a class="anchor" href="#distributedConfigurationVault"></a>8 HashiCorp Vault Support</h1>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/distributedConfigurationVault.adoc"'>
@@ -6993,7 +7218,7 @@ health-check = false</code></pre>
 </div>
 </div>
 
-<h1 id="breaks"><a class="anchor" href="#breaks"></a>8 Breaking Changes</h1>
+<h1 id="breaks"><a class="anchor" href="#breaks"></a>9 Breaking Changes</h1>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/breaks.adoc"'>
@@ -7048,6 +7273,12 @@ health-check = false</code></pre>
 <p>With Jackson Databind, a data center type id other than <code>com.netflix.appinfo.AmazonInfo</code>, the Micronaut class name of <a href="../api/io/micronaut/discovery/eureka/client/v2/AmazonInfo.html">AmazonInfo</a> and <code>com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo</code> is read as <a href="../api/io/micronaut/discovery/eureka/client/v2/MyDataCenterInfo.html">MyDataCenterInfo</a>. It is no longer resolved as a class name: a registry that sends the class name of a custom <a href="../api/io/micronaut/discovery/eureka/client/v2/DataCenterInfo.html">DataCenterInfo</a> subtype is read without the fields of that subtype.</p>
 </li>
 </ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_zones_in_registration_metadata">Zones in registration metadata</h4>
+<div class="paragraph">
+<p>The zone set with <code>micronaut.application.instance.zone</code> is now registered under the <code>zone</code> key of the Consul service metadata and of the Eureka instance metadata, see <a href="#serviceDiscoveryZones">Zones</a>. A <a href="../api/io/micronaut/discovery/eureka/EurekaServiceInstance.html">EurekaServiceInstance</a> not running on AWS no longer returns its zone from <code>getRegion()</code> and <code>getGroup()</code>: they return the <code>region</code> and <code>group</code> metadata instead. On AWS, <code>getRegion()</code> also returns the <code>region</code> metadata when it is set: an instance with <code>region</code> set to <code>us-east-1</code> in the availability zone <code>us-east-1a</code> now returns <code>us-east-1</code> instead of <code>us-east-1a</code>. Without <code>region</code> metadata it still returns the availability zone.</p>
 </div>
 </div>
 </div>
@@ -7259,7 +7490,7 @@ health-check = false</code></pre>
 </div>
 </div>
 
-<h1 id="repository"><a class="anchor" href="#repository"></a>9 Repository</h1>
+<h1 id="repository"><a class="anchor" href="#repository"></a>10 Repository</h1>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-discovery-client/edit/5.3.x/src/main/docs/guide/repository.adoc"'>

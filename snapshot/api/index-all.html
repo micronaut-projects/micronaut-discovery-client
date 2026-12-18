@@ -50,7 +50,7 @@ loadScripts(document, 'script');</script>
 <div class="header">
 <h1>Index</h1>
 </div>
-<a href="#I:A">A</a>&nbsp;<a href="#I:B">B</a>&nbsp;<a href="#I:C">C</a>&nbsp;<a href="#I:D">D</a>&nbsp;<a href="#I:E">E</a>&nbsp;<a href="#I:F">F</a>&nbsp;<a href="#I:G">G</a>&nbsp;<a href="#I:H">H</a>&nbsp;<a href="#I:I">I</a>&nbsp;<a href="#I:K">K</a>&nbsp;<a href="#I:L">L</a>&nbsp;<a href="#I:M">M</a>&nbsp;<a href="#I:N">N</a>&nbsp;<a href="#I:O">O</a>&nbsp;<a href="#I:P">P</a>&nbsp;<a href="#I:Q">Q</a>&nbsp;<a href="#I:R">R</a>&nbsp;<a href="#I:S">S</a>&nbsp;<a href="#I:T">T</a>&nbsp;<a href="#I:U">U</a>&nbsp;<a href="#I:V">V</a>&nbsp;<a href="#I:W">W</a>&nbsp;<br><a href="allclasses-index.html">All&nbsp;Classes&nbsp;and&nbsp;Interfaces</a><span class="vertical-separator">|</span><a href="allpackages-index.html">All&nbsp;Packages</a><span class="vertical-separator">|</span><a href="constant-values.html">Constant&nbsp;Field&nbsp;Values</a><span class="vertical-separator">|</span><a href="serialized-form.html">Serialized&nbsp;Form</a>
+<a href="#I:A">A</a>&nbsp;<a href="#I:B">B</a>&nbsp;<a href="#I:C">C</a>&nbsp;<a href="#I:D">D</a>&nbsp;<a href="#I:E">E</a>&nbsp;<a href="#I:F">F</a>&nbsp;<a href="#I:G">G</a>&nbsp;<a href="#I:H">H</a>&nbsp;<a href="#I:I">I</a>&nbsp;<a href="#I:K">K</a>&nbsp;<a href="#I:L">L</a>&nbsp;<a href="#I:M">M</a>&nbsp;<a href="#I:N">N</a>&nbsp;<a href="#I:O">O</a>&nbsp;<a href="#I:P">P</a>&nbsp;<a href="#I:Q">Q</a>&nbsp;<a href="#I:R">R</a>&nbsp;<a href="#I:S">S</a>&nbsp;<a href="#I:T">T</a>&nbsp;<a href="#I:U">U</a>&nbsp;<a href="#I:V">V</a>&nbsp;<a href="#I:W">W</a>&nbsp;<a href="#I:Z">Z</a>&nbsp;<br><a href="allclasses-index.html">All&nbsp;Classes&nbsp;and&nbsp;Interfaces</a><span class="vertical-separator">|</span><a href="allpackages-index.html">All&nbsp;Packages</a><span class="vertical-separator">|</span><a href="constant-values.html">Constant&nbsp;Field&nbsp;Values</a><span class="vertical-separator">|</span><a href="serialized-form.html">Serialized&nbsp;Form</a>
 <h2 class="title" id="I:A">A</h2>
 <dl class="index">
 <dt><a href="io/micronaut/discovery/consul/client/v1/AbstractConsulClient.html" class="type-name-link" title="class in io.micronaut.discovery.consul.client.v1">AbstractConsulClient</a> - Class in <a href="io/micronaut/discovery/consul/client/v1/package-summary.html">io.micronaut.discovery.consul.client.v1</a></dt>
@@ -1508,7 +1508,10 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 <div class="block">The headers not copied to a redirect to another origin.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/eureka/EurekaServiceInstance.html#getRegion()" class="member-name-link">getRegion()</a> - Method in class io.micronaut.discovery.eureka.<a href="io/micronaut/discovery/eureka/EurekaServiceInstance.html" title="class in io.micronaut.discovery.eureka">EurekaServiceInstance</a></dt>
-<dd>&nbsp;</dd>
+<dd>
+<div class="block">The <code>region</code> metadata of the instance, or else, for compatibility, the availability zone of an instance
+running on AWS.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/client/DiscoveryClientConfiguration.html#getRegistration()" class="member-name-link">getRegistration()</a> - Method in class io.micronaut.discovery.client.<a href="io/micronaut/discovery/client/DiscoveryClientConfiguration.html" title="class in io.micronaut.discovery.client">DiscoveryClientConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.html#getRegistration()" class="member-name-link">getRegistration()</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a></dt>
@@ -1725,7 +1728,10 @@ application contexts.</div>
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html#getWrapInfo()" class="member-name-link">getWrapInfo()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/EurekaServiceInstance.html#getZone()" class="member-name-link">getZone()</a> - Method in class io.micronaut.discovery.eureka.<a href="io/micronaut/discovery/eureka/EurekaServiceInstance.html" title="class in io.micronaut.discovery.eureka">EurekaServiceInstance</a></dt>
-<dd>&nbsp;</dd>
+<dd>
+<div class="block">The availability zone of an instance running on AWS, or else the <code>zone</code> metadata of the
+instance, as Spring Cloud Netflix registers it.</div>
+</dd>
 </dl>
 <h2 class="title" id="I:H">H</h2>
 <dl class="index">
@@ -2160,6 +2166,10 @@ auth method, using the service account token mounted into the pod.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/discovery/consul/client/v1/ConsulNewServiceEntry.html#param-name"><code>name</code></a> record component.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/client/ZonePreferenceLoadBalancerStrategy.html#NAME" class="member-name-link">NAME</a> - Static variable in class io.micronaut.discovery.client.<a href="io/micronaut/discovery/client/ZonePreferenceLoadBalancerStrategy.html" title="class in io.micronaut.discovery.client">ZonePreferenceLoadBalancerStrategy</a></dt>
+<dd>
+<div class="block">The name of the strategy.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/spring/health/SpringCloudConfigHealthIndicator.html#NAME" class="member-name-link">NAME</a> - Static variable in class io.micronaut.discovery.spring.health.<a href="io/micronaut/discovery/spring/health/SpringCloudConfigHealthIndicator.html" title="class in io.micronaut.discovery.spring.health">SpringCloudConfigHealthIndicator</a></dt>
 <dd>
 <div class="block">The name of the health result.</div>
@@ -2530,6 +2540,8 @@ that a declaration resolved several times is traced to the resolution Core is ma
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/health/VaultHealthResponse.html#param-replicationPerformanceMode"><code>replicationPerformanceMode</code></a> record component.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/client/ZonePreferenceLoadBalancerStrategy.html#report(io.micronaut.discovery.ServiceInstance,io.micronaut.http.client.LoadBalancer.Outcome)" class="member-name-link">report(ServiceInstance, LoadBalancer.Outcome)</a> - Method in class io.micronaut.discovery.client.<a href="io/micronaut/discovery/client/ZonePreferenceLoadBalancerStrategy.html" title="class in io.micronaut.discovery.client">ZonePreferenceLoadBalancerStrategy</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html#requestId" class="member-name-link">requestId</a> - Variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/condition/RequiresConsul.html" class="type-name-link" title="annotation interface in io.micronaut.discovery.consul.condition">RequiresConsul</a> - Annotation Interface in <a href="io/micronaut/discovery/consul/condition/package-summary.html">io.micronaut.discovery.consul.condition</a></dt>
@@ -2590,6 +2602,8 @@ by <a href="io/micronaut/discovery/client/ClientUtil.html#calcPropertySourceName
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html#param-secretPath"><code>secretPath</code></a> record component.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/client/ZonePreferenceLoadBalancerStrategy.html#select(java.util.List,java.lang.Object)" class="member-name-link">select(List, Object)</a> - Method in class io.micronaut.discovery.client.<a href="io/micronaut/discovery/client/ZonePreferenceLoadBalancerStrategy.html" title="class in io.micronaut.discovery.client">ZonePreferenceLoadBalancerStrategy</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html#serverTimeUtc()" class="member-name-link">serverTimeUtc()</a> - Method in record class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/health/VaultHealthResponse.html#param-serverTimeUtc"><code>serverTimeUtc</code></a> record component.</div>
@@ -3702,7 +3716,18 @@ file and classpath resources imported before it, which Core does not add to the 
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html#wrapInfo" class="member-name-link">wrapInfo</a> - Variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a></dt>
 <dd>&nbsp;</dd>
 </dl>
-<a href="#I:A">A</a>&nbsp;<a href="#I:B">B</a>&nbsp;<a href="#I:C">C</a>&nbsp;<a href="#I:D">D</a>&nbsp;<a href="#I:E">E</a>&nbsp;<a href="#I:F">F</a>&nbsp;<a href="#I:G">G</a>&nbsp;<a href="#I:H">H</a>&nbsp;<a href="#I:I">I</a>&nbsp;<a href="#I:K">K</a>&nbsp;<a href="#I:L">L</a>&nbsp;<a href="#I:M">M</a>&nbsp;<a href="#I:N">N</a>&nbsp;<a href="#I:O">O</a>&nbsp;<a href="#I:P">P</a>&nbsp;<a href="#I:Q">Q</a>&nbsp;<a href="#I:R">R</a>&nbsp;<a href="#I:S">S</a>&nbsp;<a href="#I:T">T</a>&nbsp;<a href="#I:U">U</a>&nbsp;<a href="#I:V">V</a>&nbsp;<a href="#I:W">W</a>&nbsp;<br><a href="allclasses-index.html">All&nbsp;Classes&nbsp;and&nbsp;Interfaces</a><span class="vertical-separator">|</span><a href="allpackages-index.html">All&nbsp;Packages</a><span class="vertical-separator">|</span><a href="constant-values.html">Constant&nbsp;Field&nbsp;Values</a><span class="vertical-separator">|</span><a href="serialized-form.html">Serialized&nbsp;Form</a></main>
+<h2 class="title" id="I:Z">Z</h2>
+<dl class="index">
+<dt><a href="io/micronaut/discovery/client/ZonePreferenceLoadBalancerStrategy.html" class="type-name-link" title="class in io.micronaut.discovery.client">ZonePreferenceLoadBalancerStrategy</a> - Class in <a href="io/micronaut/discovery/client/package-summary.html">io.micronaut.discovery.client</a></dt>
+<dd>
+<div class="block">A <code>LoadBalancerStrategy</code> that prefers the instances in the zone of the application,
+<code>micronaut.application.instance.zone</code>: it picks among them in turn, and among all the
+available instances when none is in that zone or the application has no zone.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/client/ZonePreferenceLoadBalancerStrategy.html#%3Cinit%3E(io.micronaut.runtime.ApplicationConfiguration)" class="member-name-link">ZonePreferenceLoadBalancerStrategy(ApplicationConfiguration)</a> - Constructor for class io.micronaut.discovery.client.<a href="io/micronaut/discovery/client/ZonePreferenceLoadBalancerStrategy.html" title="class in io.micronaut.discovery.client">ZonePreferenceLoadBalancerStrategy</a></dt>
+<dd>&nbsp;</dd>
+</dl>
+<a href="#I:A">A</a>&nbsp;<a href="#I:B">B</a>&nbsp;<a href="#I:C">C</a>&nbsp;<a href="#I:D">D</a>&nbsp;<a href="#I:E">E</a>&nbsp;<a href="#I:F">F</a>&nbsp;<a href="#I:G">G</a>&nbsp;<a href="#I:H">H</a>&nbsp;<a href="#I:I">I</a>&nbsp;<a href="#I:K">K</a>&nbsp;<a href="#I:L">L</a>&nbsp;<a href="#I:M">M</a>&nbsp;<a href="#I:N">N</a>&nbsp;<a href="#I:O">O</a>&nbsp;<a href="#I:P">P</a>&nbsp;<a href="#I:Q">Q</a>&nbsp;<a href="#I:R">R</a>&nbsp;<a href="#I:S">S</a>&nbsp;<a href="#I:T">T</a>&nbsp;<a href="#I:U">U</a>&nbsp;<a href="#I:V">V</a>&nbsp;<a href="#I:W">W</a>&nbsp;<a href="#I:Z">Z</a>&nbsp;<br><a href="allclasses-index.html">All&nbsp;Classes&nbsp;and&nbsp;Interfaces</a><span class="vertical-separator">|</span><a href="allpackages-index.html">All&nbsp;Packages</a><span class="vertical-separator">|</span><a href="constant-values.html">Constant&nbsp;Field&nbsp;Values</a><span class="vertical-separator">|</span><a href="serialized-form.html">Serialized&nbsp;Form</a></main>
 </div>
 </body>
 </html>
