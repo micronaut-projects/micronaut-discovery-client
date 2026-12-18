@@ -55,6 +55,8 @@ public final class RemoteConfigImportOptionBinder {
     private static final String VAULT_TOKEN = "vault.client.token";
     private static final String SPRING_CLOUD_CONFIG_USERNAME = "spring.cloud.config.username";
     private static final String SPRING_CLOUD_CONFIG_PASSWORD = "spring.cloud.config.password";
+    private static final List<String> SPRING_CLOUD_HEADER_OPTION_PREFIXES = List.of("header.", "headers.");
+    private static final String SPRING_CLOUD_CONFIG_HEADERS_PREFIX = "spring.cloud.config.headers.";
 
     private static final Map<String, String> COMMON_OPTIONS = Map.of(
         RETRY_ATTEMPTS, RETRY_ATTEMPTS,
@@ -75,6 +77,10 @@ public final class RemoteConfigImportOptionBinder {
         PROVIDER_VAULT, Map.of(
             "role-id", "vault.client.app-role.role-id",
             "secret-id", "vault.client.app-role.secret-id"
+        ),
+        PROVIDER_SPRING_CLOUD, Map.of(
+            "token", "spring.cloud.config.token",
+            "bearer-token", "spring.cloud.config.bearer-token"
         )
     );
 
@@ -119,26 +125,32 @@ public final class RemoteConfigImportOptionBinder {
         Map<String, Object> bound = new LinkedHashMap<>();
         bindUserInfo(connectionString, protocol, bound);
         for (Map.Entry<String, String> option : connectionString.options().entrySet()) {
-            String key = option.getKey();
-            rejectPropertyOnlyOption(protocol, key);
-            String normalizedCommon = COMMON_OPTIONS.get(key);
-            if (normalizedCommon != null) {
-                if (RETRY_ATTEMPTS.equals(key)) {
-                    bound.put(normalizedCommon, option.getValue());
-                } else {
-                    bound.computeIfAbsent(normalizedCommon, ignored -> option.getValue());
-                }
-                continue;
-            }
+            rejectPropertyOnlyOption(protocol, option.getKey());
+            bindOption(connectionString, providerOptions, option.getKey(), option.getValue(), bound);
+        }
 
+        return bound;
+    }
+
+    private void bindOption(ConnectionString connectionString,
+                            Map<String, String> providerOptions,
+                            String key,
+                            String value,
+                            Map<String, Object> bound) {
+        String normalizedCommon = COMMON_OPTIONS.get(key);
+        if (normalizedCommon != null) {
+            if (RETRY_ATTEMPTS.equals(key)) {
+                bound.put(normalizedCommon, value);
+            } else {
+                bound.computeIfAbsent(normalizedCommon, ignored -> value);
+            }
+        } else {
             String propertyName = providerOptions.get(key);
             if (propertyName == null) {
                 throw unsupportedOption(connectionString, key, providerOptions.keySet());
             }
-            bound.put(propertyName, option.getValue());
+            bound.put(propertyName, value);
         }
-
-        return bound;
     }
 
     private void bindUserInfo(ConnectionString connectionString, String protocol, Map<String, Object> bound) {
@@ -221,6 +233,17 @@ public final class RemoteConfigImportOptionBinder {
      */
     public static void rejectPropertyOnlyOption(String provider, String option) {
         String property = PROPERTY_ONLY_OPTIONS.getOrDefault(provider, Map.of()).get(option);
+        if (property == null && PROVIDER_SPRING_CLOUD.equals(provider)) {
+            // the request headers: header.<name> of a URI, headers or headers.<name> of a structured declaration
+            for (String prefix : SPRING_CLOUD_HEADER_OPTION_PREFIXES) {
+                if (option.startsWith(prefix) && option.length() > prefix.length()) {
+                    property = SPRING_CLOUD_CONFIG_HEADERS_PREFIX + option.substring(prefix.length());
+                }
+            }
+            if ("headers".equals(option)) {
+                property = SPRING_CLOUD_CONFIG_HEADERS_PREFIX + "<name>";
+            }
+        }
         if (property != null) {
             throw new ConfigurationException("The option '" + option + "' of a " + provider
                 + " config import is not supported: set the " + property + " property instead, for example from an environment variable");

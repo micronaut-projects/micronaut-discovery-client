@@ -128,6 +128,40 @@ class RemoteConfigImportOptionsSpec extends Specification {
         ]
     }
 
+    void 'rejects the tokens and request headers of a springcloud import URI without showing them'() {
+        when:
+        binder.bind(ConnectionString.parse("springcloud://localhost:8888/myapp/default?$option=s3cr3t-value"))
+
+        then:
+        ConfigurationException e = thrown()
+        e.message.contains(property)
+        !e.message.contains('s3cr3t-value')
+
+        where:
+        option         | property
+        'token'        | 'spring.cloud.config.token'
+        'bearer-token' | 'spring.cloud.config.bearer-token'
+        'header.X-Foo' | 'spring.cloud.config.headers.X-Foo'
+    }
+
+    void 'rejects header option without a header name'() {
+        when:
+        binder.bind(ConnectionString.parse('springcloud://localhost:8888/myapp/default?header.=foo'))
+
+        then:
+        ConfigurationException e = thrown()
+        e.message.contains("Unsupported query parameter 'header.'")
+    }
+
+    void 'rejects header option for providers other than springcloud'() {
+        when:
+        binder.bind(ConnectionString.parse('consul://localhost:8500/config/application?header.X-Foo=foo'))
+
+        then:
+        ConfigurationException e = thrown()
+        e.message.contains("Unsupported query parameter 'header.X-Foo'")
+    }
+
     void 'rejects unsupported query parameter for protocol'() {
         when:
         binder.bind(ConnectionString.parse('springcloud://localhost:8888/myapp/default?name=forbidden'))
