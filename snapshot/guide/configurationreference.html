@@ -2705,6 +2705,13 @@
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>spring.cloud.config.bearer-token</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.String</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Set the bearer token sent to the Spring Cloud Config Server as {@code Authorization: Bearer &lt;token&gt;}.
+ Cannot be combined with {@code username}/{@code password} or an {@code Authorization} entry in {@code headers}.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>spring.cloud.config.blocking-caller-stack-trace</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
 <td class="tableblock halign-left valign-top"></td>
@@ -2793,6 +2800,13 @@
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>spring.cloud.config.handshake-timeout</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">java.time.Duration</p></td>
 <td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>spring.cloud.config.headers</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Map</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Set additional headers sent with every request to the Spring Cloud Config Server. The header names are
+ kept as configured, so a name may contain dots.</p></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
@@ -2942,7 +2956,7 @@
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>spring.cloud.config.redirect-cross-origin-filtered-headers</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Set</p></td>
-<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The headers not copied to a redirect to another origin</p></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
@@ -2973,6 +2987,13 @@
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>spring.cloud.config.thread-factory</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.Class</p></td>
 <td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>spring.cloud.config.token</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.String</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Set the token sent to the Spring Cloud Config Server in the {@code X-Config-Token} header.
+ The Config Server forwards it to backends such as HashiCorp Vault.</p></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>

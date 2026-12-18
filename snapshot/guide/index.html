@@ -4876,6 +4876,273 @@ import = "springcloud://configserver:9000/hello-world/default?username=user&amp;
 <div class="paragraph">
 <p>Treat import URIs with embedded credentials as sensitive values and store them accordingly.</p>
 </div>
+<div class="paragraph">
+<p>The <code>springcloud://</code> import URI connects over plain HTTP. To send credentials to a Config Server over HTTPS, use a structured import declaration with an <code>https</code> URI. When the import does not declare the Basic credentials, they are read from the <code>spring.cloud.config.username</code> and <code>spring.cloud.config.password</code> properties of the application:</p>
+</div>
+<div class="openblock">
+<div class="title">Importing from a secured Spring Cloud Config Server over HTTPS</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.config.import[0].provider=springcloud
+micronaut.config.import[0].uri=https://configserver:9000
+micronaut.config.import[0].application=hello-world
+micronaut.config.import[0].profiles=default
+spring.cloud.config.username=user
+spring.cloud.config.password=${CONFIG_SERVER_PASSWORD}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  config:
+    import:
+      - provider: springcloud
+        uri: "https://configserver:9000"
+        application: hello-world
+        profiles: default
+spring:
+  cloud:
+    config:
+      username: user
+      password: "${CONFIG_SERVER_PASSWORD}"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[[micronaut.config.import]]
+provider = "springcloud"
+uri = "https://configserver:9000"
+application = "hello-world"
+profiles = "default"
+
+[spring.cloud.config]
+username = "user"
+password = "${CONFIG_SERVER_PASSWORD}"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  config {
+    'import' = [{
+        provider = "springcloud"
+        uri = "https://configserver:9000"
+        application = "hello-world"
+        profiles = "default"
+      }]
+  }
+}
+spring {
+  cloud {
+    config {
+      username = "user"
+      password = "${CONFIG_SERVER_PASSWORD}"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    config {
+      import = [{
+          provider = "springcloud"
+          uri = "https://configserver:9000"
+          application = "hello-world"
+          profiles = "default"
+        }]
+    }
+  }
+  spring {
+    cloud {
+      config {
+        username = "user"
+        password = "${CONFIG_SERVER_PASSWORD}"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "config": {
+      "import": [{
+          "provider": "springcloud",
+          "uri": "https://configserver:9000",
+          "application": "hello-world",
+          "profiles": "default"
+        }]
+    }
+  },
+  "spring": {
+    "cloud": {
+      "config": {
+        "username": "user",
+        "password": "${CONFIG_SERVER_PASSWORD}"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>The credentials of an import, Basic credentials, tokens and headers alike, are read from the configuration of the application, including the files it imports before the Spring Cloud Config import.</p>
+</div>
+<div class="sect2">
+<h3 id="_tokens_and_custom_request_headers">Tokens and custom request headers</h3>
+<div class="paragraph">
+<p>Besides Basic authentication, the Spring Cloud Config client can send the following with every request to the Config Server:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>spring.cloud.config.token</code> - sent as the <code>X-Config-Token</code> header, which the Config Server forwards to backends such as <a href="https://docs.spring.io/spring-cloud-config/reference/server/environment-repository/vault-backend.html">HashiCorp Vault</a>.</p>
+</li>
+<li>
+<p><code>spring.cloud.config.bearer-token</code> - sent as <code>Authorization: Bearer &lt;token&gt;</code>, for example for a Config Server protected by OAuth2.</p>
+</li>
+<li>
+<p><code>spring.cloud.config.headers.<strong></code> - arbitrary request headers, matching Spring Cloud Config&#8217;s <code>spring.cloud.config.headers.</strong></code>.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>These are properties of the application, also for a <code>springcloud://</code> import: an import reads them from the configuration of the application, and fails if its URI declares <code>token</code>, <code>bearer-token</code> or <code>header.&lt;name&gt;</code>, or its structured declaration <code>token</code>, <code>bearer-token</code> or <code>headers</code>. Set them from placeholders rather than writing the values in the configuration.</p>
+</div>
+<div class="openblock">
+<div class="title">Importing with a config token, bearer token and a custom header</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.config.import=springcloud://configserver:9000/hello-world/default
+spring.cloud.config.token=${CONFIG_SERVER_TOKEN}
+spring.cloud.config.bearer-token=${CONFIG_SERVER_BEARER_TOKEN}
+spring.cloud.config.headers.X-Tenant=acme</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  config:
+    import: "springcloud://configserver:9000/hello-world/default"
+spring:
+  cloud:
+    config:
+      token: ${CONFIG_SERVER_TOKEN}
+      bearer-token: ${CONFIG_SERVER_BEARER_TOKEN}
+      headers:
+        X-Tenant: acme</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.config]
+import = "springcloud://configserver:9000/hello-world/default"
+
+[spring.cloud.config]
+token = "${CONFIG_SERVER_TOKEN}"
+bearer-token = "${CONFIG_SERVER_BEARER_TOKEN}"
+
+[spring.cloud.config.headers]
+X-Tenant = "acme"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  config {
+    'import' = "springcloud://configserver:9000/hello-world/default"
+  }
+}
+spring {
+  cloud {
+    config {
+      token = "${CONFIG_SERVER_TOKEN}"
+      bearerToken = "${CONFIG_SERVER_BEARER_TOKEN}"
+      headers {
+        XTenant = "acme"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    config {
+      import = "springcloud://configserver:9000/hello-world/default"
+    }
+  }
+  spring {
+    cloud {
+      config {
+        token = "${CONFIG_SERVER_TOKEN}"
+        bearer-token = "${CONFIG_SERVER_BEARER_TOKEN}"
+        headers {
+          X-Tenant = "acme"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "config": {
+      "import": "springcloud://configserver:9000/hello-world/default"
+    }
+  },
+  "spring": {
+    "cloud": {
+      "config": {
+        "token": "${CONFIG_SERVER_TOKEN}",
+        "bearer-token": "${CONFIG_SERVER_BEARER_TOKEN}",
+        "headers": {
+          "X-Tenant": "acme"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>As with Basic credentials, use a structured import declaration with an <code>https</code> URI to send the tokens over HTTPS.</p>
+</div>
+<div class="paragraph">
+<p>Only one source of the <code>Authorization</code> header may be configured: Basic credentials (<code>username</code>/<code>password</code> or URI user-info), <code>bearer-token</code>, or an <code>Authorization</code> entry in the headers. Combining them fails with a <code>ConfigurationException</code>. The check also applies to requests sent by injecting the Spring Cloud Config client directly. The <code>X-Config-Token</code> header and other custom headers can be combined with any of them. Header names are used as configured, so they may contain dots.</p>
+</div>
+<div class="paragraph">
+<p>The tokens and custom headers are only sent to the origin of the configured Config Server. When the server redirects a request to another origin, they are removed from the redirected request, as is the <code>Authorization</code> header.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Query parameter values are used as written in the import URI and are not URL-decoded.
+</td>
+</tr>
+</table>
+</div>
+</div>
 <div class="sect2">
 <h3 id="_spring_cloud_config_import_uri_reference">Spring Cloud Config import URI reference</h3>
 <table class="tableblock frame-all grid-all stretch">
@@ -5120,6 +5387,103 @@ spring {
 <p><code>retry-delay</code> specifies the delay between retries</p>
 </li>
 </ul>
+</div>
+<div class="paragraph">
+<p>The legacy configuration also supports <code>spring.cloud.config.token</code>, <code>spring.cloud.config.bearer-token</code> and <code>spring.cloud.config.headers.*</code>, with the same semantics as the import options described above:</p>
+</div>
+<div class="openblock">
+<div class="title">Legacy configuration with tokens and headers</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">spring.cloud.config.enabled=true
+spring.cloud.config.uri=http://configserver:9000
+spring.cloud.config.token=s.vaulttoken
+spring.cloud.config.bearer-token=oauth-access-token
+spring.cloud.config.headers.X-Tenant=acme</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">spring:
+  cloud:
+    config:
+      enabled: true
+      uri: "http://configserver:9000"
+      token: s.vaulttoken
+      bearer-token: oauth-access-token
+      headers:
+        X-Tenant: acme</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[spring.cloud.config]
+enabled = true
+uri = "http://configserver:9000"
+token = "s.vaulttoken"
+bearer-token = "oauth-access-token"
+
+[spring.cloud.config.headers]
+X-Tenant = "acme"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">spring {
+  cloud {
+    config {
+      enabled = true
+      uri = "http://configserver:9000"
+      token = "s.vaulttoken"
+      bearerToken = "oauth-access-token"
+      headers {
+        XTenant = "acme"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  spring {
+    cloud {
+      config {
+        enabled = true
+        uri = "http://configserver:9000"
+        token = "s.vaulttoken"
+        bearer-token = "oauth-access-token"
+        headers {
+          X-Tenant = "acme"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "spring": {
+    "cloud": {
+      "config": {
+        "enabled": true,
+        "uri": "http://configserver:9000",
+        "token": "s.vaulttoken",
+        "bearer-token": "oauth-access-token",
+        "headers": {
+          "X-Tenant": "acme"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
 </div>
 <div class="paragraph">
 <p>The legacy integration uses the configured <code>micronaut.application.name</code> to look up property sources from the server configured via <code>spring.cloud.config.uri</code>.</p>
