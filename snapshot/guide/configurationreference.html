@@ -202,6 +202,14 @@
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>consul.client.health-check-services</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sets whether the Consul health indicator also reports the catalog services and the checks of the
+ service registered for this application (looked up by {@code micronaut.application.name}). The
+ service checks are reported as details only and never change the reported status. Default value (false).</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>consul.client.host</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.String</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">The Discovery server instance host name. Defaults to 'localhost'.</p></td>
@@ -2810,6 +2818,22 @@
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>spring.cloud.config.health-check</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sets whether the config server should be considered for health checks. When enabled and
+ {@code micronaut-management} is on the classpath, the health endpoint reports whether the
+ environment of the application can be fetched from the config server.
+ Default value (true).</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>spring.cloud.config.health-check-time-to-live</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.time.Duration</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sets how long a config server health check result is cached before the config server is
+ queried again. A zero or negative duration disables caching. Default value (5 minutes).</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>spring.cloud.config.http-version</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../api/io/micronaut/http/HttpVersion.html">HttpVersion</a></p></td>
 <td class="tableblock halign-left valign-top"></td>
@@ -3257,6 +3281,14 @@
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>vault.client.handshake-timeout</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">java.time.Duration</p></td>
 <td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>vault.client.health-check</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sets whether the Vault server should be considered for health checks. When enabled and
+ {@code micronaut-management} is on the classpath, the health endpoint reports the result of
+ Vault&#8217;s {@code /v1/sys/health} endpoint. Default value (true).</p></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>

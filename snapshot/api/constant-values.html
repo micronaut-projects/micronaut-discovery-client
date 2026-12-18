@@ -424,12 +424,15 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color"><code id="io.micronaut.discovery.spring.config.SpringCloudClientConfiguration.DEFAULT_FAIL_FAST">public&nbsp;static&nbsp;final&nbsp;boolean</code></div>
 <div class="col-second even-row-color"><code><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#DEFAULT_FAIL_FAST">DEFAULT_FAIL_FAST</a></code></div>
 <div class="col-last even-row-color"><code>false</code></div>
-<div class="col-first odd-row-color"><code id="io.micronaut.discovery.spring.config.SpringCloudClientConfiguration.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color"><code><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#PREFIX">PREFIX</a></code></div>
-<div class="col-last odd-row-color"><code>"spring.cloud.config"</code></div>
-<div class="col-first even-row-color"><code id="io.micronaut.discovery.spring.config.SpringCloudClientConfiguration.SPRING_CLOUD_CONFIG_ENDPOINT">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#SPRING_CLOUD_CONFIG_ENDPOINT">SPRING_CLOUD_CONFIG_ENDPOINT</a></code></div>
-<div class="col-last even-row-color"><code>"${spring.cloud.config.uri:`http://localhost:8888`}"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.discovery.spring.config.SpringCloudClientConfiguration.DEFAULT_HEALTH_CHECK">public&nbsp;static&nbsp;final&nbsp;boolean</code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#DEFAULT_HEALTH_CHECK">DEFAULT_HEALTH_CHECK</a></code></div>
+<div class="col-last odd-row-color"><code>true</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.discovery.spring.config.SpringCloudClientConfiguration.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last even-row-color"><code>"spring.cloud.config"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.discovery.spring.config.SpringCloudClientConfiguration.SPRING_CLOUD_CONFIG_ENDPOINT">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#SPRING_CLOUD_CONFIG_ENDPOINT">SPRING_CLOUD_CONFIG_ENDPOINT</a></code></div>
+<div class="col-last odd-row-color"><code>"${spring.cloud.config.uri:`http://localhost:8888`}"</code></div>
 </div>
 </li>
 <li>
@@ -481,6 +484,19 @@ loadScripts(document, 'script');</script>
 </ul>
 <ul class="block-list">
 <li>
+<div class="caption"><span>io.micronaut.discovery.spring.health.<a href="io/micronaut/discovery/spring/health/SpringCloudConfigHealthIndicator.html" title="class in io.micronaut.discovery.spring.health">SpringCloudConfigHealthIndicator</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.discovery.spring.health.SpringCloudConfigHealthIndicator.NAME">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/discovery/spring/health/SpringCloudConfigHealthIndicator.html#NAME">NAME</a></code></div>
+<div class="col-last even-row-color"><code>"spring-cloud-config"</code></div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
 <div class="caption"><span>io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></span></div>
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -489,12 +505,15 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color"><code id="io.micronaut.discovery.vault.config.VaultClientConfiguration.DEFAULT_FAIL_FAST">public&nbsp;static&nbsp;final&nbsp;boolean</code></div>
 <div class="col-second even-row-color"><code><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#DEFAULT_FAIL_FAST">DEFAULT_FAIL_FAST</a></code></div>
 <div class="col-last even-row-color"><code>false</code></div>
-<div class="col-first odd-row-color"><code id="io.micronaut.discovery.vault.config.VaultClientConfiguration.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color"><code><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#PREFIX">PREFIX</a></code></div>
-<div class="col-last odd-row-color"><code>"vault.client"</code></div>
-<div class="col-first even-row-color"><code id="io.micronaut.discovery.vault.config.VaultClientConfiguration.VAULT_CLIENT_CONFIG_ENDPOINT">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#VAULT_CLIENT_CONFIG_ENDPOINT">VAULT_CLIENT_CONFIG_ENDPOINT</a></code></div>
-<div class="col-last even-row-color"><code>"${vault.client.uri:`http://localhost:8200`}"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.discovery.vault.config.VaultClientConfiguration.DEFAULT_HEALTH_CHECK">public&nbsp;static&nbsp;final&nbsp;boolean</code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#DEFAULT_HEALTH_CHECK">DEFAULT_HEALTH_CHECK</a></code></div>
+<div class="col-last odd-row-color"><code>true</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.discovery.vault.config.VaultClientConfiguration.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last even-row-color"><code>"vault.client"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.discovery.vault.config.VaultClientConfiguration.VAULT_CLIENT_CONFIG_ENDPOINT">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#VAULT_CLIENT_CONFIG_ENDPOINT">VAULT_CLIENT_CONFIG_ENDPOINT</a></code></div>
+<div class="col-last odd-row-color"><code>"${vault.client.uri:`http://localhost:8200`}"</code></div>
 </div>
 </li>
 <li>
@@ -580,6 +599,19 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color"><code id="io.micronaut.discovery.vault.config.v2.VaultConfigHttpClientV2.CLIENT_DESCRIPTION">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="io/micronaut/discovery/vault/config/v2/VaultConfigHttpClientV2.html#CLIENT_DESCRIPTION">CLIENT_DESCRIPTION</a></code></div>
 <div class="col-last even-row-color"><code>"vault-config-client-v2"</code></div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
+<div class="caption"><span>io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthIndicator.html" title="class in io.micronaut.discovery.vault.health">VaultHealthIndicator</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.discovery.vault.health.VaultHealthIndicator.NAME">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/discovery/vault/health/VaultHealthIndicator.html#NAME">NAME</a></code></div>
+<div class="col-last even-row-color"><code>"vault"</code></div>
 </div>
 </li>
 </ul>

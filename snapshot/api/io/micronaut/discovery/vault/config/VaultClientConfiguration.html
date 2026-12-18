@@ -63,6 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#PREFIX" tabindex="0">PREFIX</a></li>
 <li><a href="#VAULT_CLIENT_CONFIG_ENDPOINT" tabindex="0">VAULT_CLIENT_CONFIG_ENDPOINT</a></li>
 <li><a href="#DEFAULT_FAIL_FAST" tabindex="0">DEFAULT_FAIL_FAST</a></li>
+<li><a href="#DEFAULT_HEALTH_CHECK" tabindex="0">DEFAULT_HEALTH_CHECK</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -90,6 +91,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#setAuthentication(io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultAuthentication)" tabindex="0">setAuthentication(VaultClientConfiguration.VaultAuthentication)</a></li>
 <li><a href="#getNamespace()" tabindex="0">getNamespace()</a></li>
 <li><a href="#setNamespace(java.lang.String)" tabindex="0">setNamespace(String)</a></li>
+<li><a href="#isHealthCheck()" tabindex="0">isHealthCheck()</a></li>
+<li><a href="#setHealthCheck(boolean)" tabindex="0">setHealthCheck(boolean)</a></li>
 </ol>
 </li>
 </ol>
@@ -181,12 +184,17 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color">
 <div class="block">Default value for Fail fast.</div>
 </div>
-<div class="col-first odd-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color"><code><a href="#PREFIX" class="member-name-link">PREFIX</a></code></div>
-<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>static final boolean</code></div>
+<div class="col-second odd-row-color"><code><a href="#DEFAULT_HEALTH_CHECK" class="member-name-link">DEFAULT_HEALTH_CHECK</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Default value for whether Vault is considered for health checks.</div>
+</div>
 <div class="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="#VAULT_CLIENT_CONFIG_ENDPOINT" class="member-name-link">VAULT_CLIENT_CONFIG_ENDPOINT</a></code></div>
-<div class="col-last even-row-color">
+<div class="col-second even-row-color"><code><a href="#PREFIX" class="member-name-link">PREFIX</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#VAULT_CLIENT_CONFIG_ENDPOINT" class="member-name-link">VAULT_CLIENT_CONFIG_ENDPOINT</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Vault Server Endpoint, the same default as <a href="#getUri()"><code>getUri()</code></a> when no URI is configured.</div>
 </div>
 </div>
@@ -250,16 +258,24 @@ loadScripts(document, 'script');</script>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isFailFast()" class="member-name-link">isFailFast</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setAuthentication(io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultAuthentication)" class="member-name-link">setAuthentication</a><wbr>(<a href="VaultClientConfiguration.VaultAuthentication.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultAuthentication</a>&nbsp;authentication)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isHealthCheck()" class="member-name-link">isHealthCheck</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setAuthentication(io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultAuthentication)" class="member-name-link">setAuthentication</a><wbr>(<a href="VaultClientConfiguration.VaultAuthentication.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultAuthentication</a>&nbsp;authentication)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Set the authentication method used to obtain the Vault token.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setFailFast(boolean)" class="member-name-link">setFailFast</a><wbr>(boolean&nbsp;failFast)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setFailFast(boolean)" class="member-name-link">setFailFast</a><wbr>(boolean&nbsp;failFast)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">If set to true an exception will be thrown if configuration is not found
 for the application or any of its environments.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setHealthCheck(boolean)" class="member-name-link">setHealthCheck</a><wbr>(boolean&nbsp;healthCheck)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Sets whether the Vault server should be considered for health checks.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setKvVersion(io.micronaut.discovery.vault.config.VaultClientConfiguration.VaultKvVersion)" class="member-name-link">setKvVersion</a><wbr>(<a href="VaultClientConfiguration.VaultKvVersion.html" title="enum class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultKvVersion</a>&nbsp;kvVersion)</code></div>
@@ -355,6 +371,25 @@ for the application or any of its environments.</div>
 <dd>
 <ul class="tag-list">
 <li><a href="../../../../../constant-values.html#io.micronaut.discovery.vault.config.VaultClientConfiguration.DEFAULT_FAIL_FAST">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="DEFAULT_HEALTH_CHECK">
+<h3>DEFAULT_HEALTH_CHECK</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">DEFAULT_HEALTH_CHECK</span></div>
+<div class="block">Default value for whether Vault is considered for health checks.</div>
+<dl class="notes">
+<dt>Since:</dt>
+<dd>5.3.0</dd>
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#io.micronaut.discovery.vault.config.VaultClientConfiguration.DEFAULT_HEALTH_CHECK">Constant Field Values</a></li>
 </ul>
 </dd>
 </dl>
@@ -623,6 +658,49 @@ requests, including logins.</div>
 <dd><code>namespace</code> - The namespace</dd>
 <dt>Since:</dt>
 <dd>5.3.0</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="isHealthCheck()">
+<h3>isHealthCheck</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">isHealthCheck</span>()</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>Whether the Vault server should be considered for health checks.</dd>
+<dt>Since:</dt>
+<dd>5.3.0</dd>
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../health/VaultHealthIndicator.html" title="class in io.micronaut.discovery.vault.health"><code>VaultHealthIndicator</code></a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="setHealthCheck(boolean)">
+<h3>setHealthCheck</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setHealthCheck</span><wbr><span class="parameters">(boolean&nbsp;healthCheck)</span></div>
+<div class="block">Sets whether the Vault server should be considered for health checks. When enabled and
+<code>micronaut-management</code> is on the classpath, the health endpoint reports the result of
+Vault's <code>/v1/sys/health</code> endpoint. Default value (<a href="#DEFAULT_HEALTH_CHECK">true</a>).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>healthCheck</code> - True if it should</dd>
+<dt>Since:</dt>
+<dd>5.3.0</dd>
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../health/VaultHealthIndicator.html" title="class in io.micronaut.discovery.vault.health"><code>VaultHealthIndicator</code></a></li>
+</ul>
+</dd>
 </dl>
 </div>
 </section>

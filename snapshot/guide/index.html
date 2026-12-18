@@ -1887,6 +1887,8 @@ enabled = false</code></pre>
 </div>
 
 
+<div id="preamble">
+<div class="sectionbody">
 <div class="paragraph">
 <p>By default when registering with Consul Micronaut will register a <a href="https://www.consul.io/docs/agent/checks.html">TTL check</a>. A TTL check basically means that if the application does not send a heartbeat back to Consul after a period of time the service is put in a failing state.</p>
 </div>
@@ -1978,6 +1980,76 @@ http = true</code></pre>
 </div>
 <div class="paragraph">
 <p>To let Consul monitor more than the overall health of the application, for example a database or a gRPC endpoint, you can register additional HTTP, TCP, gRPC or TTL checks. See <a href="#serviceDiscoveryConsulCustomizingConsulServiceRegistration">Customizing Consul Service Registration</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_consul_health_indicator">Consul health indicator</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>When <code>micronaut-management</code> is on the classpath, the <a href="../api/io/micronaut/discovery/consul/health/ConsulHealthIndicator.html">ConsulHealthIndicator</a> contributes a <code>consul</code> entry to the <a href="https://docs.micronaut.io/latest/guide/index.html#healthEndpoint">Health Endpoint</a>. It reports <code>UP</code> with the current Consul <code>leader</code> when the Consul agent answers and <code>DOWN</code> otherwise. Disable it with <code>consul.client.health-check: false</code>.</p>
+</div>
+<div class="paragraph">
+<p>Set <code>consul.client.health-check-services</code> to also report the catalog <code>services</code> (service names and tags) and the checks of the service registered for this application, looked up by <code>micronaut.application.name</code>:</p>
+</div>
+<div class="openblock">
+<div class="title">Reporting Consul services and checks</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">consul.client.health-check-services=true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">consul:
+  client:
+    health-check-services: true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[consul.client]
+health-check-services = true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">consul {
+  client {
+    healthCheckServices = true
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  consul {
+    client {
+      health-check-services = true
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "consul": {
+    "client": {
+      "health-check-services": true
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>The <code>service</code> detail contains the aggregated check <code>status</code> (<code>passing</code>, <code>warning</code>, <code>critical</code>, or <code>not-registered</code> when no instance is registered) and, for each instance, its ID, address, port, node and checks. The service checks are informational only and never change the reported status: Consul HTTP checks may call this application&#8217;s health endpoint, so feeding their result back into it could keep a service failing forever. If the catalog or service queries fail, the error is reported as a <code>services-error</code> or <code>service-error</code> detail.</p>
+</div>
+</div>
 </div>
 
 <h2 id="serviceDiscoveryConsulControllingIpHostRegistration"><a class="anchor" href="#serviceDiscoveryConsulControllingIpHostRegistration"></a>4.6 Controlling IP/Host Registration</h2>
@@ -5494,6 +5566,99 @@ X-Tenant = "acme"</code></pre>
 </div>
 </div>
 </div>
+<div class="sect1">
+<h2 id="_config_server_health_indicator">Config server health indicator</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>When <code>micronaut-management</code> is on the classpath and the Spring Cloud Config client is enabled (<code>spring.cloud.config.enabled: true</code>), the <a href="../api/io/micronaut/discovery/spring/health/SpringCloudConfigHealthIndicator.html">SpringCloudConfigHealthIndicator</a> contributes a <code>spring-cloud-config</code> entry to the <a href="https://docs.micronaut.io/latest/guide/index.html#healthEndpoint">Health Endpoint</a>. Like Spring Cloud Config&#8217;s client side health indicator, it fetches the environment of the application from the config server, using the configured <code>name</code> (or <code>micronaut.application.name</code>), the active environments, the <code>label</code> and the configured credentials, and reports the names of the located property sources as details. The status is <code>UP</code> when the config server answers and <code>DOWN</code> otherwise.</p>
+</div>
+<div class="paragraph">
+<p>To avoid fetching the environment on every health request, the result is cached for 5 minutes by default. Configure the time-to-live with <code>spring.cloud.config.health-check-time-to-live</code> (a zero duration disables caching), or disable the indicator with <code>spring.cloud.config.health-check</code>:</p>
+</div>
+<div class="openblock">
+<div class="title">Configuring the Spring Cloud Config health indicator</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">spring.cloud.config.enabled=true
+spring.cloud.config.uri=http://configserver:9000
+spring.cloud.config.health-check=true
+spring.cloud.config.health-check-time-to-live=1m</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">spring:
+  cloud:
+    config:
+      enabled: true
+      uri: "http://configserver:9000"
+      health-check: true
+      health-check-time-to-live: 1m</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[spring.cloud.config]
+enabled = true
+uri = "http://configserver:9000"
+health-check = true
+health-check-time-to-live = "1m"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">spring {
+  cloud {
+    config {
+      enabled = true
+      uri = "http://configserver:9000"
+      healthCheck = true
+      healthCheckTimeToLive = "1m"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  spring {
+    cloud {
+      config {
+        enabled = true
+        uri = "http://configserver:9000"
+        health-check = true
+        health-check-time-to-live = "1m"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "spring": {
+    "cloud": {
+      "config": {
+        "enabled": true,
+        "uri": "http://configserver:9000",
+        "health-check": true,
+        "health-check-time-to-live": "1m"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>The retry settings of the client (<code>spring.cloud.config.config.retry-count</code> and <code>spring.cloud.config.config.retry-delay</code>) also apply to the health check.</p>
+</div>
+</div>
+</div>
 
 <h1 id="distributedConfigurationVault"><a class="anchor" href="#distributedConfigurationVault"></a>7 HashiCorp Vault Support</h1>
 
@@ -6707,6 +6872,126 @@ vault {
 </div>
 </div>
 </div>
+<div class="sect1">
+<h2 id="_vault_health_indicator">Vault health indicator</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>When <code>micronaut-management</code> is on the classpath and the Vault client is configured (<code>vault.client.uri</code> with <code>vault.client.config.enabled: true</code>), the <a href="../api/io/micronaut/discovery/vault/health/VaultHealthIndicator.html">VaultHealthIndicator</a> contributes a <code>vault</code> entry to the <a href="https://docs.micronaut.io/latest/guide/index.html#healthEndpoint">Health Endpoint</a>. It calls Vault&#8217;s unauthenticated <a href="https://developer.hashicorp.com/vault/api-docs/system/health"><code>GET /v1/sys/health</code></a> endpoint and maps the documented status codes as follows:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 2. Vault health status mapping</caption>
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Status code</th>
+<th class="tableblock halign-left valign-top">Vault state</th>
+<th class="tableblock halign-left valign-top">Health status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>200</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Initialized, unsealed and active</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>UP</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>429</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Unsealed standby</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>UP</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>472</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Disaster recovery replication secondary</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>UP</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>473</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Performance standby</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>UP</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>501</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not initialized</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>DOWN</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>503</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sealed</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>DOWN</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>530</code> and any other code, or no response</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Removed from the cluster, unknown or unreachable</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>DOWN</code></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The node <code>state</code> (<code>active</code>, <code>standby</code>, <code>dr-secondary</code>, <code>performance-standby</code>, <code>uninitialized</code>, <code>sealed</code>, &#8230;&#8203;) is reported as a detail together with the <code>version</code>, <code>initialized</code>, <code>sealed</code>, <code>standby</code> and <code>performance-standby</code> flags, the replication modes and the cluster name and ID returned by Vault.</p>
+</div>
+<div class="paragraph">
+<p>The indicator is enabled by default. Disable it with <code>vault.client.health-check</code>:</p>
+</div>
+<div class="openblock">
+<div class="title">Disabling the Vault health indicator</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">vault.client.health-check=false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">vault:
+  client:
+    health-check: false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[vault.client]
+health-check = false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">vault {
+  client {
+    healthCheck = false
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  vault {
+    client {
+      health-check = false
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "vault": {
+    "client": {
+      "health-check": false
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 
 <h1 id="breaks"><a class="anchor" href="#breaks"></a>8 Breaking Changes</h1>
 
@@ -6732,6 +7017,12 @@ vault {
 <h4 id="_vault_kv_version_default">Vault KV version default</h4>
 <div class="paragraph">
 <p>Vault configuration now uses the KV version 2 engine when <code>kv-version</code> (or <code>vault.client.kv-version</code>) is not set, as documented. Previously, no Vault client was created unless the KV version was set explicitly.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_vault_and_spring_cloud_config_health_indicators">Vault and Spring Cloud Config health indicators</h4>
+<div class="paragraph">
+<p>Applications with <code>micronaut-management</code> now get a <code>vault</code> health indicator when the Vault configuration client is enabled, and a <code>spring-cloud-config</code> health indicator when the Spring Cloud Config client is enabled. A sealed or unreachable Vault, or an unreachable config server, reports the application <code>DOWN</code>. Disable them with <code>vault.client.health-check: false</code> and <code>spring.cloud.config.health-check: false</code>.</p>
 </div>
 </div>
 <div class="sect3">

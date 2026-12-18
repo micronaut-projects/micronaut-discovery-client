@@ -60,6 +60,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(io.micronaut.discovery.consul.client.v1.ConsulClient)" tabindex="0">ConsulHealthIndicator(ConsulClient)</a></li>
+<li><a href="#%3Cinit%3E(io.micronaut.discovery.consul.client.v1.ConsulClient,io.micronaut.discovery.consul.ConsulConfiguration,io.micronaut.runtime.ApplicationConfiguration)" tabindex="0">ConsulHealthIndicator(ConsulClient, ConsulConfiguration, ApplicationConfiguration)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -89,7 +90,12 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">ConsulHealthIndicator</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements io.micronaut.management.health.indicator.HealthIndicator</span></div>
-<div class="block">A <code>HealthIndicator</code> for Consul.</div>
+<div class="block">A <code>HealthIndicator</code> for Consul.
+
+<p>Reports the current Consul leader. When <code>consul.client.health-check-services</code> is enabled the
+catalog services and the checks of the service registered for this application are reported as
+details too. The service checks never change the reported status, since Consul HTTP checks may call
+the health endpoint of this application.</p></div>
 <dl class="notes">
 <dt>Since:</dt>
 <dd>1.0</dd>
@@ -119,6 +125,10 @@ implements io.micronaut.management.health.indicator.HealthIndicator</span></div>
 <div class="table-header col-last">Description</div>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(io.micronaut.discovery.consul.client.v1.ConsulClient)" class="member-name-link">ConsulHealthIndicator</a><wbr>(<a href="../client/v1/ConsulClient.html" title="interface in io.micronaut.discovery.consul.client.v1">ConsulClient</a>&nbsp;client)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(io.micronaut.discovery.consul.client.v1.ConsulClient,io.micronaut.discovery.consul.ConsulConfiguration,io.micronaut.runtime.ApplicationConfiguration)" class="member-name-link">ConsulHealthIndicator</a><wbr>(<a href="../client/v1/ConsulClient.html" title="interface in io.micronaut.discovery.consul.client.v1">ConsulClient</a>&nbsp;client,
+ @Nullable <a href="../ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a>&nbsp;configuration,
+ io.micronaut.runtime.ApplicationConfiguration&nbsp;applicationConfiguration)</code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -167,6 +177,26 @@ implements io.micronaut.management.health.indicator.HealthIndicator</span></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>client</code> - The Consul client</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="&lt;init&gt;(io.micronaut.discovery.consul.client.v1.ConsulClient,io.micronaut.discovery.consul.ConsulConfiguration,io.micronaut.runtime.ApplicationConfiguration)">
+<h3>ConsulHealthIndicator</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Inject
+</span><span class="modifiers">public</span>&nbsp;<span class="element-name">ConsulHealthIndicator</span><wbr><span class="parameters">(<a href="../client/v1/ConsulClient.html" title="interface in io.micronaut.discovery.consul.client.v1">ConsulClient</a>&nbsp;client,
+ @Nullable <a href="../ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a>&nbsp;configuration,
+ io.micronaut.runtime.ApplicationConfiguration&nbsp;applicationConfiguration)</span></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>client</code> - The Consul client</dd>
+<dd><code>configuration</code> - The Consul configuration, absent when the application supplies its own client;
+                                only the leader is then reported</dd>
+<dd><code>applicationConfiguration</code> - The application configuration</dd>
+<dt>Since:</dt>
+<dd>5.3.0</dd>
 </dl>
 </div>
 </section>

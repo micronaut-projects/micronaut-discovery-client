@@ -278,6 +278,14 @@ application in the importer context, such as a custom token supplier, can be con
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.html#closeRetryableImporter()" class="member-name-link">closeRetryableImporter()</a> - Method in class io.micronaut.discovery.vault.imports.<a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html#clusterId()" class="member-name-link">clusterId()</a> - Method in record class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/health/VaultHealthResponse.html#param-clusterId"><code>clusterId</code></a> record component.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html#clusterName()" class="member-name-link">clusterName()</a> - Method in record class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/health/VaultHealthResponse.html#param-clusterName"><code>clusterName</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/spring/config/client/SpringCloudConfigRequestHeadersFilter.html#CONFIG_TOKEN_HEADER" class="member-name-link">CONFIG_TOKEN_HEADER</a> - Static variable in class io.micronaut.discovery.spring.config.client.<a href="io/micronaut/discovery/spring/config/client/SpringCloudConfigRequestHeadersFilter.html" title="class in io.micronaut.discovery.spring.config.client">SpringCloudConfigRequestHeadersFilter</a></dt>
 <dd>
 <div class="block">The header used by Spring Cloud Config Server to pass a token to backends such as Vault.</div>
@@ -465,6 +473,8 @@ default TTL or HTTP check configured with <code>consul.client.registration.check
 </dd>
 <dt><a href="io/micronaut/discovery/consul/health/ConsulHealthIndicator.html#%3Cinit%3E(io.micronaut.discovery.consul.client.v1.ConsulClient)" class="member-name-link">ConsulHealthIndicator(ConsulClient)</a> - Constructor for class io.micronaut.discovery.consul.health.<a href="io/micronaut/discovery/consul/health/ConsulHealthIndicator.html" title="class in io.micronaut.discovery.consul.health">ConsulHealthIndicator</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/health/ConsulHealthIndicator.html#%3Cinit%3E(io.micronaut.discovery.consul.client.v1.ConsulClient,io.micronaut.discovery.consul.ConsulConfiguration,io.micronaut.runtime.ApplicationConfiguration)" class="member-name-link">ConsulHealthIndicator(ConsulClient, ConsulConfiguration, ApplicationConfiguration)</a> - Constructor for class io.micronaut.discovery.consul.health.<a href="io/micronaut/discovery/consul/health/ConsulHealthIndicator.html" title="class in io.micronaut.discovery.consul.health">ConsulHealthIndicator</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/imports/ConsulPropertySourceImporter.ConsulImport.html#%3Cinit%3E(java.util.Map,java.lang.String,java.lang.String,boolean,java.lang.String,boolean,io.micronaut.retry.RetryPolicy)" class="member-name-link">ConsulImport(Map, String, String, boolean, String, boolean, RetryPolicy)</a> - Constructor for record class io.micronaut.discovery.consul.imports.<a href="io/micronaut/discovery/consul/imports/ConsulPropertySourceImporter.ConsulImport.html" title="class in io.micronaut.discovery.consul.imports">ConsulPropertySourceImporter.ConsulImport</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>ConsulImport</code> record class.</div>
@@ -627,6 +637,18 @@ from that cache.</div>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#DEFAULT_FAIL_FAST" class="member-name-link">DEFAULT_FAIL_FAST</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
 <dd>
 <div class="block">Default value for Fail fast.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#DEFAULT_HEALTH_CHECK" class="member-name-link">DEFAULT_HEALTH_CHECK</a> - Static variable in class io.micronaut.discovery.spring.config.<a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html" title="class in io.micronaut.discovery.spring.config">SpringCloudClientConfiguration</a></dt>
+<dd>
+<div class="block">Default value for whether the config server is considered for health checks.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#DEFAULT_HEALTH_CHECK" class="member-name-link">DEFAULT_HEALTH_CHECK</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
+<dd>
+<div class="block">Default value for whether Vault is considered for health checks.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#DEFAULT_HEALTH_CHECK_TIME_TO_LIVE" class="member-name-link">DEFAULT_HEALTH_CHECK_TIME_TO_LIVE</a> - Static variable in class io.micronaut.discovery.spring.config.<a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html" title="class in io.micronaut.discovery.spring.config">SpringCloudClientConfiguration</a></dt>
+<dd>
+<div class="block">Default time-to-live of a cached config server health check result (5 minutes).</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration.html#DEFAULT_HTTP" class="member-name-link">DEFAULT_HTTP</a> - Static variable in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration</a></dt>
 <dd>
@@ -807,6 +829,10 @@ available <code>PropertySource</code> instances from distributed configuration s
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
@@ -1161,6 +1187,8 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#getHeaders()" class="member-name-link">getHeaders()</a> - Method in class io.micronaut.discovery.spring.config.<a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html" title="class in io.micronaut.discovery.spring.config">SpringCloudClientConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#getHealthCheckTimeToLive()" class="member-name-link">getHealthCheckTimeToLive()</a> - Method in class io.micronaut.discovery.spring.config.<a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html" title="class in io.micronaut.discovery.spring.config">SpringCloudClientConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/ConfigurableInstanceInfo.html#getHealthCheckUrl()" class="member-name-link">getHealthCheckUrl()</a> - Method in interface io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/ConfigurableInstanceInfo.html" title="interface in io.micronaut.discovery.eureka.client.v2">ConfigurableInstanceInfo</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html#getHealthCheckUrl()" class="member-name-link">getHealthCheckUrl()</a> - Method in class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/InstanceInfo.html" title="class in io.micronaut.discovery.eureka.client.v2">InstanceInfo</a></dt>
@@ -1509,6 +1537,10 @@ https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/eureka/health/EurekaHealthIndicator.html#getResult()" class="member-name-link">getResult()</a> - Method in class io.micronaut.discovery.eureka.health.<a href="io/micronaut/discovery/eureka/health/EurekaHealthIndicator.html" title="class in io.micronaut.discovery.eureka.health">EurekaHealthIndicator</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/spring/health/SpringCloudConfigHealthIndicator.html#getResult()" class="member-name-link">getResult()</a> - Method in class io.micronaut.discovery.spring.health.<a href="io/micronaut/discovery/spring/health/SpringCloudConfigHealthIndicator.html" title="class in io.micronaut.discovery.spring.health">SpringCloudConfigHealthIndicator</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthIndicator.html#getResult()" class="member-name-link">getResult()</a> - Method in class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthIndicator.html" title="class in io.micronaut.discovery.vault.health">VaultHealthIndicator</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html#getRetryDelay()" class="member-name-link">getRetryDelay()</a> - Method in class io.micronaut.discovery.consul.discovery.<a href="io/micronaut/discovery/consul/discovery/ConsulServiceWatchConfiguration.html" title="class in io.micronaut.discovery.consul.discovery">ConsulServiceWatchConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html#getRetryDelayMs()" class="member-name-link">getRetryDelayMs()</a> - Method in class io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/WatchConfiguration.html" title="class in io.micronaut.discovery.consul.watch">WatchConfiguration</a></dt>
@@ -1737,6 +1769,10 @@ application contexts.</div>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class io.micronaut.discovery.vault.imports.<a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter.VaultImport</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
@@ -1748,6 +1784,10 @@ application contexts.</div>
 <dt><a href="io/micronaut/discovery/consul/client/v1/ConsulAclTokenFilter.html#HEADER_CONSUL_TOKEN" class="member-name-link">HEADER_CONSUL_TOKEN</a> - Static variable in class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsulAclTokenFilter.html" title="class in io.micronaut.discovery.consul.client.v1">ConsulAclTokenFilter</a></dt>
 <dd>
 <div class="block">Consult header token.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthClient.html#health()" class="member-name-link">health()</a> - Method in interface io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthClient.html" title="interface in io.micronaut.discovery.vault.health">VaultHealthClient</a></dt>
+<dd>
+<div class="block">Reads the health status of the Vault server.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/EurekaOperations.html#heartbeat(java.lang.String,java.lang.String)" class="member-name-link">heartbeat(String, String)</a> - Method in interface io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/EurekaOperations.html" title="interface in io.micronaut.discovery.eureka.client.v2">EurekaOperations</a></dt>
 <dd>
@@ -1798,6 +1838,10 @@ application contexts.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.html#importRetryablePropertySource(io.micronaut.context.env.PropertySourceImporter.ImportContext)" class="member-name-link">importRetryablePropertySource(PropertySourceImporter.ImportContext)</a> - Method in class io.micronaut.discovery.vault.imports.<a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html#initialized()" class="member-name-link">initialized()</a> - Method in record class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/health/VaultHealthResponse.html#param-initialized"><code>initialized</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/eureka/EurekaConfiguration.EurekaRegistrationConfiguration.html#INSTANCE_ID" class="member-name-link">INSTANCE_ID</a> - Static variable in class io.micronaut.discovery.eureka.<a href="io/micronaut/discovery/eureka/EurekaConfiguration.EurekaRegistrationConfiguration.html" title="class in io.micronaut.discovery.eureka">EurekaConfiguration.EurekaRegistrationConfiguration</a></dt>
 <dd>
 <div class="block">Configuration property name for Eureka instance id (value: <b>"eureka.client.registration.instance-id"</b>).</div>
@@ -1925,6 +1969,10 @@ and Spring Cloud Config Server and Vault.</div>
 <dd>
 <div class="block">Spring Cloud Config client service operations.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/spring/health/package-summary.html">io.micronaut.discovery.spring.health</a> - package io.micronaut.discovery.spring.health</dt>
+<dd>
+<div class="block">Health checks for Spring Cloud Config Server.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/spring/imports/package-summary.html">io.micronaut.discovery.spring.imports</a> - package io.micronaut.discovery.spring.imports</dt>
 <dd>
 <div class="block">Spring Cloud Config distributed configuration import support.</div>
@@ -1944,6 +1992,10 @@ and Spring Cloud Config Server and Vault.</div>
 <dt><a href="io/micronaut/discovery/vault/config/v2/package-summary.html">io.micronaut.discovery.vault.config.v2</a> - package io.micronaut.discovery.vault.config.v2</dt>
 <dd>
 <div class="block">Vault Client Configuration.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/health/package-summary.html">io.micronaut.discovery.vault.health</a> - package io.micronaut.discovery.vault.health</dt>
+<dd>
+<div class="block">Health checks for HashiCorp Vault.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/vault/imports/package-summary.html">io.micronaut.discovery.vault.imports</a> - package io.micronaut.discovery.vault.imports</dt>
 <dd>
@@ -1970,6 +2022,12 @@ and Spring Cloud Config Server and Vault.</div>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#isFailFast()" class="member-name-link">isFailFast()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.html#isHealthCheck()" class="member-name-link">isHealthCheck()</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#isHealthCheck()" class="member-name-link">isHealthCheck()</a> - Method in class io.micronaut.discovery.spring.config.<a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html" title="class in io.micronaut.discovery.spring.config">SpringCloudClientConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#isHealthCheck()" class="member-name-link">isHealthCheck()</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.html#isHealthCheckServices()" class="member-name-link">isHealthCheckServices()</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration.html#isHttp()" class="member-name-link">isHttp()</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration.ConsulRegistrationConfiguration.CheckConfiguration</a></dt>
 <dd>&nbsp;</dd>
@@ -2102,10 +2160,18 @@ auth method, using the service account token mounted into the pod.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/discovery/consul/client/v1/ConsulNewServiceEntry.html#param-name"><code>name</code></a> record component.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/spring/health/SpringCloudConfigHealthIndicator.html#NAME" class="member-name-link">NAME</a> - Static variable in class io.micronaut.discovery.spring.health.<a href="io/micronaut/discovery/spring/health/SpringCloudConfigHealthIndicator.html" title="class in io.micronaut.discovery.spring.health">SpringCloudConfigHealthIndicator</a></dt>
+<dd>
+<div class="block">The name of the health result.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html#NAME" class="member-name-link">NAME</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientAppRoleConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientAppRoleConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html#NAME" class="member-name-link">NAME</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.VaultClientKubernetesConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration.VaultClientKubernetesConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthIndicator.html#NAME" class="member-name-link">NAME</a> - Static variable in class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthIndicator.html" title="class in io.micronaut.discovery.vault.health">VaultHealthIndicator</a></dt>
+<dd>
+<div class="block">The name of the health result.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/VaultNamespaceClientFilter.html#NAMESPACE_HEADER" class="member-name-link">NAMESPACE_HEADER</a> - Static variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultNamespaceClientFilter.html" title="class in io.micronaut.discovery.vault.config">VaultNamespaceClientFilter</a></dt>
 <dd>
 <div class="block">The Vault namespace header.</div>
@@ -2205,6 +2271,10 @@ auth method, using the service account token mounted into the pod.</div>
 <dt><a href="io/micronaut/discovery/consul/imports/ConsulPropertySourceImporter.ConsulImport.html#path()" class="member-name-link">path()</a> - Method in record class io.micronaut.discovery.consul.imports.<a href="io/micronaut/discovery/consul/imports/ConsulPropertySourceImporter.ConsulImport.html" title="class in io.micronaut.discovery.consul.imports">ConsulPropertySourceImporter.ConsulImport</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/discovery/consul/imports/ConsulPropertySourceImporter.ConsulImport.html#param-path"><code>path</code></a> record component.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html#performanceStandby()" class="member-name-link">performanceStandby()</a> - Method in record class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/health/VaultHealthResponse.html#param-performanceStandby"><code>performanceStandby</code></a> record component.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/client/registration/DiscoveryServiceAutoRegistration.html#performDeregistration(java.lang.String,io.micronaut.discovery.registration.RegistrationConfiguration,org.reactivestreams.Publisher,java.lang.String)" class="member-name-link">performDeregistration(String, RegistrationConfiguration, Publisher, String)</a> - Method in class io.micronaut.discovery.client.registration.<a href="io/micronaut/discovery/client/registration/DiscoveryServiceAutoRegistration.html" title="class in io.micronaut.discovery.client.registration">DiscoveryServiceAutoRegistration</a></dt>
 <dd>
@@ -2452,6 +2522,14 @@ that a declaration resolved several times is traced to the resolution Core is ma
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/config/auth/VaultLoginResponse.Auth.html#param-renewable"><code>renewable</code></a> record component.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html#replicationDrMode()" class="member-name-link">replicationDrMode()</a> - Method in record class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/health/VaultHealthResponse.html#param-replicationDrMode"><code>replicationDrMode</code></a> record component.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html#replicationPerformanceMode()" class="member-name-link">replicationPerformanceMode()</a> - Method in record class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/health/VaultHealthResponse.html#param-replicationPerformanceMode"><code>replicationPerformanceMode</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html#requestId" class="member-name-link">requestId</a> - Variable in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/AbstractVaultResponse.html" title="class in io.micronaut.discovery.vault.config">AbstractVaultResponse</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/consul/condition/RequiresConsul.html" class="type-name-link" title="annotation interface in io.micronaut.discovery.consul.condition">RequiresConsul</a> - Annotation Interface in <a href="io/micronaut/discovery/consul/condition/package-summary.html">io.micronaut.discovery.consul.condition</a></dt>
@@ -2504,9 +2582,17 @@ by <a href="io/micronaut/discovery/client/ClientUtil.html#calcPropertySourceName
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/consul/graal/HelloController.html#sayHi(java.lang.String)" class="member-name-link">sayHi(String)</a> - Method in class io.micronaut.consul.graal.<a href="io/micronaut/consul/graal/HelloController.html" title="class in io.micronaut.consul.graal">HelloController</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html#sealed()" class="member-name-link">sealed()</a> - Method in record class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/health/VaultHealthResponse.html#param-sealed"><code>sealed</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html#secretPath()" class="member-name-link">secretPath()</a> - Method in record class io.micronaut.discovery.vault.imports.<a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter.VaultImport</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html#param-secretPath"><code>secretPath</code></a> record component.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html#serverTimeUtc()" class="member-name-link">serverTimeUtc()</a> - Method in record class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/health/VaultHealthResponse.html#param-serverTimeUtc"><code>serverTimeUtc</code></a> record component.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/client/v1/ConsulCatalogEntry.html#service()" class="member-name-link">service()</a> - Method in record class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsulCatalogEntry.html" title="class in io.micronaut.discovery.consul.client.v1">ConsulCatalogEntry</a></dt>
 <dd>
@@ -2703,6 +2789,24 @@ for the application or any of its environments.</div>
 <dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.html#setHealthCheck(boolean)" class="member-name-link">setHealthCheck(boolean)</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a></dt>
 <dd>
 <div class="block">Sets whether the Consul server should be considered for health checks.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#setHealthCheck(boolean)" class="member-name-link">setHealthCheck(boolean)</a> - Method in class io.micronaut.discovery.spring.config.<a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html" title="class in io.micronaut.discovery.spring.config">SpringCloudClientConfiguration</a></dt>
+<dd>
+<div class="block">Sets whether the config server should be considered for health checks.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html#setHealthCheck(boolean)" class="member-name-link">setHealthCheck(boolean)</a> - Method in class io.micronaut.discovery.vault.config.<a href="io/micronaut/discovery/vault/config/VaultClientConfiguration.html" title="class in io.micronaut.discovery.vault.config">VaultClientConfiguration</a></dt>
+<dd>
+<div class="block">Sets whether the Vault server should be considered for health checks.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/consul/ConsulConfiguration.html#setHealthCheckServices(boolean)" class="member-name-link">setHealthCheckServices(boolean)</a> - Method in class io.micronaut.discovery.consul.<a href="io/micronaut/discovery/consul/ConsulConfiguration.html" title="class in io.micronaut.discovery.consul">ConsulConfiguration</a></dt>
+<dd>
+<div class="block">Sets whether the Consul health indicator also reports the catalog services and the checks of the
+service registered for this application (looked up by <code>micronaut.application.name</code>).</div>
+</dd>
+<dt><a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html#setHealthCheckTimeToLive(java.time.Duration)" class="member-name-link">setHealthCheckTimeToLive(Duration)</a> - Method in class io.micronaut.discovery.spring.config.<a href="io/micronaut/discovery/spring/config/SpringCloudClientConfiguration.html" title="class in io.micronaut.discovery.spring.config">SpringCloudClientConfiguration</a></dt>
+<dd>
+<div class="block">Sets how long a config server health check result is cached before the config server is
+queried again.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/ConfigurableInstanceInfo.html#setHealthCheckUrl(java.lang.String)" class="member-name-link">setHealthCheckUrl(String)</a> - Method in interface io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/ConfigurableInstanceInfo.html" title="interface in io.micronaut.discovery.eureka.client.v2">ConfigurableInstanceInfo</a></dt>
 <dd>
@@ -3127,6 +3231,12 @@ that path is stopped.</div>
 <dd>
 <div class="block">Filter matcher that applies <a href="io/micronaut/discovery/spring/config/client/SpringCloudConfigRequestHeadersFilter.html" title="class in io.micronaut.discovery.spring.config.client"><code>SpringCloudConfigRequestHeadersFilter</code></a> to Spring Cloud Config Server requests only.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/spring/health/SpringCloudConfigHealthIndicator.html" class="type-name-link" title="class in io.micronaut.discovery.spring.health">SpringCloudConfigHealthIndicator</a> - Class in <a href="io/micronaut/discovery/spring/health/package-summary.html">io.micronaut.discovery.spring.health</a></dt>
+<dd>
+<div class="block">A <code>HealthIndicator</code> for Spring Cloud Config Server.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/spring/health/SpringCloudConfigHealthIndicator.html#%3Cinit%3E(io.micronaut.discovery.spring.config.client.SpringCloudConfigClient,io.micronaut.discovery.spring.config.SpringCloudClientConfiguration,io.micronaut.runtime.ApplicationConfiguration,io.micronaut.context.env.Environment)" class="member-name-link">SpringCloudConfigHealthIndicator(SpringCloudConfigClient, SpringCloudClientConfiguration, ApplicationConfiguration, Environment)</a> - Constructor for class io.micronaut.discovery.spring.health.<a href="io/micronaut/discovery/spring/health/SpringCloudConfigHealthIndicator.html" title="class in io.micronaut.discovery.spring.health">SpringCloudConfigHealthIndicator</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/discovery/spring/config/client/SpringCloudConfigRequestHeadersFilter.html" class="type-name-link" title="class in io.micronaut.discovery.spring.config.client">SpringCloudConfigRequestHeadersFilter</a> - Class in <a href="io/micronaut/discovery/spring/config/client/package-summary.html">io.micronaut.discovery.spring.config.client</a></dt>
 <dd>
 <div class="block">Adds the configured custom headers, the <a href="io/micronaut/discovery/spring/config/client/SpringCloudConfigRequestHeadersFilter.html#CONFIG_TOKEN_HEADER">"X-Config-Token"</a> header and bearer authorization
@@ -3159,6 +3269,10 @@ to every request sent to the Spring Cloud Config Server.</div>
 <dt><a href="io/micronaut/discovery/consul/client/v1/ConsistencyMode.html#STALE" class="member-name-link">STALE</a> - Enum constant in enum class io.micronaut.discovery.consul.client.v1.<a href="io/micronaut/discovery/consul/client/v1/ConsistencyMode.html" title="enum class in io.micronaut.discovery.consul.client.v1">ConsistencyMode</a></dt>
 <dd>
 <div class="block">Reads that any server may answer, possibly with stale values, sent with the <code>stale</code> query flag.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html#standby()" class="member-name-link">standby()</a> - Method in record class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/health/VaultHealthResponse.html#param-standby"><code>standby</code></a> record component.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/consul/watch/Watcher.html#start()" class="member-name-link">start()</a> - Method in interface io.micronaut.discovery.consul.watch.<a href="io/micronaut/discovery/consul/watch/Watcher.html" title="interface in io.micronaut.discovery.consul.watch">Watcher</a></dt>
 <dd>
@@ -3268,6 +3382,10 @@ to every request sent to the Spring Cloud Config Server.</div>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html#toString()" class="member-name-link">toString()</a> - Method in record class io.micronaut.discovery.vault.config.auth.<a href="io/micronaut/discovery/vault/config/auth/VaultLoginResponse.html" title="class in io.micronaut.discovery.vault.config.auth">VaultLoginResponse</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html#toString()" class="member-name-link">toString()</a> - Method in record class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
@@ -3449,6 +3567,26 @@ sends the <code>X-Vault-Namespace</code> header, are applied to them.</div>
 <dd>
 <div class="block">Default Constructor.</div>
 </dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthClient.html" class="type-name-link" title="interface in io.micronaut.discovery.vault.health">VaultHealthClient</a> - Interface in <a href="io/micronaut/discovery/vault/health/package-summary.html">io.micronaut.discovery.vault.health</a></dt>
+<dd>
+<div class="block">A non-blocking HTTP client for Vault's unauthenticated
+<a href="https://developer.hashicorp.com/vault/api-docs/system/health"><code>GET /v1/sys/health</code></a> endpoint.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthIndicator.html" class="type-name-link" title="class in io.micronaut.discovery.vault.health">VaultHealthIndicator</a> - Class in <a href="io/micronaut/discovery/vault/health/package-summary.html">io.micronaut.discovery.vault.health</a></dt>
+<dd>
+<div class="block">A <code>HealthIndicator</code> for HashiCorp Vault based on the
+<a href="https://developer.hashicorp.com/vault/api-docs/system/health"><code>GET /v1/sys/health</code></a> endpoint.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthIndicator.html#%3Cinit%3E(io.micronaut.discovery.vault.health.VaultHealthClient)" class="member-name-link">VaultHealthIndicator(VaultHealthClient)</a> - Constructor for class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthIndicator.html" title="class in io.micronaut.discovery.vault.health">VaultHealthIndicator</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" class="type-name-link" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a> - Record Class in <a href="io/micronaut/discovery/vault/health/package-summary.html">io.micronaut.discovery.vault.health</a></dt>
+<dd>
+<div class="block">The body of Vault's <a href="https://developer.hashicorp.com/vault/api-docs/system/health"><code>GET /v1/sys/health</code></a> response.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html#%3Cinit%3E(java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.Long,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">VaultHealthResponse(Boolean, Boolean, Boolean, Boolean, String, String, Long, String, String, String)</a> - Constructor for record class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>VaultHealthResponse</code> record class.</div>
+</dd>
 <dt><a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html#%3Cinit%3E(io.micronaut.core.util.ConnectionString,java.util.Map,java.lang.String,boolean,io.micronaut.retry.RetryPolicy)" class="member-name-link">VaultImport(ConnectionString, Map, String, boolean, RetryPolicy)</a> - Constructor for record class io.micronaut.discovery.vault.imports.<a href="io/micronaut/discovery/vault/imports/VaultPropertySourceImporter.VaultImport.html" title="class in io.micronaut.discovery.vault.imports">VaultPropertySourceImporter.VaultImport</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>VaultImport</code> record class.</div>
@@ -3512,6 +3650,10 @@ suppliers that log in with the same credentials.</div>
 <dt><a href="io/micronaut/discovery/vault/config/auth/VaultTokenSupplier.html" class="type-name-link" title="interface in io.micronaut.discovery.vault.config.auth">VaultTokenSupplier</a> - Interface in <a href="io/micronaut/discovery/vault/config/auth/package-summary.html">io.micronaut.discovery.vault.config.auth</a></dt>
 <dd>
 <div class="block">Supplies the token sent as the <code>X-Vault-Token</code> header when reading configuration from HashiCorp Vault.</div>
+</dd>
+<dt><a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html#version()" class="member-name-link">version()</a> - Method in record class io.micronaut.discovery.vault.health.<a href="io/micronaut/discovery/vault/health/VaultHealthResponse.html" title="class in io.micronaut.discovery.vault.health">VaultHealthResponse</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/discovery/vault/health/VaultHealthResponse.html#param-version"><code>version</code></a> record component.</div>
 </dd>
 <dt><a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.MetaDataKey.html#vpcId" class="member-name-link">vpcId</a> - Enum constant in enum class io.micronaut.discovery.eureka.client.v2.<a href="io/micronaut/discovery/eureka/client/v2/AmazonInfo.MetaDataKey.html" title="enum class in io.micronaut.discovery.eureka.client.v2">AmazonInfo.MetaDataKey</a></dt>
 <dd>&nbsp;</dd>
