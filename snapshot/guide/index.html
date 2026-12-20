@@ -6911,6 +6911,296 @@ namespace = "team-a"</code></pre>
 <div class="paragraph">
 <p>The header is added by a client filter that applies to clients annotated with <a href="../api/io/micronaut/discovery/vault/config/VaultClientFilterMatcher.html">VaultClientFilterMatcher</a>. Add the annotation to custom declarative clients that call Vault, such as one used by a custom <code>VaultTokenSupplier</code>, to send the header from them too.</p>
 </div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_migrating_from_bootstrap_configuration">Migrating from bootstrap configuration</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The following example targets Micronaut Framework 5.2.x with Micronaut Discovery Client 5.2.x.
+Keep the <code>io.micronaut.discovery:micronaut-discovery-client</code> dependency: it provides the Vault importer as well as the legacy client.
+This example uses a local Vault server over HTTP.</p>
+</div>
+<div class="sect2">
+<h3 id="_move_the_vault_settings_into_application_configuration">Move the Vault settings into application configuration</h3>
+<div class="paragraph">
+<p>For example, an application named <code>hello-world</code> might previously have used these settings in <code>bootstrap.yml</code>:</p>
+</div>
+<div class="openblock">
+<div class="title">Before: bootstrap.yml</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.application.name=hello-world
+micronaut.config-client.enabled=true
+vault.client.uri=http://localhost:8200
+vault.client.token=${VAULT_TOKEN}
+vault.client.kv-version=V2
+vault.client.secret-engine-name=secret
+vault.client.config.enabled=true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  application:
+    name: hello-world
+  config-client:
+    enabled: true
+vault:
+  client:
+    uri: http://localhost:8200
+    token: ${VAULT_TOKEN}
+    kv-version: V2
+    secret-engine-name: secret
+    config:
+      enabled: true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.application]
+name = "hello-world"
+
+[micronaut.config-client]
+enabled = true
+
+[vault.client]
+uri = "http://localhost:8200"
+token = "${VAULT_TOKEN}"
+kv-version = "V2"
+secret-engine-name = "secret"
+
+[vault.client.config]
+enabled = true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  application {
+    name = "hello-world"
+  }
+  configClient {
+    enabled = true
+  }
+}
+vault {
+  client {
+    uri = "http://localhost:8200"
+    token = "${VAULT_TOKEN}"
+    kvVersion = "V2"
+    secretEngineName = "secret"
+    config {
+      enabled = true
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    application {
+      name = "hello-world"
+    }
+    config-client {
+      enabled = true
+    }
+  }
+  vault {
+    client {
+      uri = "http://localhost:8200"
+      token = "${VAULT_TOKEN}"
+      kv-version = "V2"
+      secret-engine-name = "secret"
+      config {
+        enabled = true
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "application": {
+      "name": "hello-world"
+    },
+    "config-client": {
+      "enabled": true
+    }
+  },
+  "vault": {
+    "client": {
+      "uri": "http://localhost:8200",
+      "token": "${VAULT_TOKEN}",
+      "kv-version": "V2",
+      "secret-engine-name": "secret",
+      "config": {
+        "enabled": true
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Move the application name to <code>application.yml</code> and declare the Vault imports there.
+Supply <code>VAULT_TOKEN</code> through the application&#8217;s environment; it must be suitable for the user-info part of the import URI.</p>
+</div>
+<div class="openblock">
+<div class="title">After: application.yml</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.application.name=hello-world
+micronaut.config.import[0]=vault://${VAULT_TOKEN}@localhost:8200/application?kv-version=V2&amp;secret-engine-name=secret
+micronaut.config.import[1]=vault://${VAULT_TOKEN}@localhost:8200/hello-world?kv-version=V2&amp;secret-engine-name=secret</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  application:
+    name: hello-world
+  config:
+    import:
+      - "vault://${VAULT_TOKEN}@localhost:8200/application?kv-version=V2&amp;secret-engine-name=secret"
+      - "vault://${VAULT_TOKEN}@localhost:8200/hello-world?kv-version=V2&amp;secret-engine-name=secret"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.application]
+name = "hello-world"
+
+[micronaut.config]
+import = [
+  "vault://${VAULT_TOKEN}@localhost:8200/application?kv-version=V2&amp;secret-engine-name=secret",
+  "vault://${VAULT_TOKEN}@localhost:8200/hello-world?kv-version=V2&amp;secret-engine-name=secret",
+]</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  application {
+    name = "hello-world"
+  }
+  config {
+    'import' = ["vault://${VAULT_TOKEN}@localhost:8200/application?kv-version=V2&amp;secret-engine-name=secret", "vault://${VAULT_TOKEN}@localhost:8200/hello-world?kv-version=V2&amp;secret-engine-name=secret"]
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    application {
+      name = "hello-world"
+    }
+    config {
+      import = ["vault://${VAULT_TOKEN}@localhost:8200/application?kv-version=V2&amp;secret-engine-name=secret", "vault://${VAULT_TOKEN}@localhost:8200/hello-world?kv-version=V2&amp;secret-engine-name=secret"]
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "application": {
+      "name": "hello-world"
+    },
+    "config": {
+      "import": ["vault://${VAULT_TOKEN}@localhost:8200/application?kv-version=V2&amp;secret-engine-name=secret", "vault://${VAULT_TOKEN}@localhost:8200/hello-world?kv-version=V2&amp;secret-engine-name=secret"]
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Each declaration loads one secret path.
+The example imports the shared <code>application</code> secret and the application-specific <code>hello-world</code> secret from the <code>secret</code> KV v2 engine.
+Use the engine version and mount name from your existing deployment; do not include the KV v2 API&#8217;s <code>data/</code> segment in the secret path.
+If the old configuration sets <code>vault.client.path-prefix</code>, set the <code>path-prefix</code> query parameter on each import as well.
+The importer does not inherit the old <code>vault.client.*</code> settings: put the connection settings and any required timeout or retry options in each declaration.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+In this version, the <code>vault://</code> importer constructs an HTTP endpoint. An existing HTTPS Vault connection cannot be preserved merely by changing its scheme to <code>vault://</code>. Keep that integration on the legacy client until an equivalent TLS configuration is supported and verified.
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_make_environment_specific_paths_explicit">Make environment-specific paths explicit</h3>
+<div class="paragraph">
+<p>The legacy client also derives paths from the active environments.
+For an application named <code>hello-world</code> running with <code>prod</code>, it can read <code>application</code>, <code>hello-world</code>, <code>application/prod</code>, and <code>hello-world/prod</code>.
+The importer does not derive these paths from <code>micronaut.application.name</code> or the active environments.</p>
+</div>
+<div class="paragraph">
+<p>For an environment that uses all four paths, declare the complete list in <code>application-prod.yml</code>, adding import URIs for <code>/application/prod</code> and <code>/hello-world/prod</code> with the same connection settings.
+Activate <code>prod</code> as usual, for example with <code>MICRONAUT_ENVIRONMENTS=prod</code>.
+Check values that occur in more than one path, or also occur in local configuration, rather than assuming the legacy bootstrap precedence is unchanged.</p>
+</div>
+<div class="paragraph">
+<p>Imports are required by default.
+If a path was allowed to be absent under the legacy client, prefix that import URI with <code>optional:</code>, for example <code>optional:vault://&#8230;&#8203;</code>.
+Keep required application secrets non-optional, and test failure handling as part of the migration.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_remove_the_old_bootstrap_configuration_and_verify_startup">Remove the old bootstrap configuration and verify startup</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Remove the legacy <code>micronaut.config-client.enabled</code> and <code>vault.client.config.enabled</code> settings when Vault was their only use. The importer does not need these flags.</p>
+</li>
+<li>
+<p>Move any other application settings out of <code>bootstrap.yml</code> and its environment-specific variants. Remove those files once no remaining integration needs bootstrap configuration. If another legacy configuration client still uses them, migrate it separately.</p>
+</li>
+<li>
+<p>Remove any explicit bootstrap enablement that was only needed for the legacy Vault client, such as <code>-Dmicronaut.bootstrap.context=true</code> or <code>bootstrapEnvironment(true)</code>.</p>
+</li>
+<li>
+<p>Start the application with the same Vault endpoint, credentials, engine, and active environments as before. Verify a non-sensitive property from each imported path, including a property with competing values, against the expected result.</p>
+</li>
+<li>
+<p>Verify that a bean consuming a required imported property can be created. If that check must happen during startup, use an eager <code>@Context</code> bean; a lazy bean is only checked when it is requested.</p>
+</li>
+<li>
+<p>In a test environment, make a required path unavailable and verify that startup fails. If a path is optional, verify that its absence has the intended fallback behavior.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Configuration imports are resolved while the application&#8217;s environment is loaded, before application beans consume those properties.
+The endpoint and credentials needed to load an import must therefore be available without relying on that same import.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_legacy_bootstrap_configuration">Legacy bootstrap configuration</h2>
+<div class="sectionbody">
 <div class="paragraph">
 <p>During migration, the older bootstrap configuration is still available:</p>
 </div>
