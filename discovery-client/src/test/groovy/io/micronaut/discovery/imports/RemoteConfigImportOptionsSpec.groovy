@@ -34,12 +34,32 @@ class RemoteConfigImportOptionsSpec extends Specification {
         options['connect-timeout'] == '2s'
     }
 
+    void 'accepts every retry option supported by the retryable importer for #uri'() {
+        when:
+        Map<String, Object> options = binder.bind(ConnectionString.parse(uri))
+
+        then:
+        options['retry-attempts'] == '5'
+        options['retry-delay'] == '2s'
+        options['retry-max-delay'] == '30s'
+        options['retry-multiplier'] == '2.0'
+        options['retry-jitter'] == '0.2'
+
+        where:
+        uri << [
+            'consul://localhost:8500/config/application?retry-attempts=5&retry-delay=2s&retry-max-delay=30s&retry-multiplier=2.0&retry-jitter=0.2',
+            'vault://localhost:8200/application?retry-attempts=5&retry-delay=2s&retry-max-delay=30s&retry-multiplier=2.0&retry-jitter=0.2',
+            'springcloud://localhost:8888/myapp/default?retry-attempts=5&retry-delay=2s&retry-max-delay=30s&retry-multiplier=2.0&retry-jitter=0.2'
+        ]
+    }
+
     void 'binds provider-specific options for each supported protocol'() {
         expect:
-        binder.bind(ConnectionString.parse('consul://localhost:8500/config/application?format=json&dc=dc1&acl-token=token&fail-fast=true')) == [
+        binder.bind(ConnectionString.parse('consul://localhost:8500/config/application?format=json&dc=dc1&acl-token=token&secure=true&fail-fast=true')) == [
             'consul.client.config.format': 'json',
             'consul.client.config.datacenter': 'dc1',
             'consul.client.acl-token': 'token',
+            'consul.client.secure': 'true',
             'consul.client.config.fail-fast': 'true'
         ]
 
@@ -59,6 +79,43 @@ class RemoteConfigImportOptionsSpec extends Specification {
         ]
     }
 
+    void 'rejects the AppRole credentials of a vault import URI without showing them'() {
+        when:
+        binder.bind(ConnectionString.parse("vault://localhost:8200/application?authentication=approle&$option=s3cr3t-value"))
+
+        then:
+        ConfigurationException e = thrown()
+        e.message.contains(property)
+        !e.message.contains('s3cr3t-value')
+
+        where:
+        option      | property
+        'role-id'   | 'vault.client.app-role.role-id'
+        'secret-id' | 'vault.client.app-role.secret-id'
+    }
+
+    void 'binds vault authentication options'() {
+        expect:
+        binder.bind(ConnectionString.parse('vault://localhost:8200/application?authentication=approle&app-role-path=custom')) == [
+            'vault.client.authentication': 'approle',
+            'vault.client.app-role.path': 'custom'
+        ]
+
+        binder.bind(ConnectionString.parse('vault://localhost:8200/application?authentication=kubernetes&kubernetes-role=app&kubernetes-path=k8s&service-account-token-file=/tmp/token')) == [
+            'vault.client.authentication': 'kubernetes',
+            'vault.client.kubernetes.role': 'app',
+            'vault.client.kubernetes.path': 'k8s',
+            'vault.client.kubernetes.service-account-token-file': '/tmp/token'
+        ]
+    }
+
+    void 'binds vault namespace option'() {
+        expect:
+        binder.bind(ConnectionString.parse('vault://localhost:8200/application?namespace=team-a')) == [
+            'vault.client.namespace': 'team-a'
+        ]
+    }
+
     void 'binds provider credentials from connection string user info'() {
         expect:
         binder.bind(ConnectionString.parse('vault://testtoken@localhost:8200/application')) == [
@@ -69,6 +126,40 @@ class RemoteConfigImportOptionsSpec extends Specification {
             'spring.cloud.config.username': 'user',
             'spring.cloud.config.password': 'secret'
         ]
+    }
+
+    void 'rejects the tokens and request headers of a springcloud import URI without showing them'() {
+        when:
+        binder.bind(ConnectionString.parse("springcloud://localhost:8888/myapp/default?$option=s3cr3t-value"))
+
+        then:
+        ConfigurationException e = thrown()
+        e.message.contains(property)
+        !e.message.contains('s3cr3t-value')
+
+        where:
+        option         | property
+        'token'        | 'spring.cloud.config.token'
+        'bearer-token' | 'spring.cloud.config.bearer-token'
+        'header.X-Foo' | 'spring.cloud.config.headers.X-Foo'
+    }
+
+    void 'rejects header option without a header name'() {
+        when:
+        binder.bind(ConnectionString.parse('springcloud://localhost:8888/myapp/default?header.=foo'))
+
+        then:
+        ConfigurationException e = thrown()
+        e.message.contains("Unsupported query parameter 'header.'")
+    }
+
+    void 'rejects header option for providers other than springcloud'() {
+        when:
+        binder.bind(ConnectionString.parse('consul://localhost:8500/config/application?header.X-Foo=foo'))
+
+        then:
+        ConfigurationException e = thrown()
+        e.message.contains("Unsupported query parameter 'header.X-Foo'")
     }
 
     void 'rejects unsupported query parameter for protocol'() {

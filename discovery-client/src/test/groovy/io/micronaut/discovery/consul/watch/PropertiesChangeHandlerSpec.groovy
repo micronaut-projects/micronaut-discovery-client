@@ -140,4 +140,127 @@ class PropertiesChangeHandlerSpec extends Specification {
         })
     }
 
+    void "test that a value changed during an outage of a watched import is applied through the importer refresh"() {
+        given: "the property source of a watched import is named after its declaration"
+        watchConfiguration.getImportedPaths() >> Optional.of(List.of('config/application'))
+        Runnable refresh = null
+
+        when: "the first value read after the outage is reconciled"
+        def loaded = propertiesChangeHandler.reconcile('config/application', [message: 'changed during the outage'], {} as Runnable)
+
+        then: "the import is read again and the differences are published"
+        loaded
+        1 * blockingExecutor.execute(_ as Runnable) >> { arguments -> refresh = arguments[0] }
+        0 * environment.addPropertySource(_)
+
+        when:
+        refresh.run()
+
+        then:
+        1 * environment.refreshAndDiff() >> [message: 'loaded at startup']
+        1 * eventPublisher.publishEvent({ (it as RefreshEvent).source == [message: 'loaded at startup'] })
+    }
+
+    void "test that a value changed during an outage is applied to the property source loaded at startup"() {
+        given:
+        watchConfiguration.getImportedPaths() >> Optional.empty()
+        def capturedProperties = new ArrayList<PropertySource>()
+        environment.getPropertySources() >> [PropertySource.of("consul-application", [message: 'loaded at startup'], 66)]
+
+        when:
+        def loaded = propertiesChangeHandler.reconcile('config/application', [message: 'changed during the outage'], {} as Runnable)
+
+        then:
+        loaded
+        1 * environment.addPropertySource(_ as PropertySource) >> { arguments ->
+            capturedProperties.add(arguments[0])
+            return environment
+        }
+        capturedProperties[0].name == 'consul-application'
+        capturedProperties[0].get('message') == 'changed during the outage'
+        1 * eventPublisher.publishEvent({ (it as RefreshEvent).source == [message: 'loaded at startup'] })
+    }
+
+    void "test that nothing is reconciled when no configuration was loaded at startup"() {
+        given:
+        watchConfiguration.getImportedPaths() >> Optional.empty()
+        environment.getPropertySources() >> [PropertySource.of("consul-other", [message: 'other'], 66)]
+
+        when:
+        def loaded = propertiesChangeHandler.reconcile('config/application', [message: 'created later'], {} as Runnable)
+
+        then:
+        !loaded
+        0 * eventPublisher._
+        0 * environment.addPropertySource(_)
+    }
+
+    void "test that a failed refresh of a watched import is reported"() {
+        given:
+        watchConfiguration.getImportedPaths() >> Optional.of(List.of('config/application'))
+        Runnable refresh = null
+        def failures = 0
+
+        when:
+        propertiesChangeHandler.reconcile('config/application', [message: 'changed during the outage'], { failures++ } as Runnable)
+
+        then:
+        1 * blockingExecutor.execute(_ as Runnable) >> { arguments -> refresh = arguments[0] }
+
+        when:
+        refresh.run()
+
+        then: "the failure is reported so the refresh is attempted again"
+        1 * environment.refreshAndDiff() >> { throw new IllegalStateException("Connection refused") }
+        0 * eventPublisher._
+        failures == 1
+    }
+
+    void "test that a refresh rejected by the executor is reported and the next refresh of the same value applies it"() {
+        given:
+        watchConfiguration.getImportedPaths() >> Optional.of(List.of('config/application'))
+        environment.getPropertySources() >> []
+        def failures = 0
+        Runnable refresh = null
+
+        when: "the refresh of a changed import cannot be queued"
+        propertiesChangeHandler.handleChanges('config/application', [message: 'old'], [message: 'new'], { failures++ } as Runnable)
+
+        then: "the failure is reported so the refresh is attempted again"
+        1 * blockingExecutor.execute(_ as Runnable) >> { throw new java.util.concurrent.RejectedExecutionException("shutting down") }
+        0 * environment.refreshAndDiff()
+        failures == 1
+
+        when: "the same value is read again and reconciled"
+        propertiesChangeHandler.reconcile('config/application', [message: 'new'], { failures++ } as Runnable)
+        refresh.run()
+
+        then: "the imported configuration is refreshed"
+        1 * blockingExecutor.execute(_ as Runnable) >> { arguments -> refresh = arguments[0] }
+        1 * environment.refreshAndDiff() >> [message: 'old']
+        1 * eventPublisher.publishEvent({ RefreshEvent event -> event.source == [message: 'old'] })
+        failures == 1
+    }
+
+    void "test that the imported configuration is not refreshed once the watcher is stopped"() {
+        given:
+        watchConfiguration.getImportedPaths() >> Optional.of(List.of('config/application'))
+        propertiesChangeHandler.setRefreshScope({ Runnable task -> { -> } as Runnable } as PropertiesChangeHandler.RefreshScope)
+        Runnable refresh = null
+        def failures = 0
+
+        when:
+        propertiesChangeHandler.reconcile('config/application', [message: 'changed during the outage'], { failures++ } as Runnable)
+
+        then:
+        1 * blockingExecutor.execute(_ as Runnable) >> { arguments -> refresh = arguments[0] }
+
+        when: "the watcher has been stopped before the queued refresh runs"
+        refresh.run()
+
+        then:
+        0 * environment.refreshAndDiff()
+        0 * eventPublisher._
+        failures == 0
+    }
 }

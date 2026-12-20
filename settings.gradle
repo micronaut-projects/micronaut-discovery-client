@@ -1,12 +1,16 @@
 pluginManagement {
     repositories {
+        maven {
+            name = providers.gradleProperty('mavenCentralMirrorName').get()
+            url = uri(providers.gradleProperty('mavenCentralMirrorUrl').get())
+        }
         gradlePluginPortal()
         mavenCentral()
     }
 }
 
 plugins {
-    id("io.micronaut.build.shared.settings") version "8.1.5"
+    id("io.micronaut.build.shared.settings") version "8.2.10"
 }
 
 rootProject.name = 'discovery-client-parent'
@@ -20,6 +24,15 @@ include 'test-suite-consul-graal-serde'
 include 'test-suite-consul-graal-jacksondatabind'
 include 'test-suite-consul-watch'
 include 'test-suite-consul-utils'
+include 'test-suite-eureka'
+include 'test-suite-eureka-serde'
+include 'test-suite-eureka-jacksondatabind'
+include 'test-suite-vault'
+include 'test-suite-vault-serde'
+include 'test-suite-vault-jacksondatabind'
+include 'test-suite-spring-cloud-config'
+include 'test-suite-spring-cloud-config-serde'
+include 'test-suite-spring-cloud-config-jacksondatabind'
 include 'test-suite-docs-java'
 include 'test-suite-docs-kotlin'
 include 'test-suite-docs-groovy'
@@ -33,4 +46,15 @@ micronautBuild {
     importMicronautCatalog("micronaut-serde")
     importMicronautCatalog("micronaut-reactor")
     importMicronautCatalog("micronaut-validation")
+}
+
+dependencyResolutionManagement {
+    repositories {
+        maven {
+            name = providers.gradleProperty('mavenCentralMirrorName').get()
+            url = uri(providers.gradleProperty('mavenCentralMirrorUrl').get())
+        }
+        gradlePluginPortal()
+        mavenCentral()
+    }
 }

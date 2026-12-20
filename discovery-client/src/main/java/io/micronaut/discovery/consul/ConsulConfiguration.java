@@ -22,13 +22,17 @@ import io.micronaut.core.util.Toggleable;
 import io.micronaut.discovery.DiscoveryConfiguration;
 import io.micronaut.discovery.client.DiscoveryClientConfiguration;
 import io.micronaut.discovery.config.ConfigDiscoveryConfiguration;
+import io.micronaut.discovery.consul.client.v1.ConsistencyMode;
 import io.micronaut.discovery.consul.client.v1.ConsulClient;
 import io.micronaut.discovery.consul.condition.RequiresConsul;
 import io.micronaut.discovery.registration.RegistrationConfiguration;
 import io.micronaut.http.HttpMethod;
+import io.micronaut.http.ssl.AbstractClientSslConfiguration;
+import io.micronaut.http.ssl.SslConfiguration;
 import io.micronaut.runtime.ApplicationConfiguration;
 
 import jakarta.inject.Inject;
+import org.jspecify.annotations.Nullable;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
@@ -57,6 +61,7 @@ public class ConsulConfiguration extends DiscoveryClientConfiguration {
 
     private String aclToken;
     private boolean healthCheck = true;
+    private boolean healthCheckServices;
     private ConsulRegistrationConfiguration registration = new ConsulRegistrationConfiguration();
     private ConsulDiscoveryConfiguration discovery = new ConsulDiscoveryConfiguration();
     private ConsulConfigDiscoveryConfiguration configuration = new ConsulConfigDiscoveryConfiguration();
@@ -98,9 +103,46 @@ public class ConsulConfiguration extends DiscoveryClientConfiguration {
         this.healthCheck = healthCheck;
     }
 
+    /**
+     * @return Whether the Consul health indicator also reports the catalog services and the checks of
+     * the service registered for this application.
+     * @see io.micronaut.discovery.consul.health.ConsulHealthIndicator
+     * @since 5.3.0
+     */
+    public boolean isHealthCheckServices() {
+        return healthCheckServices;
+    }
+
+    /**
+     * Sets whether the Consul health indicator also reports the catalog services and the checks of the
+     * service registered for this application (looked up by {@code micronaut.application.name}). The
+     * service checks are reported as details only and never change the reported status. Default value (false).
+     *
+     * @param healthCheckServices True if it should
+     * @see io.micronaut.discovery.consul.health.ConsulHealthIndicator
+     * @since 5.3.0
+     */
+    public void setHealthCheckServices(boolean healthCheckServices) {
+        this.healthCheckServices = healthCheckServices;
+    }
+
     @Override
     public ConnectionPoolConfiguration getConnectionPoolConfiguration() {
         return consulConnectionPoolConfiguration;
+    }
+
+    /**
+     * Applies the SSL configuration bound from {@code consul.client.ssl} to the Consul HTTP client.
+     * When no {@code consul.client.ssl} settings are present the default client SSL configuration is retained.
+     *
+     * @param sslConfiguration The Consul SSL configuration
+     * @since 5.3.0
+     */
+    @Inject
+    public void setConsulSslConfiguration(@Nullable ConsulSslConfiguration sslConfiguration) {
+        if (sslConfiguration != null) {
+            super.setSslConfiguration(sslConfiguration);
+        }
     }
 
     /**
@@ -219,6 +261,26 @@ public class ConsulConfiguration extends DiscoveryClientConfiguration {
         public static final String PREFIX = ConsulConfiguration.PREFIX + "." + ConfigDiscoveryConfiguration.PREFIX;
 
         private String datacenter;
+        private ConsistencyMode consistencyMode = ConsistencyMode.DEFAULT;
+
+        /**
+         * The consistency mode used to read configuration from the Consul KV store. Defaults to
+         * {@link ConsistencyMode#DEFAULT}, which sends neither the {@code consistent} nor the {@code stale} flag.
+         *
+         * @return The consistency mode
+         * @since 5.3.0
+         */
+        public ConsistencyMode getConsistencyMode() {
+            return consistencyMode;
+        }
+
+        /**
+         * @param consistencyMode The consistency mode used to read configuration from the Consul KV store
+         * @since 5.3.0
+         */
+        public void setConsistencyMode(ConsistencyMode consistencyMode) {
+            this.consistencyMode = consistencyMode != null ? consistencyMode : ConsistencyMode.DEFAULT;
+        }
 
         /**
          * The data center to use to read configuration.
@@ -246,6 +308,11 @@ public class ConsulConfiguration extends DiscoveryClientConfiguration {
     public static class ConsulDiscoveryConfiguration extends DiscoveryConfiguration {
 
         private Map<String, String> tags = Collections.emptyMap();
+        private Map<String, List<String>> queryTags = Collections.emptyMap();
+        private List<String> defaultQueryTags = Collections.emptyList();
+        private Map<String, String> filters = Collections.emptyMap();
+        private String defaultFilter;
+        private ConsistencyMode consistencyMode = ConsistencyMode.DEFAULT;
         private Map<String, String> schemes = Collections.emptyMap();
         private Map<String, String> datacenters = Collections.emptyMap();
         private boolean passing = false;
@@ -267,21 +334,163 @@ public class ConsulConfiguration extends DiscoveryClientConfiguration {
         }
 
         /**
-         * A map of service ID to tags to use for querying.
+         * A map of service ID to a single tag to use for querying.
          *
          * @return The tags
+         * @deprecated Use {@link #getQueryTags()}, which accepts several tags per service
          */
+        @Deprecated(since = "5.3.0")
         public Map<String, String> getTags() {
             return tags;
         }
 
         /**
          * @param tags The tags to use for querying
+         * @deprecated Use {@link #setQueryTags(Map)}, which accepts several tags per service
          */
+        @Deprecated(since = "5.3.0")
         public void setTags(Map<String, String> tags) {
             if (tags != null) {
                 this.tags = tags;
             }
+        }
+
+        /**
+         * A map of service ID to the tags to use for querying. Only instances carrying every tag are returned. Takes
+         * precedence over {@link #getTags()} and {@link #getDefaultQueryTags()}.
+         *
+         * @return The query tags per service ID
+         * @since 5.3.0
+         */
+        public Map<String, List<String>> getQueryTags() {
+            return queryTags;
+        }
+
+        /**
+         * @param queryTags The tags to use for querying per service ID
+         * @since 5.3.0
+         */
+        public void setQueryTags(Map<String, List<String>> queryTags) {
+            if (queryTags != null) {
+                this.queryTags = queryTags;
+            }
+        }
+
+        /**
+         * The tags to use for querying services that have no tags configured in {@link #getQueryTags()} or
+         * {@link #getTags()}.
+         *
+         * @return The default query tags
+         * @since 5.3.0
+         */
+        public List<String> getDefaultQueryTags() {
+            return defaultQueryTags;
+        }
+
+        /**
+         * @param defaultQueryTags The tags to use for querying services without specific tags
+         * @since 5.3.0
+         */
+        public void setDefaultQueryTags(List<String> defaultQueryTags) {
+            if (defaultQueryTags != null) {
+                this.defaultQueryTags = defaultQueryTags;
+            }
+        }
+
+        /**
+         * A map of service ID to a Consul filter expression (see
+         * https://developer.hashicorp.com/consul/api-docs/features/filtering) applied when querying the service.
+         *
+         * @return The filter expressions per service ID
+         * @since 5.3.0
+         */
+        public Map<String, String> getFilters() {
+            return filters;
+        }
+
+        /**
+         * @param filters The filter expressions per service ID
+         * @since 5.3.0
+         */
+        public void setFilters(Map<String, String> filters) {
+            if (filters != null) {
+                this.filters = filters;
+            }
+        }
+
+        /**
+         * The Consul filter expression applied when querying services that have no filter configured in
+         * {@link #getFilters()}.
+         *
+         * @return The default filter expression
+         * @since 5.3.0
+         */
+        public Optional<String> getDefaultFilter() {
+            return Optional.ofNullable(defaultFilter);
+        }
+
+        /**
+         * @param defaultFilter The filter expression applied to services without a specific filter
+         * @since 5.3.0
+         */
+        public void setDefaultFilter(String defaultFilter) {
+            this.defaultFilter = defaultFilter;
+        }
+
+        /**
+         * The consistency mode used to query service instances. Defaults to {@link ConsistencyMode#DEFAULT}, which
+         * sends neither the {@code consistent} nor the {@code stale} flag.
+         *
+         * @return The consistency mode
+         * @since 5.3.0
+         */
+        public ConsistencyMode getConsistencyMode() {
+            return consistencyMode;
+        }
+
+        /**
+         * @param consistencyMode The consistency mode used to query service instances
+         * @since 5.3.0
+         */
+        public void setConsistencyMode(ConsistencyMode consistencyMode) {
+            this.consistencyMode = consistencyMode != null ? consistencyMode : ConsistencyMode.DEFAULT;
+        }
+
+        /**
+         * Resolves the tags to query a service with: the entry of {@link #getQueryTags()}, otherwise the single tag of
+         * {@link #getTags()}, otherwise {@link #getDefaultQueryTags()}.
+         *
+         * @param serviceId The service ID
+         * @return The tags, possibly empty
+         * @since 5.3.0
+         */
+        public List<String> resolveQueryTags(String serviceId) {
+            List<String> serviceTags = queryTags.get(serviceId);
+            if (serviceTags != null) {
+                return serviceTags;
+            }
+            // through the getter, which subclasses may override to supply the tags
+            String tag = getTags().get(serviceId);
+            if (tag != null) {
+                return Collections.singletonList(tag);
+            }
+            return defaultQueryTags;
+        }
+
+        /**
+         * Resolves the filter expression to query a service with: the entry of {@link #getFilters()}, otherwise
+         * {@link #getDefaultFilter()}.
+         *
+         * @param serviceId The service ID
+         * @return The filter expression, if any
+         * @since 5.3.0
+         */
+        public Optional<String> resolveFilter(String serviceId) {
+            String filter = filters.get(serviceId);
+            if (filter != null) {
+                return Optional.of(filter);
+            }
+            return getDefaultFilter();
         }
 
         /**
@@ -322,6 +531,11 @@ public class ConsulConfiguration extends DiscoveryClientConfiguration {
         public String toString() {
             return "ConsulDiscoveryConfiguration{" +
                 "tags=" + tags +
+                ", queryTags=" + queryTags +
+                ", defaultQueryTags=" + defaultQueryTags +
+                ", filters=" + filters +
+                ", defaultFilter=" + defaultFilter +
+                ", consistencyMode=" + consistencyMode +
                 ", datacenters=" + datacenters +
                 ", passing=" + passing +
                 '}';
@@ -334,6 +548,93 @@ public class ConsulConfiguration extends DiscoveryClientConfiguration {
     @ConfigurationProperties(ConnectionPoolConfiguration.PREFIX)
     @BootstrapContextCompatible
     public static class ConsulConnectionPoolConfiguration extends ConnectionPoolConfiguration {
+    }
+
+    /**
+     * The SSL configuration used by the Consul HTTP client, bound from {@code consul.client.ssl}.
+     *
+     * @since 5.3.0
+     */
+    @ConfigurationProperties("ssl")
+    @BootstrapContextCompatible
+    @Requires(property = ConsulSslConfiguration.PREFIX)
+    public static class ConsulSslConfiguration extends AbstractClientSslConfiguration {
+
+        /**
+         * The prefix to use for all Consul client SSL settings.
+         */
+        public static final String PREFIX = ConsulConfiguration.PREFIX + ".ssl";
+
+        /**
+         * Creates the Consul client SSL configuration. SSL is enabled by default, like the default HTTP client
+         * SSL configuration.
+         */
+        public ConsulSslConfiguration() {
+            setEnabled(true);
+        }
+
+        /**
+         * Sets the key configuration.
+         *
+         * @param keyConfiguration The key configuration
+         */
+        @Inject
+        void setKey(@Nullable ConsulKeyConfiguration keyConfiguration) {
+            if (keyConfiguration != null) {
+                super.setKey(keyConfiguration);
+            }
+        }
+
+        /**
+         * Sets the key store configuration.
+         *
+         * @param keyStoreConfiguration The key store configuration
+         */
+        @Inject
+        void setKeyStore(@Nullable ConsulKeyStoreConfiguration keyStoreConfiguration) {
+            if (keyStoreConfiguration != null) {
+                super.setKeyStore(keyStoreConfiguration);
+            }
+        }
+
+        /**
+         * Sets the trust store configuration.
+         *
+         * @param trustStoreConfiguration The trust store configuration
+         */
+        @Inject
+        void setTrustStore(@Nullable ConsulTrustStoreConfiguration trustStoreConfiguration) {
+            if (trustStoreConfiguration != null) {
+                super.setTrustStore(trustStoreConfiguration);
+            }
+        }
+
+        /**
+         * The Consul client {@link SslConfiguration.KeyConfiguration}, bound from {@code consul.client.ssl.key}.
+         */
+        @ConfigurationProperties(SslConfiguration.KeyConfiguration.PREFIX)
+        @BootstrapContextCompatible
+        @Requires(property = ConsulSslConfiguration.PREFIX + "." + SslConfiguration.KeyConfiguration.PREFIX)
+        public static class ConsulKeyConfiguration extends SslConfiguration.KeyConfiguration {
+        }
+
+        /**
+         * The Consul client {@link SslConfiguration.KeyStoreConfiguration}, bound from {@code consul.client.ssl.key-store}.
+         */
+        @ConfigurationProperties(SslConfiguration.KeyStoreConfiguration.PREFIX)
+        @BootstrapContextCompatible
+        @Requires(property = ConsulSslConfiguration.PREFIX + "." + SslConfiguration.KeyStoreConfiguration.PREFIX)
+        public static class ConsulKeyStoreConfiguration extends SslConfiguration.KeyStoreConfiguration {
+        }
+
+        /**
+         * The Consul client {@link SslConfiguration.TrustStoreConfiguration}, bound from {@code consul.client.ssl.trust-store}.
+         */
+        @ConfigurationProperties(SslConfiguration.TrustStoreConfiguration.PREFIX)
+        @BootstrapContextCompatible
+        @Requires(property = ConsulSslConfiguration.PREFIX + "." + SslConfiguration.TrustStoreConfiguration.PREFIX)
+        public static class ConsulTrustStoreConfiguration extends SslConfiguration.TrustStoreConfiguration {
+        }
     }
 
     /**

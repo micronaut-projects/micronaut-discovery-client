@@ -41,9 +41,13 @@
 |`?acl-token=token`
 |Consul ACL token. Prefer URI user-info instead.
 
+|`secure`
+|`?secure=true`
+|Use HTTPS when connecting to Consul (`consul.client.secure`). Required for TLS-only Consul listeners (for example port `8501`). Must be `true` or `false`: any other value fails the import.
+
 |`fail-fast`
 |`?fail-fast=false`
-|Whether failures should abort startup immediately.
+|Accepted for compatibility with the other importers, but it has no effect on Consul imports: a required import that still fails after its retries always stops the application from starting. See <<distributedConfigurationConsulRetryingConsulImports, Retrying Consul Imports>>.
 
 |`watch`
 |`?watch=true`

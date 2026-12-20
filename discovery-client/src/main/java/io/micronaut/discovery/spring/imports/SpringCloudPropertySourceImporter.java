@@ -27,13 +27,20 @@ import io.micronaut.discovery.spring.config.SpringCloudClientConfiguration;
 import io.micronaut.retry.RetryPolicy;
 
 import io.micronaut.context.ApplicationContext;
+import io.micronaut.context.env.Environment;
 import io.micronaut.context.env.EnvironmentPropertySource;
+import io.micronaut.context.env.PropertySourcePropertyResolver;
+import io.micronaut.core.naming.conventions.StringConvention;
+import io.micronaut.discovery.imports.RemoteConfigImportSources;
 import io.micronaut.core.util.StringUtils;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Property source importer for explicit Spring Cloud Config Server paths.
@@ -43,11 +50,21 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
 
     private static final String PROVIDER = "springcloud";
     private static final String LABEL = "spring.cloud.config.label";
+    private static final String HEADERS = SpringCloudClientConfiguration.PREFIX + ".headers";
+    private static final String HEADERS_PREFIX = HEADERS + ".";
+    private static final Set<String> SENSITIVE_OPTIONS = Set.of("password");
+    // read from the configuration of the application, unless the import declares the Basic credentials
+    private static final List<String> APPLICATION_CREDENTIALS = Stream.concat(
+        RemoteConfigImportOptionBinder.propertyOnlyProperties(PROVIDER).stream(),
+        Stream.of(SpringCloudClientConfiguration.PREFIX + ".username", SpringCloudClientConfiguration.PREFIX + ".password")
+    ).toList();
     private static final int DEFAULT_PORT = 8888;
 
     private final RemoteConfigImportOptionBinder optionBinder = new RemoteConfigImportOptionBinder();
     private final RemoteConfigImporterContextFactory contextFactory = new RemoteConfigImporterContextFactory();
     private final SpringCloudImportSupport importSupport = new SpringCloudImportSupport();
+    // the importers belong to one load of the imports
+    private final RemoteConfigImportSources.Occurrences occurrences = new RemoteConfigImportSources.Occurrences();
     private @Nullable ApplicationContext applicationContext;
     private @Nullable Map<String, Object> cachedContextProperties;
 
@@ -68,6 +85,9 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
 
     @Override
     protected SpringCloudImport newImportDeclaration(ConvertibleValues<Object> values, RetryPolicy retryPolicy) {
+        for (String option : values.names()) {
+            RemoteConfigImportOptionBinder.rejectPropertyOnlyOption(PROVIDER, option);
+        }
         String uri = values.get("uri", String.class)
             .or(() -> values.get("url", String.class))
             .filter(v -> !v.isBlank())
@@ -88,22 +108,37 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
         values.get("read-timeout", String.class).ifPresent(v -> properties.put("micronaut.http.services.springcloudconfig.read-timeout", v));
         values.get("connect-timeout", String.class).ifPresent(v -> properties.put("micronaut.http.services.springcloudconfig.connect-timeout", v));
 
-        return new SpringCloudImport(null, properties, applicationName, profiles, label(properties), values.get("optional", Boolean.class).orElse(false), retryPolicy);
+        SpringCloudImport declaration = new SpringCloudImport(null, properties, applicationName, profiles, label(properties),
+            values.get("optional", Boolean.class).orElse(false), retryPolicy);
+        occurrences.declared(declaration, values);
+        return declaration;
     }
 
     @Override
     protected Optional<PropertySource> importRetryablePropertySource(ImportContext<SpringCloudImport> context) {
+        Optional<PropertySource> imported = importSpringCloud(context);
+        // as Core does, a later occurrence of the declaration is traced knowing whether this one imported a source
+        occurrences.imported(context, imported.isPresent());
+        return imported;
+    }
+
+    private Optional<PropertySource> importSpringCloud(ImportContext<SpringCloudImport> context) {
         SpringCloudImport declaration = context.importDeclaration();
         String applicationName = declaration.applicationName();
         String profiles = declaration.profiles();
-        Map<String, Object> properties = declaration.properties();
+        Map<String, Object> properties = withApplicationCredentials(declaration.properties(), context);
 
         ApplicationContext importerContext = getOrCreateContext(properties);
         Map<String, Object> imported = importSupport.load(importerContext, applicationName, profiles, declaration.label(), declaration.optional());
         if (imported.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(PropertySource.of(context.getCanonicalLocation(), imported, EnvironmentPropertySource.POSITION + 100));
+        // the canonical location contains the credentials given in the import URI
+        ConnectionString connectionString = declaration.connectionString();
+        String propertySourceName = connectionString != null
+            ? RemoteConfigImportOptionBinder.redactedLocation(connectionString, SENSITIVE_OPTIONS)
+            : PROVIDER + "://" + applicationName + '/' + profiles;
+        return Optional.of(PropertySource.of(propertySourceName, imported, EnvironmentPropertySource.POSITION + 100));
     }
 
     @Override
@@ -120,6 +155,32 @@ public final class SpringCloudPropertySourceImporter extends RetryablePropertySo
         properties.put(SpringCloudClientConfiguration.PREFIX + ".uri", buildUri(connectionString));
         properties.putAll(optionBinder.bind(connectionString));
         return properties;
+    }
+
+    /**
+     * The tokens and the request headers of an import are read from the properties of the application, not from its
+     * declaration, and so are the Basic credentials when the import does not declare them.
+     */
+    private Map<String, Object> withApplicationCredentials(Map<String, Object> properties, ImportContext<SpringCloudImport> context) {
+        Environment environment = context.environment();
+        Map<String, Object> withCredentials = new LinkedHashMap<>(properties);
+        try (PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
+            // the configuration of the application, with the files it imports before this import is resolved
+            RemoteConfigImportSources.withImportedFiles(context, PROVIDER, occurrences).forEach(application::addPropertySource);
+            for (String property : APPLICATION_CREDENTIALS) {
+                application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
+            }
+            application.getProperties(HEADERS, StringConvention.RAW).forEach((name, value) -> {
+                if (value != null) {
+                    withCredentials.putIfAbsent(HEADERS_PREFIX + name, value.toString());
+                }
+            });
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ConfigurationException("Failed to close the resolver of the Spring Cloud Config credentials: " + e.getMessage(), e);
+        }
+        return withCredentials;
     }
 
     private @Nullable String label(Map<String, Object> properties) {

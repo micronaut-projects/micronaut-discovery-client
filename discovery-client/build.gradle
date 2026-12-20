@@ -21,6 +21,7 @@ dependencies {
     testAnnotationProcessor(mn.micronaut.inject.java)
     testImplementation(mn.micronaut.http.client)
     testImplementation(mnTest.micronaut.test.spock)
+    testImplementation(mn.reactor.test)
     testImplementation(mn.micronaut.jackson.databind)
 
     testImplementation(mn.micronaut.management)
@@ -39,4 +40,76 @@ spotless {
                 '**/io/micronaut/discovery/eureka/client/v2/DataCenterInfo.java',
                 '**/io/micronaut/discovery/eureka/client/v2/LeaseInfo.java'
     }
+}
+
+// The re-registration specs under src/testShared run in the test task with the default HTTP client and
+// in the reactorClientTest task with the Micronaut Reactor HTTP client, whose result transformer turns
+// 404 responses into empty publishers.
+sourceSets {
+    test {
+        groovy.srcDir("src/testShared/groovy")
+    }
+    reactorClientTest {
+        resources.srcDir("src/test/resources")
+        groovy.srcDir("src/testShared/groovy")
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    reactorClientTestImplementation.extendsFrom(testImplementation)
+    reactorClientTestCompileOnly.extendsFrom(testCompileOnly)
+    reactorClientTestRuntimeOnly.extendsFrom(testRuntimeOnly)
+}
+
+dependencies {
+    reactorClientTestImplementation(mnReactor.micronaut.reactor.http.client)
+}
+
+// The redirect specs under src/jdkClientTest run with the JDK HTTP client, which follows redirects itself rather
+// than through the client filters.
+sourceSets {
+    jdkClientTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    jdkClientTestImplementation.extendsFrom(implementation)
+    // the JUnit Platform launcher, which Gradle needs to run the tests
+    jdkClientTestRuntimeOnly.extendsFrom(testRuntimeOnly)
+}
+
+dependencies {
+    jdkClientTestImplementation(mn.micronaut.http.client.jdk)
+    jdkClientTestImplementation(mn.micronaut.http.server.netty)
+    jdkClientTestImplementation(mn.micronaut.jackson.databind)
+    jdkClientTestImplementation(mnTest.micronaut.test.spock)
+    jdkClientTestImplementation(mnLogging.logback.classic)
+    jdkClientTestCompileOnly(mn.micronaut.inject.groovy)
+}
+
+def jdkClientTest = tasks.register("jdkClientTest", Test) {
+    description = "Runs the redirect specs with the JDK HTTP client."
+    group = "verification"
+    testClassesDirs = sourceSets.jdkClientTest.output.classesDirs
+    classpath = sourceSets.jdkClientTest.runtimeClasspath
+    useJUnitPlatform()
+    shouldRunAfter(tasks.named("test"))
+}
+
+def reactorClientTest = tasks.register("reactorClientTest", Test) {
+    description = "Runs the re-registration specs with the Micronaut Reactor HTTP client."
+    group = "verification"
+    testClassesDirs = sourceSets.reactorClientTest.output.classesDirs
+    classpath = sourceSets.reactorClientTest.runtimeClasspath
+    useJUnitPlatform()
+    shouldRunAfter(tasks.named("test"))
+}
+
+tasks.named("check") {
+    dependsOn(reactorClientTest)
+    dependsOn(jdkClientTest)
 }

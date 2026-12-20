@@ -17,8 +17,8 @@ package io.micronaut.discovery.eureka.client.v2;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonRootName;
 import io.micronaut.core.util.StringUtils;
 import io.micronaut.serde.annotation.Serdeable;
 import jakarta.validation.constraints.Min;
@@ -29,6 +29,7 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -38,11 +39,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>
  * Based on https://github.com/Netflix/eureka/blob/master/eureka-client/src/main/java/com/netflix/appinfo/InstanceInfo.java
  *
+ * <p>
+ * The Eureka REST API wraps a single instance in an {@code instance} member. The {@link EurekaClient} adds and
+ * removes that wrapper, so this type maps the instance itself and can also be used inside an {@link ApplicationInfo}.
+ *
  * @author graemerocher
  * @since 1.0
  */
-@JsonRootName("instance")
 @Serdeable
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class InstanceInfo implements ConfigurableInstanceInfo {
 
     /**
@@ -61,8 +66,8 @@ public class InstanceInfo implements ConfigurableInstanceInfo {
     public static final int DEFAULT_COUNTRY_ID = 1;
 
     private String asgName;
-    private String hostName;
-    private String app;
+    private final String hostName;
+    private final String app;
     private String instanceId;
     private String ipAddr;
     private String appGroupName;
@@ -76,7 +81,7 @@ public class InstanceInfo implements ConfigurableInstanceInfo {
     private String statusPageUrl;
     private String healthCheckUrl;
     private String secureHealthCheckUrl;
-    private DataCenterInfo dataCenterInfo = () -> DataCenterInfo.Name.MyOwn;
+    private DataCenterInfo dataCenterInfo = new MyDataCenterInfo(DataCenterInfo.Name.MyOwn);
     private LeaseInfo leaseInfo;
     private Map<String, String> metadata = new ConcurrentHashMap<>();
 
@@ -140,7 +145,7 @@ public class InstanceInfo implements ConfigurableInstanceInfo {
         this.vipAddress = vipAddress;
         this.secureVipAddress = secureVipAddress;
         this.countryId = countryId;
-        this.dataCenterInfo = dataCenterInfo;
+        this.dataCenterInfo = dataCenterInfo != null ? dataCenterInfo : new MyDataCenterInfo(DataCenterInfo.Name.MyOwn);
         this.hostName = hostName;
         this.status = status;
         this.leaseInfo = leaseInfo;
@@ -211,6 +216,35 @@ public class InstanceInfo implements ConfigurableInstanceInfo {
         this.ipAddr = ipAddress;
         this.app = appName;
         this.instanceId = instanceId;
+    }
+
+    /**
+     * Creates a copy of an {@link InstanceInfo}, with its own metadata.
+     *
+     * @param instanceInfo The instance info to copy
+     * @since 5.3.0
+     */
+    public InstanceInfo(InstanceInfo instanceInfo) {
+        this.asgName = instanceInfo.asgName;
+        this.hostName = instanceInfo.hostName;
+        this.app = instanceInfo.app;
+        this.instanceId = instanceInfo.instanceId;
+        this.ipAddr = instanceInfo.ipAddr;
+        this.appGroupName = instanceInfo.appGroupName;
+        this.vipAddress = instanceInfo.vipAddress;
+        this.secureVipAddress = instanceInfo.secureVipAddress;
+        this.status = instanceInfo.status;
+        this.port = instanceInfo.port;
+        this.securePort = instanceInfo.securePort;
+        this.countryId = instanceInfo.countryId;
+        this.homePageUrl = instanceInfo.homePageUrl;
+        this.statusPageUrl = instanceInfo.statusPageUrl;
+        this.healthCheckUrl = instanceInfo.healthCheckUrl;
+        this.secureHealthCheckUrl = instanceInfo.secureHealthCheckUrl;
+        this.dataCenterInfo = instanceInfo.dataCenterInfo;
+        this.leaseInfo = instanceInfo.leaseInfo;
+        // a plain map, since metadata set through setMetadata may contain null values
+        this.metadata = new LinkedHashMap<>(instanceInfo.metadata);
     }
 
     @Override
@@ -579,6 +613,8 @@ public class InstanceInfo implements ConfigurableInstanceInfo {
      * {@link InstanceInfo} JSON and XML format for port information does not follow the usual conventions, which
      * makes its mapping complicated. This class represents the wire format for port information.
      */
+    @Serdeable
+    @JsonIgnoreProperties(ignoreUnknown = true)
     static class PortWrapper {
 
         private final boolean enabled;

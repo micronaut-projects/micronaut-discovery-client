@@ -23,16 +23,26 @@ import io.micronaut.core.util.ConnectionString;
 import io.micronaut.discovery.config.RetryablePropertySourceImporter;
 import io.micronaut.discovery.imports.RemoteConfigImporterContextFactory;
 import io.micronaut.discovery.imports.RemoteConfigImportOptionBinder;
+import io.micronaut.discovery.imports.RemoteConfigImportSources;
 import io.micronaut.discovery.vault.config.VaultClientConfiguration;
 import io.micronaut.retry.RetryPolicy;
 
 import io.micronaut.context.ApplicationContext;
+import io.micronaut.context.env.Environment;
 import io.micronaut.context.env.EnvironmentPropertySource;
+import io.micronaut.context.env.PropertySourcePropertyResolver;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.net.URI;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Property source importer for explicit Vault secret paths.
@@ -41,12 +51,32 @@ import java.util.Optional;
 public final class VaultPropertySourceImporter extends RetryablePropertySourceImporter<VaultPropertySourceImporter.VaultImport> {
 
     private static final int DEFAULT_PORT = 8200;
+    private static final Logger LOG = LoggerFactory.getLogger(VaultPropertySourceImporter.class);
+    private static final String VAULT_URI = VaultClientConfiguration.PREFIX + ".uri";
+    private static final String AUTHENTICATION = VaultClientConfiguration.PREFIX + ".authentication";
+    private static final String TOKEN = "token";
+    private static final String APPROLE = "approle";
+    private static final String HTTP = "http://";
+    private static final Set<String> SENSITIVE_OPTIONS = Set.of(TOKEN);
+    private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "[::1]", "::1");
+    private static final Map<String, String> CLIENT_OPTIONS = Map.of(
+        "authentication", AUTHENTICATION,
+        "app-role-path", VaultClientConfiguration.VaultClientAppRoleConfiguration.PREFIX + ".path",
+        "kubernetes-role", VaultClientConfiguration.VaultClientKubernetesConfiguration.PREFIX + ".role",
+        "kubernetes-path", VaultClientConfiguration.VaultClientKubernetesConfiguration.PREFIX + ".path",
+        "service-account-token-file", VaultClientConfiguration.VaultClientKubernetesConfiguration.PREFIX + ".service-account-token-file",
+        "namespace", VaultClientConfiguration.PREFIX + ".namespace"
+    );
 
     private final RemoteConfigImportOptionBinder optionBinder = new RemoteConfigImportOptionBinder();
     private final RemoteConfigImporterContextFactory contextFactory = new RemoteConfigImporterContextFactory();
     private final VaultImportSupport importSupport = new VaultImportSupport();
+    // the importers belong to one load of the imports
+    private final RemoteConfigImportSources.Occurrences occurrences = new RemoteConfigImportSources.Occurrences();
     private @Nullable ApplicationContext applicationContext;
     private @Nullable Map<String, Object> cachedContextProperties;
+    // the configuration of the application the importer context was built with
+    private @Nullable List<PropertySource.Origin> cachedApplicationOrigins;
 
     @Override
     public String getProvider() {
@@ -66,6 +96,9 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
 
     @Override
     protected VaultImport newImportDeclaration(ConvertibleValues<Object> values, RetryPolicy retryPolicy) {
+        for (String option : values.names()) {
+            RemoteConfigImportOptionBinder.rejectPropertyOnlyOption(getProvider(), option);
+        }
         String uri = values.get("uri", String.class)
             .or(() -> values.get("url", String.class))
             .filter(v -> !v.isBlank())
@@ -74,29 +107,48 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
             .filter(v -> !v.isBlank())
             .orElseThrow(() -> new ConfigurationException("Config import provider [vault] requires non-blank ['path']"));
         Map<String, Object> properties = new LinkedHashMap<>();
-        properties.put(VaultClientConfiguration.PREFIX + ".uri", uri);
-        values.get("token", String.class).ifPresent(v -> properties.put("vault.client.token", v));
+        properties.put(VAULT_URI, uri);
+        values.get(TOKEN, String.class).ifPresent(v -> properties.put("vault.client.token", v));
         values.get("kv-version", String.class).ifPresent(v -> properties.put("vault.client.kv-version", v));
         values.get("secret-engine-name", String.class).ifPresent(v -> properties.put("vault.client.secret-engine-name", v));
         values.get("path-prefix", String.class).ifPresent(v -> properties.put("vault.client.path-prefix", v));
         values.get("fail-fast", Boolean.class).ifPresent(v -> properties.put("vault.client.fail-fast", v));
         values.get("read-timeout", String.class).ifPresent(v -> properties.put("micronaut.http.services.vault.read-timeout", v));
         values.get("connect-timeout", String.class).ifPresent(v -> properties.put("micronaut.http.services.vault.connect-timeout", v));
+        CLIENT_OPTIONS.forEach((option, property) ->
+            values.get(option, String.class).ifPresent(v -> properties.put(property, v)));
 
-        return new VaultImport(null, properties, secretPath, values.get("optional", Boolean.class).orElse(false), retryPolicy);
+        VaultImport declaration = new VaultImport(null, properties, secretPath, values.get("optional", Boolean.class).orElse(false), retryPolicy);
+        occurrences.declared(declaration, values);
+        return declaration;
     }
 
     @Override
     protected Optional<PropertySource> importRetryablePropertySource(ImportContext<VaultImport> context) {
-        VaultImport declaration = context.importDeclaration();
-        Map<String, Object> properties = declaration.properties();
+        Optional<PropertySource> imported = importVault(context);
+        // as Core does, a later occurrence of the declaration is traced knowing whether this one imported a source
+        occurrences.imported(context, imported.isPresent());
+        return imported;
+    }
 
-        ApplicationContext importerContext = getOrCreateContext(properties);
+    private Optional<PropertySource> importVault(ImportContext<VaultImport> context) {
+        VaultImport declaration = context.importDeclaration();
+        List<PropertySource> applicationSources = RemoteConfigImportSources.of(context);
+        Map<String, Object> properties = withApplicationCredentials(declaration.properties(), context);
+
+        warnIfCredentialsSentInClear(properties);
+        // the configuration of the application includes the file that declares the import when it is itself imported
+        ApplicationContext importerContext = getOrCreateContext(properties, applicationSources);
         Map<String, Object> imported = importSupport.load(importerContext, declaration.secretPath(), declaration.optional());
         if (imported.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(PropertySource.of(context.getCanonicalLocation(), imported, EnvironmentPropertySource.POSITION + 100));
+        // the canonical location contains the credentials given in the import URI
+        ConnectionString connectionString = declaration.connectionString();
+        String name = connectionString != null
+            ? RemoteConfigImportOptionBinder.redactedLocation(connectionString, SENSITIVE_OPTIONS)
+            : getProvider() + ":" + declaration.secretPath();
+        return Optional.of(PropertySource.of(name, imported, EnvironmentPropertySource.POSITION + 100));
     }
 
     @Override
@@ -108,24 +160,92 @@ public final class VaultPropertySourceImporter extends RetryablePropertySourceIm
         }
     }
 
+    /**
+     * The AppRole credentials of an import are read from the properties of the application, not from its declaration.
+     */
+    private Map<String, Object> withApplicationCredentials(Map<String, Object> properties, ImportContext<VaultImport> context) {
+        Object authentication = properties.get(AUTHENTICATION);
+        if (authentication == null || !APPROLE.equalsIgnoreCase(authentication.toString())) {
+            // the AppRole credentials, which may be placeholders of unset variables, are only resolved for an AppRole login
+            return properties;
+        }
+        Map<String, Object> withCredentials = new LinkedHashMap<>(properties);
+        Environment environment = context.environment();
+        try (PropertySourcePropertyResolver application = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
+            // the configuration of the application, with the files it imports before this import is resolved
+            RemoteConfigImportSources.withImportedFiles(context, getProvider(), occurrences).forEach(application::addPropertySource);
+            for (String property : RemoteConfigImportOptionBinder.propertyOnlyProperties(getProvider())) {
+                application.getProperty(property, String.class).ifPresent(value -> withCredentials.putIfAbsent(property, value));
+            }
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ConfigurationException("Failed to close the resolver of the Vault AppRole credentials: " + e.getMessage(), e);
+        }
+        return withCredentials;
+    }
+
     private Map<String, Object> buildContextProperties(ConnectionString connectionString) {
+        Map<String, Object> bound = optionBinder.bind(connectionString);
+        boolean secure = parseSecure(bound.remove(RemoteConfigImportOptionBinder.VAULT_IMPORT_SECURE));
         Map<String, Object> properties = new LinkedHashMap<>();
-        properties.put(VaultClientConfiguration.PREFIX + ".uri", buildUri(connectionString));
-        properties.putAll(optionBinder.bind(connectionString));
+        properties.put(VAULT_URI, buildUri(connectionString, secure));
+        properties.putAll(bound);
         return properties;
     }
 
-    private String buildUri(ConnectionString connectionString) {
+    private String buildUri(ConnectionString connectionString, boolean secure) {
         ConnectionString.HostPort hostPort = connectionString.getHosts().getFirst();
         Integer port = hostPort.port();
-        return "http://" + hostPort.host() + ':' + (port == null ? DEFAULT_PORT : port);
+        return (secure ? "https://" : HTTP) + hostPort.host() + ':' + (port == null ? DEFAULT_PORT : port);
     }
 
-    private ApplicationContext getOrCreateContext(Map<String, Object> properties) {
-        if (applicationContext == null || !properties.equals(cachedContextProperties)) {
+    /**
+     * A typo must not silently select HTTP, as the boolean conversion maps any unrecognized value to {@code false}.
+     */
+    private static boolean parseSecure(@Nullable Object value) {
+        if (value == null) {
+            return false;
+        }
+        String text = value.toString().trim();
+        if ("true".equalsIgnoreCase(text)) {
+            return true;
+        }
+        if ("false".equalsIgnoreCase(text)) {
+            return false;
+        }
+        throw new ConfigurationException("Config import provider [vault] option ['secure'] must be true or false, but was: " + text);
+    }
+
+    /**
+     * A token, or the credentials of a login, sent over plain HTTP can be read on the network.
+     */
+    private static void warnIfCredentialsSentInClear(Map<String, Object> properties) {
+        Object uri = properties.get(VAULT_URI);
+        if (uri == null || !uri.toString().regionMatches(true, 0, HTTP, 0, HTTP.length())) {
+            return;
+        }
+        Object authentication = properties.get(AUTHENTICATION);
+        boolean credentials = properties.containsKey(VaultClientConfiguration.PREFIX + ".token")
+            || authentication != null && !TOKEN.equalsIgnoreCase(authentication.toString());
+        if (!credentials) {
+            return;
+        }
+        String host = URI.create(uri.toString()).getHost();
+        if (host != null && !LOOPBACK_HOSTS.contains(host.toLowerCase(Locale.ENGLISH)) && LOG.isWarnEnabled()) {
+            LOG.warn("The Vault config import sends credentials to [{}] over plain HTTP. Use secure=true or an https:// uri.", host);
+        }
+    }
+
+    private ApplicationContext getOrCreateContext(Map<String, Object> properties, Collection<PropertySource> applicationSources) {
+        List<PropertySource.Origin> applicationOrigins = applicationSources.stream().map(PropertySource::getOrigin).toList();
+        if (applicationContext == null || !properties.equals(cachedContextProperties)
+            || !applicationOrigins.equals(cachedApplicationOrigins)) {
             close();
             cachedContextProperties = new LinkedHashMap<>(properties);
-            applicationContext = contextFactory.build(properties);
+            cachedApplicationOrigins = applicationOrigins;
+            // the beans of the application, such as a custom token supplier, are configured by the application
+            applicationContext = contextFactory.build(properties, applicationSources);
         }
         return applicationContext;
     }

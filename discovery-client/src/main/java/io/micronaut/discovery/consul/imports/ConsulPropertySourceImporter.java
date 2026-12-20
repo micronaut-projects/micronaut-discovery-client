@@ -16,11 +16,14 @@
 package io.micronaut.discovery.consul.imports;
 
 import io.micronaut.context.env.PropertySource;
+import io.micronaut.context.env.PropertySourcePropertyResolver;
 import io.micronaut.context.exceptions.ConfigurationException;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.convert.value.ConvertibleValues;
+import io.micronaut.core.naming.conventions.StringConvention;
 import io.micronaut.core.util.ConnectionString;
 import io.micronaut.discovery.consul.ConsulConfiguration;
+import io.micronaut.discovery.imports.RemoteConfigImportSources;
 import io.micronaut.discovery.imports.RemoteConfigImporterContextFactory;
 import io.micronaut.discovery.imports.RemoteConfigImportOptionBinder;
 import io.micronaut.discovery.config.ConfigDiscoveryConfiguration;
@@ -29,9 +32,11 @@ import io.micronaut.discovery.consul.watch.WatchConfiguration;
 import io.micronaut.retry.RetryPolicy;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 
 import io.micronaut.context.ApplicationContext;
+import io.micronaut.context.env.Environment;
 import io.micronaut.context.env.EnvironmentPropertySource;
 import org.jspecify.annotations.Nullable;
 
@@ -47,8 +52,10 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     private static final String PROVIDER = "consul";
     private static final String CONSUL_HOST = ConsulConfiguration.PREFIX + ".host";
     private static final String CONSUL_PORT = ConsulConfiguration.PREFIX + ".port";
+    private static final String CONSUL_SECURE = ConsulConfiguration.PREFIX + ".secure";
     private static final String CONSUL_ACL_TOKEN = ConsulConfiguration.PREFIX + ".acl-token";
     private static final String CONSUL_CONFIG_FAIL_FAST = ConsulConfiguration.PREFIX + ".config.fail-fast";
+    private static final String CONSUL_SSL = ConsulConfiguration.ConsulSslConfiguration.PREFIX;
 
     private final RemoteConfigImportOptionBinder optionBinder = new RemoteConfigImportOptionBinder();
     private final RemoteConfigImporterContextFactory contextFactory = new RemoteConfigImporterContextFactory();
@@ -64,6 +71,7 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
     @Override
     protected ConsulImport newImportDeclaration(ConnectionString connectionString, RetryPolicy retryPolicy) {
         Map<String, Object> properties = buildContextProperties(connectionString);
+        properties.computeIfPresent(CONSUL_SECURE, (key, value) -> parseSecure(value));
         String format = String.valueOf(properties.getOrDefault(ConsulConfiguration.PREFIX + ".config.format", ConfigDiscoveryConfiguration.Format.NATIVE.name().toLowerCase(Locale.ENGLISH)));
         String datacenter = (String) properties.get(ConsulConfiguration.PREFIX + ".config.datacenter");
         boolean watchEnabled = Boolean.parseBoolean(connectionString.getOptions().getOrDefault("watch", "false"));
@@ -91,6 +99,10 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         if (datacenter != null) {
             properties.put(ConsulConfiguration.PREFIX + ".config.datacenter", datacenter);
         }
+        if (values.contains("secure")) {
+            // an explicit null must be rejected too, get returns an empty Optional for it
+            properties.put(CONSUL_SECURE, parseSecure(values.get("secure", Object.class).orElse(null)));
+        }
         values.get("acl-token", String.class).ifPresent(v -> properties.put(CONSUL_ACL_TOKEN, v));
         values.get("fail-fast", Boolean.class).ifPresent(v -> properties.put(CONSUL_CONFIG_FAIL_FAST, v));
         values.get("read-timeout", String.class).ifPresent(v -> properties.put("micronaut.http.services.consul.read-timeout", v));
@@ -106,9 +118,9 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         String format = declaration.format();
         String datacenter = declaration.datacenter();
 
-        ApplicationContext importerContext = getOrCreateContext(properties);
+        ApplicationContext importerContext = getOrCreateContext(withClientSsl(properties, context));
         String importPath = declaration.path();
-        Map<String, Object> imported = importSupport.load(importerContext, importPath, format, datacenter);
+        Map<String, Object> imported = importSupport.load(importerContext, importPath, format, datacenter, declaration.optional());
         if (imported.isEmpty()) {
             return Optional.empty();
         }
@@ -125,7 +137,9 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
             String watchPath = importSupport.resolveWatchPath(importPath, format, imported).orElse(null);
             imported.put(WatchConfiguration.PREFIX + ".enabled", true);
             imported.putAll(properties.entrySet().stream()
-                .filter(e -> e.getKey().equals(CONSUL_HOST) || e.getKey().equals(CONSUL_PORT))
+                .filter(e -> e.getKey().equals(CONSUL_HOST)
+                    || e.getKey().equals(CONSUL_PORT)
+                    || e.getKey().equals(CONSUL_SECURE))
                 .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));
             if (watchPath != null) {
                 imported.put(WatchConfiguration.IMPORTED_PATHS, watchPath);
@@ -144,6 +158,20 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         }
     }
 
+    /**
+     * A typo must not silently select HTTP, as the boolean conversion maps any unrecognized value to {@code false}.
+     */
+    private static boolean parseSecure(@Nullable Object value) {
+        String text = String.valueOf(value).trim();
+        if ("true".equalsIgnoreCase(text)) {
+            return true;
+        }
+        if ("false".equalsIgnoreCase(text)) {
+            return false;
+        }
+        throw new ConfigurationException("Config import provider [consul] option ['secure'] must be true or false, but was: " + text);
+    }
+
     private Map<String, Object> buildContextProperties(ConnectionString connectionString) {
         Map<String, Object> properties = new LinkedHashMap<>();
         ConnectionString.HostPort hostPort = connectionString.getHosts().getFirst();
@@ -153,6 +181,44 @@ public final class ConsulPropertySourceImporter extends RetryablePropertySourceI
         }
         properties.putAll(optionBinder.bind(connectionString));
         return properties;
+    }
+
+    /**
+     * The importer context only sees the import declaration, so reuse the {@code consul.client.ssl.*} settings of the
+     * importing configuration for the Consul HTTP client.
+     */
+    private static Map<String, Object> withClientSsl(Map<String, Object> properties, ImportContext<?> context) {
+        Map<String, Object> ssl = resolveClientSsl(context);
+        if (ssl.isEmpty()) {
+            return properties;
+        }
+        Map<String, Object> merged = new LinkedHashMap<>();
+        ssl.forEach((key, value) -> {
+            if (value != null) {
+                merged.put(CONSUL_SSL + '.' + key, value);
+            }
+        });
+        merged.putAll(properties);
+        return merged;
+    }
+
+    /**
+     * Imports are resolved before the environment indexes its property sources, so the settings cannot be read from
+     * the environment itself: resolve them from its registered property sources, in their order of precedence and
+     * with their conventions, so environment variables bind as well. A file imported by them that declares this import
+     * is not one of them yet, so it is read again.
+     */
+    private static Map<String, Object> resolveClientSsl(ImportContext<?> context) {
+        Environment environment = context.environment();
+        List<PropertySource> sources = RemoteConfigImportSources.of(context);
+        try (PropertySourcePropertyResolver resolver = new PropertySourcePropertyResolver(environment.getConversionService(), false, environment.getClassLoader())) {
+            sources.forEach(resolver::addPropertySource);
+            return resolver.getProperties(CONSUL_SSL, StringConvention.HYPHENATED);
+        } catch (ConfigurationException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ConfigurationException("Error resolving the [" + CONSUL_SSL + "] settings for the Consul config import: " + e.getMessage(), e);
+        }
     }
 
     private ApplicationContext getOrCreateContext(Map<String, Object> properties) {
