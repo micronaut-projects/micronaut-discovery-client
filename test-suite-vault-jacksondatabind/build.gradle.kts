@@ -1,7 +1,7 @@
 plugins {
     id("io.micronaut.build.internal.discovery-client-tests-vault")
     id("org.graalvm.buildtools.native")
-    id("io.micronaut.library") version "5.0.2"
+    id("io.micronaut.library") version "5.1.0"
 }
 
 dependencies {
