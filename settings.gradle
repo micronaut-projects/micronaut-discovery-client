@@ -10,7 +10,7 @@ pluginManagement {
 }
 
 plugins {
-    id("io.micronaut.build.shared.settings") version "8.2.10"
+    id("io.micronaut.build.shared.settings") version "8.4.0"
 }
 
 rootProject.name = 'discovery-client-parent'
@@ -37,6 +37,7 @@ include 'test-suite-docs-java'
 include 'test-suite-docs-kotlin'
 include 'test-suite-docs-groovy'
 include 'test-suite-docs-python'
+include 'test-suite-docs-typescript'
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
@@ -46,6 +47,9 @@ micronautBuild {
     importMicronautCatalog("micronaut-serde")
     importMicronautCatalog("micronaut-reactor")
     importMicronautCatalog("micronaut-validation")
+
+    // until Micronaut Core 5.4.0 is released
+    requiresDevelopmentVersion("micronaut-core", "claude/typescript-spike-tsc-api")
 }
 
 dependencyResolutionManagement {

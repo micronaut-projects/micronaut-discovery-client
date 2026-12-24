@@ -78,6 +78,9 @@ To add, modify or remove checks in code, register a bean of type api:discovery.c
 
 snippet::io.micronaut.discovery.docs.RedisCheckCustomizer[tags="imports,class", project-base="test-suite-docs", title="Adding a Consul Check Programmatically"]
 
+[.lang-typescript]
+NOTE: Declare the checks as a `JavaList`, which is the list itself. An array, `ConsulCheck[]`, is a copy, and a check that is added to it does not reach Consul.
+
 When the service registers again, for example after the Consul agent lost it, the checks that the application registered before and that a customizer no longer adds are deregistered, because Consul keeps the checks of a previous registration of the same service ID.
 
 NOTE: The TTL heartbeat reports the health of the application to the default check, whose ID is the configured `consul.client.registration.check.id` or `service:<service id>`. Customizers must not change the ID of that check or remove it.

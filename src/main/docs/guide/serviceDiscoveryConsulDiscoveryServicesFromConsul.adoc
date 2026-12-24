@@ -8,6 +8,9 @@ Other services can discovery instances of the `hello-world` service simply by de
 
 snippet::io.micronaut.discovery.docs.HelloClient[tags="imports,class", project-base="test-suite-docs", title="Using @Client to Discover Services"]
 
+[.lang-typescript]
+NOTE: In TypeScript the client is an abstract class, and `provided()` stands for the body that Micronaut implements. The method returns a `Promise`, so that the call does not block an event loop.
+
 Alternatively you can also use link:{micronautapi}http/client/annotation/Client[@Client] as a qualifier to `@Inject` an instance of link:{micronautapi}http/client/HttpClient[HttpClient]:
 
 snippet::io.micronaut.discovery.docs.HelloService[tags="imports,class", project-base="test-suite-docs", title="Using @Client to Discover Services"]
@@ -120,6 +123,9 @@ A service is watched from its first lookup until the application context is clos
 When the watch observes that the instances of a service changed (an instance was registered or deregistered, or its address, tags, metadata or check status changed) it updates the cache and then publishes a api:discovery.consul.discovery.ServiceInstancesChangedEvent[] carrying the service ID, the previous instances and the current instances. The first query of a watch only establishes the instances it compares later answers with and publishes no event, including when a watch starts again after idle eviction, so a listener that needs the instances already registered looks them up with `getInstances`, for example `getInstances("inventory")`. The event is published on the `blocking` executor, so a listener that keeps the instances must make them safe to read from other threads:
 
 snippet::io.micronaut.discovery.docs.InventoryInstancesListener[tags="imports,class", project-base="test-suite-docs", title="Listening for Changes to the Instances of a Service"]
+
+[.lang-typescript]
+NOTE: `@OneObject` gives the bean one object for all event loops. Without it each event loop has an object of its own, and only one of them receives the event.
 
 The load balancers of `@Client` beans look instances up on each request, so they pick up changes as soon as the cache is updated. With Micronaut Cache, the discovery client also caches the instances it looks up, in the `discovery-client` cache, and keeps serving them until that cache expires; disable it so that requests follow the watch:
 
